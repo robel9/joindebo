@@ -3,10 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, apiPost, authed, loadSession, saveSession, stampIconPath } from '@temelash/ui';
+import { ApiFailure, apiPost, authed, loadSession, saveSession, stampIconPath, apiGet } from '@temelash/ui';
 import { QrSvg, useCardCode } from './live-qr';
 import s from './wallet.module.css';
 import { BELL, BusinessPage, CustomerMenu, History, Notifications, Settings } from './more';
+import { Gifts, type CardGifts } from './gifts';
+import { ShopScanner, qrFromPhoto, shopCodeFrom } from './scanner';
+
+/** The board's four category tabs; a shop's kind of business puts its card in one. */
+const TABS = [['food', 'main.tabFood'], ['salon', 'main.tabSalon'], ['spa', 'main.tabSpa'], ['carwash', 'main.tabCar']] as const;
+type Tab = (typeof TABS)[number][0];
+const tabOf = (category?: string): Tab => (category === 'salon' || category === 'barber' ? 'salon' : category === 'spa' ? 'spa' : category === 'car_wash' ? 'carwash' : 'food');
 
 /**
  * Main board: the wallet list, a card's ticket (stamps, rewards, live QR),
@@ -19,7 +26,10 @@ interface Card {
   id: string;
   status: 'active' | 'paused' | 'redeemed' | 'expired';
   shopClosed?: boolean;
-  shop: { name: string; shopCode: string; color?: string; stampIcon?: string; logoUrl?: string | null };
+  /** Paused until the shop pays its plan (Main board "shopOff"). */
+  shopOff?: boolean;
+  shop: { name: string; shopCode: string; category?: string; color?: string; stampIcon?: string; logoUrl?: string | null };
+  gifts?: CardGifts;
   count: number;
   total: number;
   round?: number;
@@ -66,6 +76,12 @@ export function Wallet() {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>('en');
   const L = useCallback((k: string, v?: Record<string, string | number>, n?: number) => t(lang, k as MessageKey, v, n), [lang]);
+  /** Settings "LANGUAGE": this phone (the same cookie as the language wheel) and the customer's SMS. */
+  const changeLang = (l: Lang) => {
+    setLang(l);
+    document.cookie = `tc_lang=${l}; path=/; max-age=31536000; samesite=lax`;
+    authed('customer', 'POST', '/customer/language', { language: l }).catch(() => {});
+  };
   const [cards, setCards] = useState<Card[] | null>(null);
   const [selId, setSelId] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -75,6 +91,17 @@ export function Wallet() {
   const [redeem, setRedeem] = useState<{ stage: 'confirm' | 'code' | 'done'; reward: Reward; shop: string; at?: Date } | null>(null);
   const [earned, setEarned] = useState<{ card: Card } | null>(null);
   const [codeSheet, setCodeSheet] = useState(false);
+  // List: category tab (the first card's kind until one is picked), search and the scanner.
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [applied, setApplied] = useState('');
+  const [scanOpen, setScanOpen] = useState(false);
+  useEffect(() => {
+    if (!query.trim()) { setApplied(''); return; }
+    const id = setTimeout(() => setApplied(query), 260);
+    return () => clearTimeout(id);
+  }, [query]);
   const [shopCode, setShopCode] = useState('');
   const [codeErr, setCodeErr] = useState('');
   const [toast, setToast] = useState('');
@@ -145,19 +172,39 @@ export function Wallet() {
     if (r?.status === 'used') setRedeem({ ...redeem, stage: 'done', at: new Date() });
   }, [cards, redeem]);
 
-  const addByCode = async () => {
-    const code = shopCode.trim().toUpperCase();
-    if (!code) return setCodeErr(L('main.codeErrEmpty'));
+  // "Find a shop" (DECISIONS 2026-11-25): the shop code or name, then the shop's page, where
+  // "Start earning rewards" adds the card. A scanned QR opens the shop's page too.
+  const [found, setFound] = useState<Array<{ name: string; shopCode: string; tagline: string | null; logoUrl: string | null }> | null>(null);
+  const [finding, setFinding] = useState(false);
+  const openShop = (code: string) => router.push(`/j/${encodeURIComponent(code)}`);
+  // Find a shop "Scan QR code": the camera scanner; where it cannot start, back to the sheet with a note.
+  const [scanFromSheet, setScanFromSheet] = useState(false);
+  // "Choose a photo of the QR": read a shop QR from a picture.
+  const photoQr = async (file: File | undefined) => {
+    if (!file) return;
     try {
-      await authed('customer', 'POST', '/customer/cards', { shopCode: code });
-      setCodeSheet(false);
-      setShopCode('');
-      setCodeErr('');
-      await load();
-      const added = (readCache() ?? []).find((c) => c.shop.shopCode === code);
-      setToast(added && added.count > 0 ? L('main.codeAdded', { a: added.shop.name }) : '');
-    } catch (e) {
-      setCodeErr(e instanceof ApiFailure && e.code === 'have_card' ? L('main.codeHave') : e instanceof ApiFailure && e.code === 'no_shop' ? L('main.codeErrBad') : L('common.offline'));
+      const text = await qrFromPhoto(file);
+      const code = text ? shopCodeFrom(text) : null;
+      if (code) openShop(code); else setCodeErr(L('main.scanNoQr'));
+    } catch {
+      setCodeErr(L('main.scanNoQr'));
+    }
+  };
+  const findShop = async () => {
+    const q = shopCode.trim();
+    if (q.length < 2) return setCodeErr(L('main.codeErrEmpty'));
+    setFinding(true);
+    setCodeErr('');
+    try {
+      const r = await apiGet<Array<{ name: string; shopCode: string; tagline: string | null; logoUrl: string | null }>>(`/shops?q=${encodeURIComponent(q)}`);
+      if (r.length && r[0].shopCode === q.toUpperCase()) return openShop(r[0].shopCode);
+      if (r.length === 1) return openShop(r[0].shopCode);
+      setFound(r);
+      if (!r.length) setCodeErr(L('main.findNone'));
+    } catch {
+      setCodeErr(L('common.offline'));
+    } finally {
+      setFinding(false);
     }
   };
 
@@ -262,17 +309,50 @@ export function Wallet() {
         </div>
       )}
 
+      {scanOpen && (
+        <ShopScanner L={L} onClose={() => { setScanOpen(false); if (scanFromSheet) setCodeSheet(true); setScanFromSheet(false); }}
+          onDenied={() => { setScanOpen(false); setCodeSheet(true); if (scanFromSheet) setCodeErr(L('main.scanNoCam')); setScanFromSheet(false); }}
+          onCode={(code) => { setScanOpen(false); openShop(code); }} />
+      )}
+
       {codeSheet && (
         <div className={`${s.dim} tc-fade`} style={{ zIndex: 26 }}>
-          <div className={`${s.sheetLeft} tc-sheet`} role="dialog" aria-modal="true" aria-label={L('main.codeTitle')}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#333' }}>{L('main.codeTitle')}</h2>
-            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('main.codeHelp')}</p>
-            <label htmlFor="shopcode" className={s.fieldLabel}>{L('main.codeLbl')}</label>
-            <input id="shopcode" className={s.field} value={shopCode} maxLength={8} autoComplete="off" autoCapitalize="characters" placeholder="MOKA24"
-              onChange={(e) => setShopCode(e.target.value.replace(/[^a-z0-9]/gi, ''))} onKeyDown={(e) => e.key === 'Enter' && addByCode()} />
+          <div className={`${s.sheetLeft} tc-sheet`} role="dialog" aria-modal="true" aria-label={L('main.findTitle')}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#333' }}>{L('main.findTitle')}</h2>
+            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('main.findHelp')}</p>
+            <label htmlFor="shopcode" className={s.fieldLabel}>{L('main.findLbl')}</label>
+            <input id="shopcode" className={s.field} type="search" enterKeyHint="search" value={shopCode} maxLength={40} autoComplete="off" placeholder="MOKA24"
+              onChange={(e) => { setShopCode(e.target.value); setFound(null); setCodeErr(''); }} onKeyDown={(e) => e.key === 'Enter' && findShop()} />
             <p role="alert" className={s.alert}>{codeErr}</p>
-            <button type="button" className={s.cta} style={{ marginTop: 8 }} onClick={addByCode}>{L('main.codeAdd')}</button>
-            <button type="button" className={s.ctaPlain} onClick={() => { setCodeSheet(false); setCodeErr(''); }}>{L('main.closeQr')}</button>
+            {found && found.length > 0 && (
+              <ul aria-label={L('main.findResults')} style={{ margin: '4px 0 0', padding: '0 14px', listStyle: 'none', borderRadius: 10, background: '#fff', border: '1.5px solid #e0e0e0', maxHeight: 260, overflowY: 'auto' }}>
+                {found.map((x, i) => (
+                  <li key={x.shopCode}>
+                    <button type="button" onClick={() => openShop(x.shopCode)} style={{ width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderTop: i ? '1.5px dashed #e0e0e0' : 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+                      {x.logoUrl ? <img src={x.logoUrl} alt="" width={36} height={36} style={{ flex: 'none', borderRadius: '50%', objectFit: 'cover' }} />
+                        : <span aria-hidden="true" style={{ flex: 'none', width: 36, height: 36, borderRadius: '50%', background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: '#444' }}>{x.name.charAt(0).toUpperCase()}</span>}
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{x.name}</span>
+                        <span style={{ display: 'block', marginTop: 1, fontSize: 13, color: '#595959' }}>{[x.tagline, x.shopCode].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className={s.cta} style={{ marginTop: 8 }} aria-busy={finding} disabled={finding} onClick={() => findShop()}>{L('main.findBtn')}</button>
+            <button type="button" onClick={() => { setCodeErr(''); setScanFromSheet(true); setCodeSheet(false); setScanOpen(true); }}
+              style={{ marginTop: 8, width: '100%', minHeight: 52, padding: '6px 12px', boxSizing: 'border-box', border: '1.5px solid #444', borderRadius: 10, background: 'none', color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6" /></svg>
+              <span>{L('main.scanQr')}</span>
+            </button>
+            {(
+              <label style={{ marginTop: 4, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#444', font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+                <input type="file" accept="image/*" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} onChange={(e) => { void photoQr(e.target.files?.[0]); e.target.value = ''; }} />
+                {L('main.scanPhoto')}
+              </label>
+            )}
+            <button type="button" className={s.ctaPlain} onClick={() => { setCodeSheet(false); setCodeErr(''); setFound(null); }}>{L('main.closeQr')}</button>
           </div>
         </div>
       )}
@@ -302,7 +382,7 @@ export function Wallet() {
         <div className={s.header}>
           <button type="button" className={s.iconBtn} aria-label={L('main.backToCoupons')} onClick={() => setSelId(null)}><Icon d="M15 5l-7 7 7 7" /></button>
           <h1 className={s.title}>{L('main.myCoupons')}</h1>
-          <button type="button" className={s.iconBtn} aria-label={L('main.businessInfo')} onClick={() => setBizCode(sel.shop.shopCode)}><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01" /></button>
+          <button type="button" className={s.iconBtn} aria-label={L('main.businessInfo')} onClick={() => setBizCode(sel.shop.shopCode)}><Icon d="M4 10l1-5h14l1 5M5 10v10h14V10M4 10h16M9 20v-5h6v5" /></button>
         </div>
         {offlineBanner}
         <div className={`${s.detail} tc-panel`} style={brand(sel.shop.color)}>
@@ -370,11 +450,12 @@ export function Wallet() {
                   })}
                 </ul>
               </div>
+              <Gifts L={L} cardId={sel.id} category={sel.shop.category} gifts={sel.gifts} disabled={offline || sel.status !== 'active' || !!sel.shopOff || !!sel.shopClosed} onChange={() => { void load(); }} />
             </div>
 
             <div className={s.stub}>
               <div className={s.stubTear} />
-              {sel.status === 'active' && code && !sel.shopClosed ? (
+              {sel.status === 'active' && code && !sel.shopClosed && !sel.shopOff ? (
                 <>
                   <button type="button" className={s.qrBtn} aria-label={L('main.openQrFull')} onClick={() => setQrFull(true)}>
                     <QrSvg text={code.qr} size={152} label={L('main.qrAria')} />
@@ -386,9 +467,9 @@ export function Wallet() {
                 </>
               ) : (
                 <div className={s.block}>
-                  <Icon d={sel.status === 'paused' ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : TICK} size={30} color="#444" />
-                  <div className={s.blockTitle}>{sel.shopClosed ? L('main.shopClosedT') : sel.status === 'paused' ? L('main.pausedTitle') : sel.status === 'redeemed' ? L('main.redeemedTitle') : L('main.expiredTitle')}</div>
-                  <div className={s.blockText}>{sel.shopClosed ? L('main.shopClosedB', { a: sel.shop.name }) : sel.status === 'paused' ? L('main.pausedText', { a: sel.shop.name }) : sel.status === 'redeemed' ? L('main.redeemedText') : ''}</div>
+                  <Icon d={sel.shopOff && !sel.shopClosed ? 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6' : sel.status === 'paused' ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : TICK} size={30} color="#444" />
+                  <div className={s.blockTitle}>{sel.shopClosed ? L('main.shopClosedT') : sel.shopOff ? L('main.shopoffTitle') : sel.status === 'paused' ? L('main.pausedTitle') : sel.status === 'redeemed' ? L('main.redeemedTitle') : L('main.expiredTitle')}</div>
+                  <div className={s.blockText}>{sel.shopClosed ? L('main.shopClosedB', { a: sel.shop.name }) : sel.shopOff ? L('main.shopoffText', { a: sel.shop.name }) : sel.status === 'paused' ? L('main.pausedText', { a: sel.shop.name }) : sel.status === 'redeemed' ? L('main.redeemedText') : ''}</div>
                 </div>
               )}
               <div style={{ height: 14 }} />
@@ -401,11 +482,19 @@ export function Wallet() {
   }
 
   // ---------------------------------------------------------------- History (from the menu)
-  if (history) return <History L={L} onBack={() => setHistory(false)} />;
+  if (history) return <History L={L} lang={lang} onBack={() => setHistory(false)} />;
   if (notifs) return <Notifications L={L} lang={lang} onBack={() => { setNotifs(false); load(); }} />;
-  if (settings) return <Settings L={L} onBack={() => setSettings(false)} onGone={signOut} />;
+  if (settings) return <Settings L={L} lang={lang} onLang={changeLang} onBack={() => setSettings(false)} onGone={signOut} />;
 
   // ---------------------------------------------------------------- list
+  const curTab: Tab = tab ?? tabOf(cards?.[0]?.shop.category);
+  const loadingSearch = query.trim() !== '' && query !== applied;
+  const words = applied.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (cards ?? []).filter((c) => {
+    if (tabOf(c.shop.category) !== curTab) return false;
+    const hay = [c.shop.name, c.shop.shopCode, ...c.ladder.map((t) => t.reward)].join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
   return (
     <main className={s.screen}>
       <div className={s.header}>
@@ -417,7 +506,32 @@ export function Wallet() {
         <button type="button" className={s.iconBtn} aria-label={L('main.openMenu')} aria-haspopup="dialog" onClick={() => setMenu(true)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
       </div>
       {offlineBanner}
-      <div className={s.list}>
+      {cards && cards.length > 0 && (
+        <nav aria-label={L('main.categories')} className={s.tabs}>
+          {TABS.map(([k, label], i) => {
+            const on = k === curTab;
+            return (
+              <span key={k} style={{ display: 'contents' }}>
+                {i > 0 && <span aria-hidden="true" className={s.tabSep} />}
+                <button type="button" aria-pressed={on} className={s.tab} style={{ fontWeight: on ? 700 : 400, color: on ? '#333' : '#595959' }} onClick={() => setTab(k)}>{L(label)}</button>
+              </span>
+            );
+          })}
+        </nav>
+      )}
+      <div className={s.list} style={{ paddingBottom: 100 }}>
+        {(loadingSearch || applied.trim()) && (
+          <div role="status" className={s.searchStatus}>
+            {loadingSearch && <span className={`${s.spin} tc-spin`} />}
+            <span>{loadingSearch ? L('main.searching') : L('main.resultsFor', { a: shown.length, b: applied.trim() })}</span>
+          </div>
+        )}
+        {cards && cards.length > 0 && shown.length === 0 && !loadingSearch && (
+          <div className={s.noCards}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#444' }}>{L('main.noCoupons')}</div>
+            <div style={{ marginTop: 6 }}>{L('main.noCouponsHint')}</div>
+          </div>
+        )}
         {cards === null && Array.from({ length: 3 }, (_, i) => (
           <div key={i} className={s.item} role="status" aria-label={L('main.loadingCards')}>
             <div className={s.itemBody}>
@@ -448,17 +562,18 @@ export function Wallet() {
                 <li key={k}><span className={s.stepNo} aria-hidden="true">{i + 1}</span><span>{L(k)}</span></li>
               ))}
             </ol>
-            <button type="button" className={s.ctaOutline} onClick={() => setCodeSheet(true)}>{L('main.emptyCode')}</button>
+            <button type="button" className={s.cta} style={{ marginTop: 20 }} onClick={() => setScanOpen(true)}>{L('main.emptyScan')}</button>
+            <button type="button" className={s.ctaOutline} style={{ marginTop: 10 }} onClick={() => setCodeSheet(true)}>{L('main.emptyCode')}</button>
           </div>
         )}
 
-        {cards?.map((c) => {
+        {shown.map((c) => {
           const r = ready(c);
           const n = nextTier(c);
-          const foot = c.shopClosed ? L('main.shopClosedT') : c.status === 'paused' ? L('main.statusPaused') : c.status === 'redeemed' ? L('main.statusRedeemed') : n ? L('main.rewardAt', { a: n.at }, n.at) : '';
+          const foot = c.shopClosed ? L('main.shopClosedT') : c.shopOff ? L('main.statusShopoff') : c.status === 'paused' ? L('main.statusPaused') : c.status === 'redeemed' ? L('main.statusRedeemed') : n ? L('main.rewardAt', { a: n.at }, n.at) : '';
           return (
             <button key={c.id} type="button" style={brand(c.shop.color)} className={`${s.item} tc-fade`} aria-label={`${c.shop.name} ${L('main.coupon')}`} onClick={() => setSelId(c.id)}>
-              <div className={s.itemBody} style={{ opacity: c.status === 'active' ? 1 : 0.6 }}>
+              <div className={s.itemBody} style={{ opacity: c.status === 'active' && !c.shopOff ? 1 : 0.6 }}>
                 <div className={s.itemLogoPanel}><ShopLogo shop={c.shop} className={s.logo} /></div>
                 <div className={s.tear} />
                 <div className={s.itemText}>
@@ -479,10 +594,29 @@ export function Wallet() {
           );
         })}
 
-        {cards && cards.length > 0 && (
-          <button type="button" className={s.ctaOutline} onClick={() => setCodeSheet(true)}>{L('main.emptyCode')}</button>
-        )}
       </div>
+      {/* Main board: Scan and Search, floating at the bottom; the search bar takes their place. */}
+      {cards && cards.length > 0 && !searchOpen && (
+        <div className={s.pillBar}>
+          <button type="button" className={s.pillScan} aria-label={L('main.scanQr')} onClick={() => setScanOpen(true)}>
+            <svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" /><path d="M8 9v8M13 9v8M18 9v8" /></svg>
+            <span>{L('main.scan')}</span>
+          </button>
+          <button type="button" className={s.pillSearch} aria-label={L('main.searchCoupons')} onClick={() => setSearchOpen(true)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+          </button>
+        </div>
+      )}
+      {searchOpen && (
+        <div className={s.searchBar}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none' }}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+          <input className={s.searchInput} type="text" value={query} autoFocus placeholder={L('main.searchCoupons')} aria-label={L('main.searchCoupons')} onChange={(e) => setQuery(e.target.value)} />
+          {loadingSearch && <span className={`${s.spin} tc-spin`} style={{ width: 16, height: 16 }} />}
+          <button type="button" className={s.iconBtn} aria-label={L('main.closeSearch')} onClick={() => { setSearchOpen(false); setQuery(''); }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </button>
+        </div>
+      )}
       {overlays}
       {menu && <CustomerMenu L={L} unread={unread} onClose={() => setMenu(false)} onSignOut={signOut} onHistory={() => { setMenu(false); setHistory(true); }} onNotifications={() => { setMenu(false); setNotifs(true); }} onSettings={() => { setMenu(false); setSettings(true); }} />}
     </main>

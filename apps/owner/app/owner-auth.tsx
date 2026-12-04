@@ -1,5 +1,6 @@
 'use client';
 
+import { PhoneInput } from './owner-ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
 import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } from '@temelash/ui';
@@ -35,7 +36,6 @@ const ICON = {
 const pinOk = (p: string) => /^\d{6}$/.test(p);
 const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
 /** The owner app's phone box takes "+251 9X XXX XXXX" as typed; the API normalises it. */
-const phoneDigits = (v: string) => v.replace(/[^\d+ ]/g, '').slice(0, 16);
 
 function Svg({ d, size = 28, color = '#444', width = 1.9 }: { d: string; size?: number; color?: string; width?: number }) {
   return (
@@ -297,8 +297,7 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
   );
 
   const phoneField = (id: string, value: string, set: (v: string) => void, onEnterFn?: () => void) => (
-    <input id={id} className={s.input} type="tel" inputMode="tel" maxLength={16} autoComplete="off" placeholder="+251 9X XXX XXXX"
-      value={value} onChange={(e) => set(phoneDigits(e.target.value))} onKeyDown={onEnterFn ? onEnter(onEnterFn) : undefined} />
+    <PhoneInput id={id} value={value} onChange={set} onEnter={onEnterFn} />
   );
 
   // ------------------------------------------------------------- views
@@ -340,7 +339,7 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
   if (view === 'lost') {
     const set = (k: keyof typeof lp) => (v: string) => setLp((x) => ({ ...x, [k]: v }));
     const send = async () => {
-      if (!lp.biz.trim() || !lp.name.trim() || lp.phone.replace(/D/g, '').length < 9) { setError(L('owner.lpNeed')); return; }
+      if (!lp.biz.trim() || !lp.name.trim() || lp.phone.replace(/\D/g, '').length < 9) { setError(L('owner.lpNeed')); return; }
       setBusy(true);
       try { setLpRef((await apiPost<{ ref: string }>('/auth/business/lost-phone', { business: lp.biz, name: lp.name, phone: lp.phone, old: lp.old || undefined })).ref); setError(''); }
       catch { setError(L('owner.tryAgain')); } finally { setBusy(false); }
@@ -356,7 +355,8 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
     const text = (id: string, label: string, k: keyof typeof lp, tel = false) => (
       <>
         <label htmlFor={id} className={s.label}>{label}</label>
-        <input id={id} className={s.input} type={tel ? 'tel' : 'text'} inputMode={tel ? 'tel' : undefined} maxLength={tel ? 16 : 80} value={lp[k]} placeholder={tel ? '+251 9X XXX XXXX' : ''} onChange={(e) => set(k)(e.target.value)} />
+        {tel ? <PhoneInput id={id} value={lp[k]} onChange={set(k)} />
+          : <input id={id} className={s.input} type="text" maxLength={80} value={lp[k]} onChange={(e) => set(k)(e.target.value)} />}
       </>
     );
     return (

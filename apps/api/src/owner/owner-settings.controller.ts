@@ -10,6 +10,7 @@ import { recordWrongPin } from '../auth/lockout';
 import { PeopleService } from '../auth/people.service';
 import { verifySecret } from '../auth/pin';
 import { TokensService } from '../auth/tokens.service';
+import { MENU_TAGS, parseMenu, readMenu, writeMenu } from './menu';
 
 /** The 12 card colours of the OwnLook board. */
 export const SWATCHES = ['#0F6E4B', '#C8341F', '#FFC72C', '#1F5FA8', '#6B3FA0', '#C2185B', '#E8731A', '#0E7C86', '#7A4B2A', '#222222', '#6B7A1F', '#5BA9D6'];
@@ -121,6 +122,31 @@ export class OwnerSettingsController {
     return { ok: true };
   }
 
+  /** Shop page menu (DECISIONS 2026-11-23): what the owner saved, on or off. Managers may look. */
+  @Get('menu')
+  async menu(@CurrentActor() a: Actor) {
+    const [m] = await this.sql<{ enabled: boolean }[]>`select enabled from tc.business_menu where business_id = ${a.businessId!}`;
+    return { enabled: m?.enabled ?? false, sections: await readMenu(this.sql, a.businessId!, true), tags: MENU_TAGS };
+  }
+
+  /** Save the whole menu (the editor sends every section and item in order) and whether customers see it. */
+  @Post('menu')
+  async saveMenu(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    if (a.type !== 'owner') throw forbidden();
+    const [sections, items] = await Promise.all([this.settings.number('menu.max_sections', 30), this.settings.number('menu.max_items', 200)]);
+    const menu = parseMenu(b, { sections, items });
+    const count = menu.sections.reduce((n, s) => n + s.items.length, 0);
+    await this.sql.begin(async (tx) => {
+      await tx`insert into tc.business_menu (business_id, enabled, updated_by) values (${a.businessId!}, ${menu.enabled}, ${a.id})
+               on conflict (business_id) do update set enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = now()`;
+      await writeMenu(tx, a.businessId!, menu.sections);
+      await writeAudit(tx, { actorType: a.type, actorId: a.id, role: a.type, businessId: a.businessId, ip: req.ip, type: 'shop.menu',
+        text: menu.enabled ? 'Menu shown on the shop page' : 'Menu hidden from the shop page',
+        detail: { enabled: menu.enabled, sections: menu.sections.length, items: count } });
+    });
+    return { ok: true };
+  }
+
   /** Back to the brand colour. */
   @Post('look/cover/remove')
   async removeCover(@CurrentActor() a: Actor, @Req() req: Request) {
@@ -176,6 +202,27 @@ export class OwnerSettingsController {
     return { ok: true };
   }
 
+  /**
+   * OwnSecurity: how old your PIN is (and the shop's PIN expiry, null = never) and the phones signed in
+   * to your account, this one first. The device is read from the browser name: android, iphone, computer.
+   */
+  @Get('security')
+  async security(@CurrentActor() a: Actor) {
+    const [me] = await this.sql<{ age: number; pin_days: number | null }[]>`
+      select coalesce(floor(extract(epoch from now() - p.pin_set_at) / 86400), 0)::int as age,
+        (select pin_days from tc.rule_set r where r.business_id = p.business_id order by version desc limit 1) as pin_days
+      from tc.person p where p.id = ${a.id}`;
+    const rows = await this.sql<{ id: string; user_agent: string | null; last_used_at: Date }[]>`
+      select distinct on (family_id) id, user_agent, last_used_at from tc.session
+      where actor_id = ${a.id} and revoked_at is null and expires_at > now() and rotated_at is null
+      order by family_id, last_used_at desc`;
+    const device = (ua: string | null) => (!ua ? 'other' : /android/i.test(ua) ? 'android' : /iphone|ipad/i.test(ua) ? 'iphone' : /windows|macintosh|linux|cros/i.test(ua) ? 'computer' : 'other');
+    const sessions = rows
+      .map((r) => ({ current: r.id === a.sessionId, device: device(r.user_agent), lastUsed: r.last_used_at }))
+      .sort((x, y) => Number(y.current) - Number(x.current) || y.lastUsed.getTime() - x.lastUsed.getTime());
+    return { pinAgeDays: me.age, pinDays: me.pin_days, sessions };
+  }
+
   /** OwnSecurity: change your own PIN. This phone stays signed in; every other one is signed out. */
   @Post('security/pin')
   async changePin(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
@@ -206,7 +253,7 @@ export class OwnerSettingsController {
   @Get('prefs')
   async prefs(@CurrentActor() a: Actor) {
     const [p] = await this.sql<{ prefs: Record<string, string> }[]>`select prefs from tc.person where id = ${a.id}`;
-    return { calendar: p.prefs.calendar ?? 'greg', clock: p.prefs.clock ?? '24' };
+    return { calendar: p.prefs.calendar ?? 'greg', clock: p.prefs.clock ?? '24', lt: (p.prefs as Record<string, unknown>).lt !== false };
   }
 
   @Post('prefs')
@@ -214,7 +261,9 @@ export class OwnerSettingsController {
     const calendar = b.calendar ?? 'greg';
     const clock = b.clock ?? '24';
     if (!['greg', 'eth'].includes(String(calendar)) || !['24', '12', 'eth'].includes(String(clock))) throw badRequest('bad_prefs');
-    await this.sql`update tc.person set prefs = ${this.sql.json({ calendar: String(calendar), clock: String(clock) })} where id = ${a.id}`;
+    // OwnDateTime "Local time in brackets". Merged, so the person's language (for their texts) stays.
+    const lt = b.lt !== false;
+    await this.sql`update tc.person set prefs = coalesce(prefs, '{}'::jsonb) || ${this.sql.json({ calendar: String(calendar), clock: String(clock), lt })} where id = ${a.id}`;
     return { ok: true };
   }
 }

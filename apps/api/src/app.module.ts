@@ -6,7 +6,7 @@ import { OtpService } from './auth/otp.service';
 import { PeopleService } from './auth/people.service';
 import { RateLimitGuard } from './auth/rate-limit.guard';
 import { SessionController } from './auth/session.controller';
-import { StaffAuthController } from './auth/staff-auth.controller';
+import { StaffAuthController, StaffPlacesController } from './auth/staff-auth.controller';
 import { TokensService } from './auth/tokens.service';
 import { BusinessController } from './business/business.controller';
 import { ShopsController, SiteController } from './business/shops.controller';
@@ -42,6 +42,7 @@ import { OwnerAlertsController } from './safety/owner-alerts.controller';
 import { AlertsService } from './safety/alerts.service';
 import { InboxService } from './messages/inbox.service';
 import { Notifier } from './notify/notifier';
+import { CustomerGiftsController, OwnerGiftsController, StaffGiftsController } from './gifts/gifts';
 
 /**
  * One deployable service with internal modules (auth, stamps, business and
@@ -49,11 +50,12 @@ import { Notifier } from './notify/notifier';
  */
 @Module({
   imports: [DbModule],
-  controllers: [
+  controllers: [OwnerGiftsController, CustomerGiftsController, StaffGiftsController, 
     HealthController,
     CustomerAuthController,
     BusinessAuthController,
     StaffAuthController,
+    StaffPlacesController,
     SessionController,
     BusinessController,
     ShopsController,

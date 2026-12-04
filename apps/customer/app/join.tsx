@@ -26,6 +26,8 @@ type ResetStep = 'phone' | 'otp' | 'pin' | 'done';
 type View = 'form' | 'reset' | 'welcome';
 
 const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
+/** The nine digits after +251: a leading 0 (as in 09…) is dropped before cutting to nine. */
+const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^0/, '').slice(0, 9);
 const TICK = 'M5 12.5l4.5 4.5L19 7.5';
 const CUP = 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2.5 2.5 0 0 1 0 5h-2';
 
@@ -65,7 +67,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
   const [otp, setOtp] = useState('');
   const [npin, setNpin] = useState('');
   const [npin2, setNpin2] = useState('');
-  const [joined, setJoined] = useState<{ session: Session; isJoin: boolean; cardAdded: boolean } | null>(null);
+  const [joined, setJoined] = useState<{ session: Session; isJoin: boolean; cardAdded: boolean; notReady: boolean } | null>(null);
   // Stamps already on this shop's card (welcome stamps for a new card), read once the person is in.
   const [onCard, setOnCard] = useState(0);
   useEffect(() => {
@@ -128,12 +130,12 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
     setBusy(true);
     try {
       const session = isJoin
-        ? await apiPost<Session & { cardAdded?: boolean }>('/auth/customer/join', { phone, pin, language: lang, consent: true, shopCode })
-        : await apiPost<Session & { cardAdded?: boolean }>('/auth/customer/signin', { phone, pin, shopCode });
+        ? await apiPost<Session & { cardAdded?: boolean; shopNotReady?: boolean }>('/auth/customer/join', { phone, pin, language: lang, consent: true, shopCode })
+        : await apiPost<Session & { cardAdded?: boolean; shopNotReady?: boolean }>('/auth/customer/signin', { phone, pin, shopCode });
       saveSession('customer', session);
       setPin('');
       setPin2('');
-      setJoined({ session, isJoin, cardAdded: session.cardAdded !== false });
+      setJoined({ session, isJoin, cardAdded: session.cardAdded !== false, notReady: session.shopNotReady === true });
       setView('welcome');
     } catch (e) {
       if (e instanceof ApiFailure && e.code === 'locked') {
@@ -232,7 +234,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
             <Icon d={TICK} size={36} color="#fff" width={2.4} />
           </div>
           <h1 className={s.welcomeTitle}>{L(joined.isJoin ? 'join.wTitleJoin' : 'join.wTitleBack')}</h1>
-          <p className={s.welcomeSub}>{shopName ? L(joined.isJoin && onCard > 0 ? 'join.wSubJoin' : joined.cardAdded ? 'join.wSubBack' : 'join.wSubHave', { shop: shopName }) : ''}</p>
+          <p className={s.welcomeSub}>{shopName ? L(joined.notReady ? 'join.wSubNotReady' : joined.isJoin && onCard > 0 ? 'join.wSubJoin' : joined.cardAdded ? 'join.wSubBack' : 'join.wSubHave', { shop: shopName }) : ''}</p>
           {shop && (
             <div className={s.welcomeCard}>
               <div className={s.welcomeRow}>
@@ -289,8 +291,8 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
                 <label htmlFor="rphone" className={s.label}>{L('join.phoneLbl')}</label>
                 <div className={s.field}>
                   <span className={s.prefix}>+251</span>
-                  <input id="rphone" className={s.input} value={phone} onChange={(e) => setPhone(digits(e.target.value, 9))} onKeyDown={onEnter(resetSubmit)}
-                    type="text" inputMode="numeric" maxLength={9} autoComplete="tel-national" placeholder="9XX XXX XXX" />
+                  <input id="rphone" className={s.input} value={phone} onChange={(e) => setPhone(phoneDigits(e.target.value))} onKeyDown={onEnter(resetSubmit)}
+                    type="text" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="9XX XXX XXX" />
                 </div>
               </>
             )}
@@ -390,8 +392,8 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
               <label htmlFor="phone" className={s.label}>{L('join.phoneLbl')}</label>
               <div className={s.field}>
                 <span className={s.prefix}>+251</span>
-                <input id="phone" className={s.input} value={phone} onChange={(e) => setPhone(digits(e.target.value, 9))} onKeyDown={onEnter(submit)}
-                  type="text" inputMode="numeric" maxLength={9} autoComplete="tel-national" placeholder="9XX XXX XXX" />
+                <input id="phone" className={s.input} value={phone} onChange={(e) => setPhone(phoneDigits(e.target.value))} onKeyDown={onEnter(submit)}
+                  type="text" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="9XX XXX XXX" />
               </div>
             </div>
             <div className={s.group}>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Lang } from '@temelash/i18n';
 import { ApiFailure, authed } from '@temelash/ui';
 import { formatDay, formatWhen } from './owner-more';
-import { IC, Row, showPhone, useLoad, type Lfn } from './owner-ui';
+import { IC, Row, showPhone, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import s from './app.module.css';
 
 /** Owner board: Security → YOUR ACCOUNT, OwnChangePhone*, OwnCloseBiz* and OwnPrivacy*. */
@@ -100,7 +100,7 @@ export function ChangePhone({ L, phone, onDone }: { L: Lfn; phone: string; onDon
           <div className={s.label}>{L('owner.cpCurLbl')}</div>
           <div style={{ fontSize: 16, fontWeight: 700, color: '#333' }}>{phone}</div>
           <label htmlFor="f_cpnew" className={s.label}>{L('owner.cpNewLbl')}</label>
-          <input id="f_cpnew" className={s.input} type="tel" inputMode="tel" maxLength={16} placeholder="+251 9X XXX XXXX" value={next} onChange={(e) => setNext(e.target.value)} />
+          <PhoneInput id="f_cpnew" value={next} onChange={setNext} />
           <PinField id="f_cppin" label={L('owner.cpPinLbl')} v={pin} set={setPin} />
           <p className={s.muted} style={{ marginTop: 10 }}>{L('owner.cpNote')}</p>
           <p role="alert" className={s.alert}>{err}</p>
@@ -224,7 +224,7 @@ export function Privacy({ L, lang, onToast }: { L: Lfn; lang: Lang; onToast: (m:
       ) : (
         <>
           <label htmlFor="f_prphone" className={s.label}>{L('owner.prPhoneLbl')}</label>
-          <input id="f_prphone" className={s.input} type="tel" inputMode="tel" maxLength={16} placeholder="+251 9X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <PhoneInput id="f_prphone" value={phone} onChange={setPhone} />
           <button type="button" className={s.cta} onClick={send}>{L('owner.prSendReq')}</button>
         </>
       )}

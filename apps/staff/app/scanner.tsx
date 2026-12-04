@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, authed } from '@temelash/ui';
+import { ApiFailure, authed, clockText, eatHm, loadClockPrefs, saveClockPrefs, saveSession, type ClockPrefs, type Session } from '@temelash/ui';
+import { ShopList, type PickShop } from './shop-list';
 import { Camera } from './camera';
+import { StaffMenu, beep, loadSound } from './staff-menu';
 import s from './scanner.module.css';
 
 /**
@@ -14,7 +16,7 @@ import s from './scanner.module.css';
  * Stamps taken without a connection wait on this phone and are sent in order.
  */
 
-interface Me { name: string; businessName: string; branchName: string }
+interface Me { name: string; businessName: string; branchName: string; hourlyLimit?: number | null }
 interface StampPreview {
   kind: 'stamp';
   cardId: string;
@@ -28,7 +30,10 @@ interface StampPreview {
   stampedAt: string | null;
   stampedBy: string | null;
   limit: { used: number; max: number; near: boolean; over: boolean } | null;
+  /** Follow gifts the customer asks for: check they follow the pages, then approve. */
+  gifts?: Array<{ id: string; kind: 'follow'; gift: string; pages: string[] }>;
 }
+const PAGE_NAME: Record<string, string> = { instagram: 'Instagram', telegram: 'Telegram', facebook: 'Facebook', tiktok: 'TikTok' };
 interface RewardPreview { kind: 'reward'; reward: string; earnedWith: number | null; status: string; expiresAt: string }
 type Found = { code: string; preview: StampPreview | RewardPreview };
 type Done = { title: string; sub: string; reward?: string | null; queued?: boolean; pending?: boolean };
@@ -63,23 +68,57 @@ const writeQueue = (q: Queued[]) => {
 };
 // Times and dates always in East Africa Time (build plan, ground rule 5).
 const EAT = 'Africa/Addis_Ababa';
-const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: EAT }) : '');
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: EAT });
 const sentence = (name: unknown) => { const n = String(name ?? '').trim(); return n.endsWith('.') ? n : n + '.'; };
 
-export function Scanner({ lang, me, onSignOut }: { lang: Lang; me: Me; onSignOut: () => void }) {
+export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; onSignOut: () => void; onLang: (l: Lang) => void }) {
   const L = useCallback((k: string, v?: Record<string, string | number>, n?: number) => t(lang, k as MessageKey, v, n), [lang]);
+  // StaffMenu: the menu, sound and vibration, and the time format chosen on this phone.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [clock, setClock] = useState<ClockPrefs>({ cal: 'greg', clock: 'h24', lt: true });
+  useEffect(() => { setSound(loadSound()); setClock(loadClockPrefs()); }, []);
+  const hhmm = (iso: string | null) => (iso ? clockText(eatHm(iso), clock, [L('common.per0'), L('common.per1'), L('common.per2'), L('common.per3')]) : '');
   const [tab, setTab] = useState<'scan' | 'recent'>('scan');
   // StaffDark: the phone's light, when it can be switched from the browser.
   const [torchOk, setTorchOk] = useState(false);
   const [torch, setTorch] = useState(false);
   const [view, setView] = useState<'scan' | 'manual' | 'camera' | 'found' | 'done' | 'refused'>('scan');
+  // "Beep and vibrate after each scan": a high beep for a stamp or reward given, a low one for a refusal.
+  useEffect(() => { if (sound && (view === 'done' || view === 'refused')) beep(view === 'done'); }, [view]);
   const [found, setFound] = useState<Found | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [refused, setRefused] = useState<Refused | null>(null);
   const [manual, setManual] = useState('');
   const [manualErr, setManualErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // StaffMenuMulti: the places this sign-in opened, and moving to one (no PIN again).
+  const [places, setPlaces] = useState<PickShop[]>([]);
+  const [switching, setSwitching] = useState(false);
+  const [switchErr, setSwitchErr] = useState('');
+  useEffect(() => { authed<PickShop[]>('staff', 'GET', '/staff/places').then(setPlaces).catch(() => {}); }, []);
+  const switchTo = async (choice: string) => {
+    if (places.find((p) => p.choice === choice)?.current) { setSwitching(false); return; }
+    setSwitchErr('');
+    try {
+      saveSession('staff', await authed<Session>('staff', 'POST', '/staff/switch', { choice }));
+      window.location.reload();
+    } catch {
+      setSwitchErr(L('common.offline'));
+    }
+  };
+  // Follow gifts approved on this scan (id to the gift's name), and an error for the gift box.
+  const [approved, setApproved] = useState<Record<string, string>>({});
+  const [giftErr, setGiftErr] = useState('');
+  const approveGift = async (id: string) => {
+    setGiftErr('');
+    try {
+      const r = await authed<{ gift: string }>('staff', 'POST', `/staff/gifts/${id}/approve`, {});
+      setApproved((x) => ({ ...x, [id]: r.gift }));
+    } catch {
+      setGiftErr(L('common.offline'));
+    }
+  };
   const [online, setOnline] = useState(true);
   const [queue, setQueue] = useState<Queued[]>([]);
   const [recent, setRecent] = useState<{ hour: { used: number; max: number | null }; items: Array<{ type: string; at: string; by_hand: boolean; pending: boolean; reward: string | null }> } | null>(null);
@@ -133,7 +172,8 @@ export function Scanner({ lang, me, onSignOut }: { lang: Lang; me: Me; onSignOut
       no_card: { title: L('staff.nocardTitle'), text: L('staff.nocardText', { a: manual || '—', b: me.businessName }) },
       card_paused: { title: L('staff.pausedTitle'), text: L('staff.pausedText') },
       paused_by_temelash: { title: L('staff.killTitle'), text: String(b.message ?? '') },
-      business_paused: { title: L('staff.bizPausedTitle'), text: L('staff.bizPausedText') },
+      // Staff board "shopoff": paused until the owner pays the plan.
+      business_paused: b.unpaid ? { title: L('staff.shopoffTitle'), text: L('staff.shopoffText') } : { title: L('staff.bizPausedTitle'), text: L('staff.bizPausedText') },
       card_redeemed: { title: L('main.redeemedTitle'), text: L('main.redeemedText') },
       card_expired: { title: L('main.expiredTitle'), text: '' },
       reward_used: { title: L('staff.usedTitle'), text: L('staff.usedText', { a: hhmm(String(b.at ?? '')), b: sentence(b.by) }) },
@@ -207,6 +247,8 @@ export function Scanner({ lang, me, onSignOut }: { lang: Lang; me: Me; onSignOut
   };
 
   const reset = () => {
+    setApproved({});
+    setGiftErr('');
     setFound(null);
     setDone(null);
     setRefused(null);
@@ -288,6 +330,20 @@ export function Scanner({ lang, me, onSignOut }: { lang: Lang; me: Me; onSignOut
                   {p.limit?.over && <p role="status" className={s.warn}>{L('staff.limitOver', { a: p.limit.max })}</p>}
                   {p.limit && !p.limit.over && p.limit.near && <p role="status" className={s.warn}>{L('staff.limitNear', { a: p.limit.used, b: p.limit.max })}</p>}
                 </div>
+                {(p.gifts ?? []).map((g) => (
+                  <div key={g.id} style={{ marginTop: 14, padding: 14, borderRadius: 10, border: '1.5px dashed #9a9a9a' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: '#333' }}><Icon d={GIFT} size={20} /><span>{L('staff.gfTitle', { a: g.gift })}</span></div>
+                    {approved[g.id] ? (
+                      <p role="status" className={s.note} style={{ marginTop: 8, fontWeight: 700, color: '#333' }}>{L('staff.gfDone', { a: approved[g.id] })}</p>
+                    ) : (
+                      <>
+                        <p className={s.note} style={{ marginTop: 8 }}>{L('staff.gfCheck', { a: g.pages.map((x) => PAGE_NAME[x] ?? x).join(', ') })}</p>
+                        <button type="button" className={s.plain} style={{ marginTop: 10, border: '1.5px solid #444', borderRadius: 10 }} onClick={() => void approveGift(g.id)}>{L('staff.gfApprove')}</button>
+                        {giftErr && <p role="alert" className={s.note} style={{ color: '#b3261e' }}>{giftErr}</p>}
+                      </>
+                    )}
+                  </div>
+                ))}
               </>
             ) : (
               <>
@@ -365,8 +421,25 @@ export function Scanner({ lang, me, onSignOut }: { lang: Lang; me: Me; onSignOut
           <div className={s.shop}>{me.businessName} · {me.branchName}</div>
         </div>
         <div className={s.chip}>{me.name}</div>
-        <button type="button" className={s.iconBtn} aria-label={L('staff.signOut')} onClick={onSignOut}><Icon d="M15 4h4v16h-4M10 16l4-4-4-4M14 12H4" /></button>
+        <button type="button" className={s.iconBtn} aria-label={L('staff.menuAria')} aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><Icon d="M3 6h18M3 12h18M3 18h18" /></button>
       </div>
+      {menuOpen && (
+        <StaffMenu L={L} lang={lang} name={me.name} shop={`${me.businessName} · ${me.branchName}`} hourlyLimit={me.hourlyLimit ?? null}
+          sound={sound} clock={clock} onSound={setSound} onClock={(p) => { setClock(p); saveClockPrefs(p); }} onLang={onLang}
+          onSignOut={onSignOut} onClose={() => setMenuOpen(false)}
+          onSwitch={places.length > 1 ? () => { setMenuOpen(false); setSwitching(true); } : undefined} />
+      )}
+      {switching && (
+        <div className="tc-fade" style={{ position: 'fixed', inset: 0, zIndex: 42, background: '#f3f3f3', overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'safe center' }}>
+          <div style={{ width: '100%', maxWidth: 390, margin: '0 auto', boxSizing: 'border-box', padding: '24px 23px 16px' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#333' }}>{L('staff.shopTitle')}</h1>
+            <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('staff.shopHelp')}</p>
+            <ShopList L={L} shops={places} onPick={(c) => void switchTo(c)} />
+            <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: '#b3261e' }}>{switchErr}</p>
+            <button type="button" onClick={() => setSwitching(false)} style={{ marginTop: 8, width: '100%', height: 48, border: 0, background: 'none', color: '#444', font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>{L('staff.cancel')}</button>
+          </div>
+        </div>
+      )}
       <div className={s.body}>
         {bannerText && (
           <div role="status" className={s.banner}>

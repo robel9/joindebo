@@ -105,10 +105,10 @@ describeDb('Phase 6 acceptance', () => {
   });
 
   // ---------------------------------------------------------------- the rest
-  it('news: two a week at most, English required, other languages fall back, managers cannot send', async () => {
+  it('news: two a week at most, some text needed (any language, DECISIONS 2026-11-26), managers cannot send', async () => {
     await customer('912400003', 'am');
     const moka = await ownerToken(w.owner.phone);
-    await own(moka).post('/news', { audience: 'all', texts: { am: { title: 'x', body: 'y' } } }).expect(400);
+    await own(moka).post('/news', { audience: 'all', texts: {} }).expect(400);
     await own(moka).post('/news', { audience: 'all', texts: { en: { title: 'A', body: 'a'.repeat(141) } } }).expect(400);
     let n = (await own(moka).get('/news').expect(200)).body;
     expect(n).toMatchObject({ left: 2, perWeek: 2, audience: { all: 1, near: 0, quiet: 0 } });

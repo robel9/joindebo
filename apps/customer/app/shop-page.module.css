@@ -283,3 +283,91 @@
   outline: 3px solid #333;
   outline-offset: 2px;
 }
+
+/* Menu sheet (DECISIONS 2026-11-23): same sheet and motion as the Wi-Fi one, tall enough to scroll. */
+.menuSheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  padding-bottom: 0;
+}
+
+.menuBody {
+  overflow-y: auto;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.menuSection + .menuSection {
+  margin-top: 18px;
+}
+
+.menuSectionName {
+  margin: 8px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #666;
+}
+
+.menuItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menuItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1.5px dashed #e0e0e0;
+}
+
+.menuItemText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.menuItemName {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.menuTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.menuTag {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.menuItemNote {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: #666;
+  overflow-wrap: anywhere;
+}
+
+.menuPrice {
+  flex: none;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* A signed-in customer's card could not be added (the shop has no stamp card yet, or no connection). */
+.notice { margin: 14px 0 0; padding: 0 4px; font-size: 13px; line-height: 18px; color: #b3261e; text-align: center }

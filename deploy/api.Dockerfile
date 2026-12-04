@@ -13,7 +13,8 @@ COPY apps/customer/package.json apps/customer/
 COPY apps/staff/package.json apps/staff/
 COPY apps/owner/package.json apps/owner/
 COPY apps/admin/package.json apps/admin/
-RUN npm ci
+# npm's download cache is kept between builds, so a changed lock file does not download everything again.
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages/db packages/db
 COPY packages/i18n packages/i18n
@@ -22,7 +23,7 @@ COPY packages/ethiopian-calendar packages/ethiopian-calendar
 COPY apps/api apps/api
 RUN npm run build -w @temelash/codes -w @temelash/db -w @temelash/i18n -w @temelash/ethiopian-calendar && npm run build -w @temelash/api
 # Keep only what the API needs at runtime.
-RUN npm ci --omit=dev -w @temelash/api -w @temelash/db -w @temelash/i18n -w @temelash/codes -w @temelash/ethiopian-calendar --include-workspace-root=false
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund --omit=dev -w @temelash/api -w @temelash/db -w @temelash/i18n -w @temelash/codes -w @temelash/ethiopian-calendar --include-workspace-root=false
 
 FROM node:22-alpine AS run
 WORKDIR /app

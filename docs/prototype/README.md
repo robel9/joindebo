@@ -2,7 +2,7 @@
 
 The design prototype is the specification for screens, wording, states and flows (build plan,
 section 1). It is a Claude Design canvas of 336 boards:
-<https://claude.ai/artifact/5bVJb5M37wPyLyE5Ki6dyR>
+<https://claude.ai/artifact/H496Vu8Lpkyn5jZNi6rKJV> (earlier copy: <https://claude.ai/artifact/5bVJb5M37wPyLyE5Ki6dyR>)
 
 `project/` holds a copy of the canvas index and the component files that hold almost all screen
 markup, strings and sample data:
@@ -11,6 +11,7 @@ markup, strings and sample data:
 | --- | --- |
 | `Main.dc.html` | Customer app (cards, rewards, history, settings) |
 | `ScanJoin.dc.html` | Customer join and sign-in |
+| `Welcome.dc.html` | Customer language wheel (Welcome board) |
 | `Staff.dc.html` | Staff app |
 | `Owner.dc.html` | Owner and branch-manager app |
 | `Admin.dc.html` | Admin back-office (sample businesses and agents at the top of its script) |
@@ -21,4 +22,6 @@ or view (for example `StaffSignIn` = `Staff` with `start-view="signedout"`); `ca
 Board names are the index: `Own…` owner, `OwnMgr…` manager, `Staff…`, `Admin…`, no prefix customer,
 `Amharic…`/`Oromo…` language variants.
 
-Copied on 2026-10-31. If the canvas changes, refresh these files.
+Copied on 2026-10-31; refreshed on 2026-11-23 from the newer canvas (adds the shop-paused states for
+customers and staff, and the owner trial, invoice, lock, renew and "ask for more time" screens).
+If the canvas changes, refresh these files.

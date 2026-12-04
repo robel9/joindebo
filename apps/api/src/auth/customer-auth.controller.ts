@@ -5,7 +5,7 @@ import { isLang } from '@temelash/i18n';
 import { SQL } from '../db/db.module';
 import { SettingsService } from '../settings/settings.service';
 import { badRequest, conflict, locked, notFound, unauthorized } from '../common/api-error';
-import { addCard } from '../stamps/cards';
+import { addCard, shopReady } from '../stamps/cards';
 import { requestMeta } from './auth.guard';
 import { clearWrongPins, isLocked, recordWrongPin } from './lockout';
 import { OtpService } from './otp.service';
@@ -45,10 +45,12 @@ export class CustomerAuthController {
         insert into tc.customer (phone, pin_hash, language, consent_at) values (${phone}, ${pinHash}, ${language}, now())
         on conflict (phone) do nothing returning id`;
       if (!c) throw conflict('already_member');
-      const cardAdded = await addCard(tx, c.id, shop.id);
+      const cardAdded = await addCard(tx, c.id, shop.id, b.via === 'code' ? 'code' : 'qr');
       if (cardAdded) await this.alerts.afterNewCard(tx, shop.id);
       await writeAudit(tx, { actorType: 'customer', actorId: c.id, businessId: shop.id, type: 'customer.join', text: 'Customer created an account', detail: { cardAdded } });
-      return { ...(await this.tokens.issue(tx, { type: 'customer', id: c.id }, requestMeta(req))), cardAdded };
+      // No card when the shop has not made its stamp card yet; the app says so.
+      const shopNotReady = !cardAdded && !(await shopReady(tx, shop.id));
+      return { ...(await this.tokens.issue(tx, { type: 'customer', id: c.id }, requestMeta(req))), cardAdded, shopNotReady };
     });
   }
 
@@ -78,15 +80,17 @@ export class CustomerAuthController {
       await clearWrongPins(tx, 'customer', c.id);
       // Signing in from a shop's join page adds that shop's card ("added to your wallet").
       let cardAdded = false;
+      let shopNotReady = false;
       if (b.shopCode) {
         const [shop] = await tx<{ id: string }[]>`select id from tc.business where shop_code = ${String(b.shopCode).toUpperCase()} and status in ('trial', 'active')`;
         if (shop) {
-          cardAdded = await addCard(tx, c.id, shop.id);
+          cardAdded = await addCard(tx, c.id, shop.id, b.via === 'code' ? 'code' : 'qr');
           if (cardAdded) await this.alerts.afterNewCard(tx, shop.id);
           if (cardAdded) await writeAudit(tx, { actorType: 'customer', actorId: c.id, businessId: shop.id, type: 'card.added', text: 'Added a card on sign-in' });
+          shopNotReady = !cardAdded && !(await shopReady(tx, shop.id));
         }
       }
-      return { ...(await this.tokens.issue(tx, { type: 'customer', id: c.id }, requestMeta(req))), cardAdded };
+      return { ...(await this.tokens.issue(tx, { type: 'customer', id: c.id }, requestMeta(req))), cardAdded, shopNotReady };
     }).then((r) => {
       // Throw outside the transaction so the failed try stays recorded.
       if ('locked' in r) throw r.locked ? locked(r.lockedUntil) : unauthorized('wrong_pin', { triesLeft: r.triesLeft });

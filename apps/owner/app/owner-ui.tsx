@@ -11,6 +11,31 @@ export const showPhone = (p: string) => (/^\+2519\d{8}$/.test(p) ? `+251 ${p.sli
 
 export type Lfn = (k: string, v?: Record<string, string | number>, n?: number) => string;
 
+/** The nine digits after +251 of any way a number is written (+251 9…, 251 9…, 09…, 9…). */
+export const nationalDigits = (v: string) => {
+  let d = (v ?? '').replace(/\D/g, '');
+  if (d.startsWith('251')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  return d.slice(0, 9);
+};
+
+/**
+ * A phone number field with a fixed +251 in front, as on the customer and staff sign-in: people type only
+ * the nine digits (a leading 0 is dropped). onChange gets "+251" and the digits, or "" when empty.
+ */
+export function PhoneInput({ id, value, onChange, onEnter, readOnly, placeholder = '9XX XXX XXX' }: { id: string; value: string; onChange: (v: string) => void; onEnter?: () => void; readOnly?: boolean; placeholder?: string }) {
+  return (
+    <div style={{ height: 52, boxSizing: 'border-box', border: '1.5px solid #444', borderRadius: 10, background: readOnly ? '#f3f3f3' : '#fff', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', display: 'flex', alignItems: 'center', padding: '0 12px', borderRight: '1px solid #d0d0d0', fontSize: 15, fontWeight: 700, color: '#444', userSelect: 'none' }}>+251</span>
+      <input id={id} type="text" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder={placeholder} readOnly={readOnly}
+        value={nationalDigits(value)}
+        onChange={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.startsWith('0')) d = d.slice(1); d = d.slice(0, 9); onChange(d ? `+251${d}` : ''); }}
+        onKeyDown={onEnter ? (e) => { if (e.key === 'Enter') onEnter(); } : undefined}
+        style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 14px', border: 0, outline: 'none', background: 'transparent', color: '#333', font: "400 16px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.5 }} />
+    </div>
+  );
+}
+
 export const IC = {
   home: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6',
   userplus: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6', store: 'M4 10l1-5h14l1 5M5 10v10h14V10M4 10h16M9 20v-5h6v5',

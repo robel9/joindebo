@@ -76,8 +76,23 @@ observed. That is a human test; this phase ends with the build ready for it.
 - [x] Security (OwnSecurity): change own PIN (current PIN, weak and same refused, this phone stays signed in),
       sign out of all other phones. Date and time (OwnDateTime): Gregorian or Ethiopian calendar, 24-hour,
       12-hour or Ethiopian clock, per person. The activity log shows in the reader's language.
-- [ ] Not built in Phase 3: gifts (OwnGifts: how a cashier confirms a gift needs Truman's decision), alert
+- [ ] Not built in Phase 3: gifts (built 2026-11-24, see DECISIONS), alert
       settings (they choose SMS or notifications, which arrive with Phase 6), help (needs Temelash's real
       phone and Telegram contacts). News, plan, inbox, requests, closing and stands belong to Phases 5 to 8.
 - [ ] Later in this phase: posters and QR downloads, look (colours, logo upload), gifts, alert settings,
       security page, date and time settings, help.
+
+## Owner boards still simpler than the prototype (check of 2026-11-24)
+
+Found by listing owner texts that no code uses (426 at the start). By the end of 2026-11-24 every owner board listed
+here was brought up to its board (DECISIONS, 2026-11-24 rows): Customers, Today, OwnCustomer with OwnFix and
+OwnFixDone, OwnToCheck/OwnApprovals, OwnTeam, OwnStaffDetail, OwnStaffNew (add and edit), OwnStaffPin, OwnRules,
+OwnCard, OwnCardRules, OwnShop, OwnHours, OwnBranches, OwnBranchForm, OwnPoster, OwnReports, OwnLog, OwnSecurity and
+OwnDateTime. The admin role table and sign-in labels were already built.
+
+What is left of the 159 unused owner and admin texts is prototype-only (sample data, "Prototype:" notes, the
+board's own log lines, whose real wording comes from the activity log), plus:
+
+- The board's card-change wording (`owner.cdLower`, `owner.cdRaise`) is not used: it contradicts the plan's
+  versioned rules (DECISIONS 2026-11-24).
+- Switch shop (StaffMenuMulti) is built (DECISIONS 2026-11-25). "Share coupon" and "Coupon info" have text but no screen.

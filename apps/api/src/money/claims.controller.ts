@@ -200,6 +200,24 @@ export class AdminClaimsController {
     });
   }
 
+  /** AdminReqTrialExt "Say no": the owner is told why, by inbox and SMS. */
+  @Post('requests/:id/trial-decline')
+  async declineTrialAsk(@Param('id', ParseUUIDPipe) id: string, @Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    this.money(a);
+    const reason = typeof b.reason === 'string' ? b.reason.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+    if (!reason) throw badRequest('reason_needed');
+    return this.sql.begin(async (tx) => {
+      const [r] = await tx<{ business_id: string; name: string }[]>`
+        select r.business_id, b.name from tc.request r join tc.business b on b.id = r.business_id
+        where r.id = ${id} and r.type = 'trial_ext' and r.stage <> 'done' for update of r`;
+      if (!r) throw notFound();
+      await tx`update tc.request set stage = 'done', result = ${'Declined: ' + reason}, assignee_id = coalesce(assignee_id, ${a.id}), updated_at = now() where id = ${id}`;
+      await this.tell(tx, r.business_id, 'trialNo', { a: reason }, 'trial_declined');
+      await this.audit(tx, a, req, 'request.trial_declined', `Said no to more trial time for ${r.name}`, { businessId: r.business_id, detail: { requestId: id, reason } });
+      return { ok: true };
+    });
+  }
+
   /**
    * "Extend the trial" to a day the admin picks (the board offers 7, 14 or 30 days; the
    * screen turns those into a date). The trial runs to the end of that East Africa day.
@@ -220,6 +238,9 @@ export class AdminClaimsController {
       await tx`update tc.business set trial_ends_at = (${until}::date + 1)::timestamp at time zone 'Africa/Addis_Ababa', status = 'trial', paused_unpaid = false where id = ${id}`;
       await this.m.setFee(tx, id, st.fy, { ...st.t, dueOn: until }, 'trial_extended', a.id);
       await this.audit(tx, a, req, 'business.trial_extended', `Extended the trial of ${biz.name} to ${until}`, { businessId: id, detail: { from: biz.trial_ends_at, to: until } });
+      // This answers an owner's "Ask for more time".
+      await tx`update tc.request set stage = 'done', result = ${'Extended to ' + until}, assignee_id = coalesce(assignee_id, ${a.id}), updated_at = now()
+               where type = 'trial_ext' and business_id = ${id} and stage <> 'done'`;
       return { status: 'trial', until };
     });
   }

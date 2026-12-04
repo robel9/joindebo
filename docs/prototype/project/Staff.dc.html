@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Noto+Sans+Ethiopic:wght@400;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
@@ -29,20 +29,20 @@ body{margin:0}
 <div style="width: 390px; height: 700px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f3f3; font-family: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #444">
 
 <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs>
-<symbol id="sl-moka" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0F6E4B"></circle><path d="M19 28h23v9a10 10 0 0 1-10 10h-3a10 10 0 0 1-10-10z" fill="#fff"></path><path d="M42 31h3a4.5 4.5 0 0 1 0 9h-3" fill="none" stroke="#fff" stroke-width="3"></path><path d="M26 13c-2.5 3 2.5 5 0 9M34 13c-2.5 3 2.5 5 0 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"></path></symbol>
-<symbol id="sl-bun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#FFC72C"></circle><path d="M15 30a17 14 0 0 1 34 0z" fill="#C8341F"></path><rect x="14" y="33" width="36" height="5" rx="2.5" fill="#7A2A12"></rect><path d="M15 41h34v1a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6z" fill="#C8341F"></path></symbol>
+<symbol id="sl-moka" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0F6E4B"/><path d="M19 28h23v9a10 10 0 0 1-10 10h-3a10 10 0 0 1-10-10z" fill="#fff"/><path d="M42 31h3a4.5 4.5 0 0 1 0 9h-3" fill="none" stroke="#fff" stroke-width="3"/><path d="M26 13c-2.5 3 2.5 5 0 9M34 13c-2.5 3 2.5 5 0 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="sl-bun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#FFC72C"/><path d="M15 30a17 14 0 0 1 34 0z" fill="#C8341F"/><rect x="14" y="33" width="36" height="5" rx="2.5" fill="#7A2A12"/><path d="M15 41h34v1a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6z" fill="#C8341F"/></symbol>
 </defs></svg>
 
 <!-- Header -->
 <div style="position: absolute; top: 0; left: 0; right: 0; height: 84px; box-sizing: border-box; padding: 22px 23px 0; display: flex; align-items: center; gap: 10px">
-<svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true" style="flex: none"><use href="{{ shopLogo }}"></use></svg>
+<svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true" style="flex: none"><use href="{{ shopLogo }}"/></svg>
 <div style="flex: 1; min-width: 0">
 <div style="font-size: 13px; letter-spacing: 1.2px; color: #595959">{{ S.staffTitle }}</div>
 <div style="margin-top: 2px; font-size: 16px; font-weight: 700; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ shopName }}</div>
 </div>
 <div style="height: 30px; box-sizing: border-box; padding: 0 12px; border-radius: 15px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #444">{{ S.staffName }}</div>
 <button type="button" onClick="{{ openMenu }}" aria-label="{{ S.menuAria }}" aria-haspopup="dialog" style="flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
 </button>
 </div>
 
@@ -52,7 +52,7 @@ body{margin:0}
 <!-- Offline / waiting banner -->
 <sc-if value="{{ showBanner }}" hint-placeholder-val="{{ false }}">
 <div role="status" style="margin: 2px 0 12px; box-sizing: border-box; padding: 10px 12px; border: 1.5px dashed #9a9a9a; border-radius: 10px; background: #fff; display: flex; align-items: flex-start; gap: 10px">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M3 3l18 18M12 19.5h.01"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M3 3l18 18M12 19.5h.01"/></svg>
 <span style="font-size: 13px; line-height: 18px; color: #444">{{ bannerText }}</span>
 </div>
 </sc-if>
@@ -70,7 +70,7 @@ body{margin:0}
 <div class="scanline" style="position: absolute; left: 10px; right: 10px; top: 0; height: 2px; background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.8)"></div>
 </div>
 <button type="button" onClick="{{ toggleTorch }}" aria-pressed="{{ torch }}" aria-label="{{ S.torch }}" style="position: absolute; top: 8px; right: 8px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: {{ torchBg }}; color: {{ torchFg }}; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.3px; cursor: pointer">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ torchFg }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.9.7 1.5 1.600 1.500 2.600v.5h4v-.5c0-1 .6-1.900 1.500-2.600A6 6 0 0 0 12 3z"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ torchFg }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.9.7 1.5 1.600 1.500 2.600v.5h4v-.5c0-1 .6-1.900 1.500-2.600A6 6 0 0 0 12 3z"/></svg>
 <span>{{ S.torch }}</span>
 </button>
 </div>
@@ -105,7 +105,7 @@ body{margin:0}
 <sc-if value="{{ isCam }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 10px; box-sizing: border-box; padding: 30px 20px 22px; border-radius: 10px; background: #fff; text-align: center; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.13))">
 <div style="margin: 0 auto; width: 72px; height: 72px; border-radius: 50%; background: #f3f3f3; display: flex; align-items: center; justify-content: center">
-<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3v11H4zM3 3l18 18M12 16a3 3 0 0 1-2.100-5"></path></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3v11H4zM3 3l18 18M12 16a3 3 0 0 1-2.100-5"/></svg>
 </div>
 <h1 style="margin: 18px 0 0; font-size: 20px; font-weight: 700; color: #333">{{ S.camTitle }}</h1>
 <p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #555">{{ S.camText }}</p>
@@ -157,7 +157,7 @@ body{margin:0}
 <sc-if value="{{ isRedeemTab }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 13px; letter-spacing: 0.8px; color: #595959">{{ S.rdFoundTitle }}</div>
 <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #333">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.500"></rect><path d="M3 10h18M12 10v10M12 10C9.500 5.500 6 6.500 7.500 8.500 8.500 9.800 10.500 10 12 10zM12 10c2.500-4.500 6-3.500 4.500-1.500-1 1.300-3 1.500-4.500 1.500z"></path></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.500"/><path d="M3 10h18M12 10v10M12 10C9.500 5.500 6 6.500 7.500 8.500 8.500 9.800 10.500 10 12 10zM12 10c2.500-4.500 6-3.500 4.500-1.500-1 1.300-3 1.500-4.500 1.500z"/></svg>
 <span>{{ S.rewardName }}</span>
 </div>
 <div style="margin-top: 10px">
@@ -177,7 +177,7 @@ body{margin:0}
 <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 16px; box-sizing: border-box; padding: 30px 20px 22px; border-radius: 10px; background: #fff; text-align: center; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.13))">
 <div class="slam" style="margin: 0 auto; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; background: {{ doneBg }}; border: {{ doneBorder }}; display: flex; align-items: center; justify-content: center">
-<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{ doneFg }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ doneIcon }}"></path></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{ doneFg }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ doneIcon }}"/></svg>
 </div>
 <div style="margin-top: 16px; font-size: 17px; font-weight: 700; color: #333">{{ cust.name }}</div>
 <h1 role="status" style="margin: 6px 0 0; font-size: 22px; font-weight: 700; color: #333">{{ doneTitle }}</h1>
@@ -193,7 +193,7 @@ body{margin:0}
 <sc-if value="{{ isRefused }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 16px; box-sizing: border-box; padding: 30px 20px 22px; border-radius: 10px; background: #fff; text-align: center; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.13))">
 <div style="margin: 0 auto; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 3px solid {{ refu.color }}; display: flex; align-items: center; justify-content: center">
-<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{ refu.color }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ refu.icon }}"></path></svg>
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{ refu.color }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ refu.icon }}"/></svg>
 </div>
 <h1 role="alert" style="margin: 18px 0 0; font-size: 22px; line-height: 28px; font-weight: 700; color: {{ refu.color }}">{{ refu.title }}</h1>
 <p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #555">{{ refu.text }}</p>
@@ -213,7 +213,7 @@ body{margin:0}
 <sc-for list="{{ recent }}" as="r" hint-placeholder-count="4">
 <li style="display: flex; align-items: center; gap: 12px; min-height: 68px; border-top: {{ r.border }}">
 <span style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #f3f3f3; display: flex; align-items: center; justify-content: center">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"/></svg>
 </span>
 <span style="flex: 1; min-width: 0">
 <span style="display: block; font-size: 14px; font-weight: 700; color: #333">{{ r.title }}</span>
@@ -235,28 +235,28 @@ body{margin:0}
 <div style="height: 68px; box-sizing: border-box; padding-top: 24px; display: flex; align-items: center; justify-content: space-between">
 <h2 style="margin: 0 0 0 4px; font-size: 16px; font-weight: 700; letter-spacing: 0.7px; color: #444">{{ S.menuAria }}</h2>
 <button type="button" onClick="{{ closeMenu }}" aria-label="{{ S.closeMenu }}" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
 </button>
 </div>
 
 <div style="margin-top: 6px; box-sizing: border-box; padding: 18px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.13))">
 <div style="min-width: 0">
 <div style="display: flex; align-items: center; gap: 8px; color: #333; font-size: 16px; font-weight: 700">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
 <span>{{ S.staffName }}</span>
 </div>
 <div style="margin-top: 6px; font-size: 13px; color: #595959">{{ S.role }}</div>
 <div style="margin-top: 2px; font-size: 13px; color: #595959">{{ shopName }}</div>
 </div>
 <button type="button" onClick="{{ signOut }}" style="flex: none; height: 44px; padding: 0 14px; border: 1px solid #d6d6d6; border-radius: 10px; background: #f3f3f3; color: #444; font: 700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; cursor: pointer">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"></path></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/></svg>
 <span>{{ S.signOut }}</span>
 </button>
 </div>
 
 <sc-if value="{{ multiShop }}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{ openPick }}" style="margin-top: 12px; width: 100%; min-height: 52px; padding: 0 16px; border: 1.5px solid #444; border-radius: 10px; background: none; color: #333; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.6px; cursor: pointer">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"></path></svg>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>
 <span>{{ S.shopSwitch }}</span>
 </button>
 </sc-if>
@@ -276,7 +276,7 @@ body{margin:0}
 <button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: space-between; text-align: left; color: #333; font: {{ l.font }} 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer">
 <span>{{ l.name }}</span>
 <sc-if value="{{ l.on }}" hint-placeholder-val="{{ false }}">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
 </sc-if>
 </button>
 </li>
@@ -289,7 +289,7 @@ body{margin:0}
 <button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: space-between; text-align: left; color: #333; font: {{ l.font }} 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer">
 <span>{{ l.name }}</span>
 <sc-if value="{{ l.on }}" hint-placeholder-val="{{ false }}">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
 </sc-if>
 </button>
 </li>
@@ -304,7 +304,7 @@ body{margin:0}
 <button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: space-between; text-align: left; color: #333; font: {{ l.font }} 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer">
 <span>{{ l.name }}</span>
 <sc-if value="{{ l.on }}" hint-placeholder-val="{{ false }}">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
 </sc-if>
 </button>
 </li>
@@ -320,7 +320,7 @@ body{margin:0}
 <div class="fade scroll" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: #f3f3f3; box-sizing: border-box; padding: 0 23px; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center">
 <div style="padding: 24px 0 16px">
 <div style="width: 52px; height: 52px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center">
-<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M8.500 12.200l2.500 2.500 4.500-4.700"></path></svg>
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8.500 12.200l2.500 2.500 4.500-4.700"/></svg>
 </div>
 <h1 style="margin: 18px 0 0; font-size: 22px; font-weight: 700; color: #333">{{ S.siTitle }}</h1>
 <p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #555">{{ S.siHelp }}</p>
@@ -353,7 +353,7 @@ body{margin:0}
 <div class="fade scroll" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 41; background: #f3f3f3; box-sizing: border-box; padding: 0 23px; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center">
 <div style="padding: 24px 0 16px">
 <div style="width: 52px; height: 52px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center">
-<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
 </div>
 <h1 style="margin: 18px 0 0; font-size: 22px; font-weight: 700; color: #333">{{ spTitleV }}</h1>
 <p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #555">{{ spHelpV }}</p>
@@ -381,7 +381,7 @@ body{margin:0}
 <sc-for list="{{ shops }}" as="sh" hint-placeholder-count="3">
 <li>
 <button type="button" onClick="{{ sh.pick }}" aria-pressed="{{ sh.on }}" style="width: 100%; min-height: 72px; box-sizing: border-box; padding: 10px 16px; border: 1.5px solid {{ sh.bc }}; border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.1))">
-<svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true" style="flex: none"><use href="{{ sh.logo }}"></use></svg>
+<svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true" style="flex: none"><use href="{{ sh.logo }}"/></svg>
 <span style="flex: 1; min-width: 0">
 <span style="display: block; font-size: 16px; font-weight: 700; color: #333">{{ sh.brand }}</span>
 <span style="display: block; margin-top: 2px; font-size: 13px; color: #555">{{ sh.branch }}</span>
@@ -402,7 +402,7 @@ body{margin:0}
 <nav aria-label="{{ S.tabsAria }}" style="position: absolute; left: 0; right: 0; bottom: 0; height: 68px; background: #fff; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); display: flex">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
 <button type="button" onClick="{{ t.pick }}" aria-current="{{ t.current }}" style="flex: 1; height: 68px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: {{ t.color }}; font: 700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.4px; cursor: pointer">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{ t.color }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ t.icon }}"></path></svg>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{ t.color }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ t.icon }}"/></svg>
 <span>{{ t.label }}</span>
 </button>
 </sc-for>
@@ -439,7 +439,7 @@ strings() {
 const en = {
 menuAria: 'Menu', closeMenu: 'Close menu', role: 'Cashier', langLbl: 'LANGUAGE', signOut: 'Sign out', staffTitle: 'STAFF', shop: 'Moka House · Bole', staffName: 'Sara M.', tabsAria: 'Staff menu',
 tabScan: 'Scan', tabRecent: 'Recent',
-ltLbl: 'LOCAL TIME IN BRACKETS', ltShow: 'Show local time, like 14:05 (8:05 LT)', ltHide: 'Hide local time', clockLbl: 'TIME FORMAT', clk24: '24-hour (14:05)', clk12: '12-hour (2:05 PM)', clkEth: 'Ethiopian clock (8:05)', per: ['night', 'morning', 'afternoon', 'evening'], limitInfo: (n) => 'Your owner lets you give up to ' + n + ' stamps an hour.', pausedTitle: 'This card is paused', pausedText: 'The shop owner paused this card. Do not give a stamp or a reward. Ask the owner.', spTitleExp: 'Your PIN has expired', spHelpExp: 'For safety, PINs expire after 90 days. Choose a new 6-digit PIN that only you know.',
+ltLbl: 'LOCAL TIME IN BRACKETS', ltShow: 'Show local time, like 14:05 (8:05 LT)', ltHide: 'Hide local time', clockLbl: 'TIME FORMAT', clk24: '24-hour (14:05)', clk12: '12-hour (2:05 PM)', clkEth: 'Ethiopian clock (8:05)', per: ['night', 'morning', 'afternoon', 'evening'], limitInfo: (n) => 'Your owner lets you give up to ' + n + ' stamps an hour.', shopoffTitle: 'Shop is paused', shopoffText: 'The free trial has ended, so stamps are stopped. Please tell the owner to pay or call Join Debo. Do not give a stamp or a reward.', pausedTitle: 'This card is paused', pausedText: 'The shop owner paused this card. Do not give a stamp or a reward. Ask the owner.', spTitleExp: 'Your PIN has expired', spHelpExp: 'For safety, PINs expire after 90 days. Choose a new 6-digit PIN that only you know.',
 soundLbl: 'SOUND AND VIBRATION', soundOn: 'Beep and vibrate after each scan',
 siTitle: 'Staff sign in', siHelp: 'Your shop owner creates your account and gives you a phone number and PIN. There is no sign-up here. Your shop appears after you sign in.', siPhone: 'PHONE NUMBER', siPin: 'PIN', siBtn: 'Sign in',
 siForgot: 'Forgot your PIN? Ask your shop owner to reset it.', siWrong: (n) => 'Wrong phone number or PIN. ' + n + (n === 1 ? ' try' : ' tries') + ' left.', siLocked: 'Too many tries. Ask your shop owner to unlock your account.',
@@ -474,7 +474,7 @@ shopTitle: 'Choose your shop', shopHelp: 'Your account works at more than one pl
 const am = Object.assign({}, en, {
 menuAria: 'ምናሌ', closeMenu: 'ምናሌውን ዝጋ', role: 'ገንዘብ ተቀባይ', langLbl: 'ቋንቋ', signOut: 'ውጣ', staffTitle: 'ሠራተኛ', shop: 'ሞካ ሃውስ · ቦሌ', tabsAria: 'የሠራተኛ ምናሌ',
 tabScan: 'ስካን', tabRecent: 'የቅርብ ጊዜ',
-ltLbl: 'የሀገር ሰዓት በቅንፍ', ltShow: 'የሀገር ሰዓት አሳይ፣ ለምሳሌ 14:05 (8:05 LT)', ltHide: 'የሀገር ሰዓት ደብቅ', clockLbl: 'የሰዓት አቀራረብ', clk24: '24 ሰዓት (14:05)', clk12: '12 ሰዓት (2:05 PM)', clkEth: 'የኢትዮጵያ ሰዓት (8:05)', per: ['ሌሊት', 'ጠዋት', 'ከሰዓት', 'ማታ'], limitInfo: (n) => 'ባለቤትዎ በሰዓት እስከ ' + n + ' ማህተሞች እንዲሰጡ ፈቅዶልዎታል።', pausedTitle: 'ይህ ካርድ ለጊዜው ቆሟል', pausedText: 'የሱቁ ባለቤት ይህን ካርድ ለጊዜው አቁሞታል። ማህተም ወይም ሽልማት አይስጡ። ባለቤቱን ይጠይቁ።', spTitleExp: 'ፒንዎ ጊዜው አልፏል', spHelpExp: 'ለደህንነት ሲባል ፒን ከ90 ቀናት በኋላ ያበቃል። እርስዎ ብቻ የሚያውቁት አዲስ ባለ6 አኃዝ ፒን ይምረጡ።',
+ltLbl: 'የሀገር ሰዓት በቅንፍ', ltShow: 'የሀገር ሰዓት አሳይ፣ ለምሳሌ 14:05 (8:05 LT)', ltHide: 'የሀገር ሰዓት ደብቅ', clockLbl: 'የሰዓት አቀራረብ', clk24: '24 ሰዓት (14:05)', clk12: '12 ሰዓት (2:05 PM)', clkEth: 'የኢትዮጵያ ሰዓት (8:05)', per: ['ሌሊት', 'ጠዋት', 'ከሰዓት', 'ማታ'], limitInfo: (n) => 'ባለቤትዎ በሰዓት እስከ ' + n + ' ማህተሞች እንዲሰጡ ፈቅዶልዎታል።', shopoffTitle: 'ሱቁ ለጊዜው ቆሟል', shopoffText: 'የነፃ ሙከራው ስላበቃ ማህተም መስጠት ቆሟል። እባክዎ ባለቤቱ እንዲከፍሉ ይንገሯቸው ወይም ለ Join Debo ይደውሉ። ማህተም ወይም ሽልማት አይስጡ።', pausedTitle: 'ይህ ካርድ ለጊዜው ቆሟል', pausedText: 'የሱቁ ባለቤት ይህን ካርድ ለጊዜው አቁሞታል። ማህተም ወይም ሽልማት አይስጡ። ባለቤቱን ይጠይቁ።', spTitleExp: 'ፒንዎ ጊዜው አልፏል', spHelpExp: 'ለደህንነት ሲባል ፒን ከ90 ቀናት በኋላ ያበቃል። እርስዎ ብቻ የሚያውቁት አዲስ ባለ6 አኃዝ ፒን ይምረጡ።',
 soundLbl: 'ድምፅና ንዝረት', soundOn: 'ከእያንዳንዱ ስካን በኋላ ድምፅና ንዝረት',
 siTitle: 'የሠራተኛ መግቢያ', siHelp: 'መለያዎን የሚፈጥርልዎትና ስልክ ቁጥርና ፒን የሚሰጥዎት የሱቁ ባለቤት ነው። እዚህ መመዝገብ አይቻልም። ሱቅዎ ከገቡ በኋላ ይታያል።', siPhone: 'ስልክ ቁጥር', siPin: 'ፒን', siBtn: 'ግባ',
 siForgot: 'ፒንዎን ረሱት? የሱቁ ባለቤት እንዲቀይርልዎት ይጠይቁ።', siWrong: (n) => 'ስልክ ቁጥሩ ወይም ፒኑ ትክክል አይደለም። ' + n + ' ሙከራ ቀርቷል።', siLocked: 'ብዙ ጊዜ ሞክረዋል። መለያዎን እንዲከፍትልዎት የሱቁ ባለቤትን ይጠይቁ።',
@@ -509,7 +509,7 @@ shopTitle: 'ሱቅዎን ይምረጡ', shopHelp: 'መለያዎ ከአንድ በ
 const om = Object.assign({}, en, {
 menuAria: 'Baafata', closeMenu: 'Baafata cufi', role: 'Kaffaltii fudhataa', langLbl: 'AFAAN', signOut: 'Ba’i', staffTitle: 'HOJJETAA', tabsAria: 'Baafata hojjetaa',
 tabScan: 'Iskaan godhi', tabRecent: 'Dhiyeenya',
-ltLbl: 'SA’AATII ITOOPHIYAA KOOTII KEESSA', ltShow: 'Sa’aatii Itoophiyaa agarsiisi, fkn 14:05 (8:05 LT)', ltHide: 'Sa’aatii Itoophiyaa dhoksi', clockLbl: 'BIFA SA’AATII', clk24: 'Sa’aatii 24 (14:05)', clk12: 'Sa’aatii 12 (2:05 PM)', clkEth: 'Sa’aatii Itoophiyaa (8:05)', per: ['halkan', 'ganama', 'waaree booda', 'galgala'], limitInfo: (n) => 'Abbaan suuqichaa sa’aatiitti chaappaa hanga ' + n + ' akka kennitu si eeyyameera.', pausedTitle: 'Kaardiin kun yeroof dhaabbateera', pausedText: 'Abbaan suuqichaa kaardii kana yeroof dhaabeera. Chaappaa ykn badhaasa hin kenniin. Abbaa suuqichaa gaafadhu.', spTitleExp: 'PIN kee yeroon isaa darbeera', spHelpExp: 'Nageenyaaf PIN guyyaa 90 booda ni xumurama. PIN haaraa lakkoofsa 6 si qofti beektu filadhu.',
+ltLbl: 'SA’AATII ITOOPHIYAA KOOTII KEESSA', ltShow: 'Sa’aatii Itoophiyaa agarsiisi, fkn 14:05 (8:05 LT)', ltHide: 'Sa’aatii Itoophiyaa dhoksi', clockLbl: 'BIFA SA’AATII', clk24: 'Sa’aatii 24 (14:05)', clk12: 'Sa’aatii 12 (2:05 PM)', clkEth: 'Sa’aatii Itoophiyaa (8:05)', per: ['halkan', 'ganama', 'waaree booda', 'galgala'], limitInfo: (n) => 'Abbaan suuqichaa sa’aatiitti chaappaa hanga ' + n + ' akka kennitu si eeyyameera.', shopoffTitle: 'Suuqni yeroof dhaabbateera', shopoffText: 'Yaaliin bilisaa xumurameera, kanaaf chaappaan dhaabbateera. Maaloo abbaa suuqichaa akka kaffaluu himaa yookaan Join Debo bilbilaa. Chaappaa ykn badhaasa hin kenniin.', pausedTitle: 'Kaardiin kun yeroof dhaabbateera', pausedText: 'Abbaan suuqichaa kaardii kana yeroof dhaabeera. Chaappaa ykn badhaasa hin kenniin. Abbaa suuqichaa gaafadhu.', spTitleExp: 'PIN kee yeroon isaa darbeera', spHelpExp: 'Nageenyaaf PIN guyyaa 90 booda ni xumurama. PIN haaraa lakkoofsa 6 si qofti beektu filadhu.',
 soundLbl: 'SAMMUU FI HARIIROO', soundOn: 'Iskaan hunda booda sammuu fi hariiroo',
 siTitle: 'Seensa hojjetaa', siHelp: 'Abbaan suuqichaa akkaawuntii kee uuree lakkoofsa bilbilaa fi PIN sii kenna. As irratti of galmeessuun hin danda’amu. Suuqni kee erga seentee booda mul’ata.', siPhone: 'LAKKOOFSA BILBILAA', siPin: 'PIN', siBtn: 'Seeni',
 siForgot: 'PIN irraanfatte? Abbaan suuqichaa akka haaromsu gaafadhu.', siWrong: (n) => 'Lakkoofsi bilbilaa ykn PIN dogoggora. Yaalii ' + n + ' hafeera.', siLocked: 'Yaalii baay’ee godhteetta. Abbaan suuqichaa akkaawuntii kee akka banu gaafadhu.',
@@ -630,7 +630,7 @@ const otherShop = SHOPS[shopIdx === 2 ? 0 : 2];
 const shopName = shop.brand[lang] + ' · ' + shop.branch[lang];
 const mineBrand = shop.brand[lang];
 const otherBrand = otherShop.brand[lang];
-const svStep = { found: 'found', redeemFound: 'found', nearlimit: 'found', added: 'done', queued: 'done', redeemed: 'done', limit: 'done', dup: 'refuse', bad: 'refuse', wrong: 'refuse', nocard: 'refuse', used: 'refuse', rexp: 'refuse', rnet: 'refuse', paused: 'refuse', cam: 'cam', manual: 'manual' };
+const svStep = { found: 'found', redeemFound: 'found', nearlimit: 'found', added: 'done', queued: 'done', redeemed: 'done', limit: 'done', dup: 'refuse', bad: 'refuse', wrong: 'refuse', nocard: 'refuse', used: 'refuse', rexp: 'refuse', rnet: 'refuse', paused: 'refuse', shopoff: 'refuse', cam: 'cam', manual: 'manual' };
 const tab = st.tab || (sv === 'recent' ? 'recent' : 'scan');
 const step = st.step || svStep[sv] || 'scan';
 const kind = st.kind || ((sv === 'redeemFound' || sv === 'redeemed') ? 'reward' : 'stamp');
@@ -694,6 +694,7 @@ nocard: { title: S.nocardTitle, text: S.nocardText('Hana T.', mineBrand), btn: S
 used: { title: S.usedTitle, text: S.usedText(fT(usedTime), usedWho), btn: S.nextCustomer, icon: GIFT + 'M3 3l18 18', color: RED },
 rexp: { title: S.rexpTitle, text: S.rexpText, btn: S.tryAgain, icon: CLOCK, color: RED },
 paused: { title: S.pausedTitle, text: S.pausedText, btn: S.nextCustomer, icon: 'M12 3a4 4 0 0 0-4 4v3H6v10h12V10h-2V7a4 4 0 0 0-4-4zM12 14v2', color: RED },
+shopoff: { title: S.shopoffTitle, text: S.shopoffText, btn: S.tryAgain, icon: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', color: RED },
 rnet: { title: S.rnetTitle, text: S.rnetText, btn: S.retry, icon: 'M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M3 3l18 18M12 19.5h.01', color: GREY }
 };
 const ref = REF[why] || REF.bad;
@@ -719,6 +720,7 @@ const simsA = [
 { label: 'Other shop’s card', go: () => goRefuse('wrong') },
 { label: 'No card here', go: () => goRefuse('nocard') },
 { label: 'Paused card', go: () => goRefuse('paused') },
+{ label: 'Shop locked (trial ended)', go: () => goRefuse('shopoff') },
 { label: 'Reward used', go: () => goRefuse('used') },
 { label: 'Reward expired', go: () => goRefuse('rexp') },
 { label: 'Busy hour', go: () => this.setState({ hour: hour >= LIMIT ? 6 : LIMIT, step: 'found', kind: 'stamp', hand: false, protoOpen: false }) }

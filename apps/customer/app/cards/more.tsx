@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { authed } from '@temelash/ui';
+import { formatEthiopianDate, ethiopianDateOf, type Lang as CalLang } from '@temelash/ethiopian-calendar';
+import type { Lang } from '@temelash/i18n';
+import { authed, clockText, loadClockPrefs, saveClockPrefs, type ClockPrefs } from '@temelash/ui';
 import s from './wallet.module.css';
 
 /**
@@ -71,7 +73,7 @@ export function CustomerMenu({ L, unread, onClose, onSignOut, onHistory, onNotif
   );
 }
 
-interface HistRow { type: 'stamp' | 'reward'; at: string; reward: string | null; shop: string; shopCode: string; color: string | null; logoUrl: string | null }
+interface HistRow { type: 'stamp' | 'reward' | 'bonus'; kind?: 'follow' | 'review' | null; at: string; reward: string | null; shop: string; shopCode: string; color: string | null; logoUrl: string | null }
 
 /** Shop logo, or initials on the shop colour (as on the cards). */
 function Logo({ r }: { r: HistRow }) {
@@ -80,12 +82,13 @@ function Logo({ r }: { r: HistRow }) {
   return <span aria-hidden="true" className={s.histLogo} style={{ background: r.color ?? '#333' }}>{ini}</span>;
 }
 
-export function History({ L, onBack }: { L: Lfn; onBack: () => void }) {
+export function History({ L, lang, onBack }: { L: Lfn; lang: Lang; onBack: () => void }) {
   const [rows, setRows] = useState<HistRow[] | null>(null);
-  const [filter, setFilter] = useState<'all' | 'stamp' | 'reward'>('all');
+  const [filter, setFilter] = useState<'all' | 'stamp' | 'reward' | 'bonus'>('all');
   useEffect(() => {
     authed<HistRow[]>('customer', 'GET', '/customer/history').then(setRows).catch(() => setRows([]));
   }, []);
+  const cal = loadClockPrefs().cal;
   const parts = (iso: string) => {
     const [y, m, d] = new Date(iso).toLocaleDateString('en-CA', { timeZone: EAT }).split('-').map(Number);
     return { y, m, d };
@@ -97,7 +100,7 @@ export function History({ L, onBack }: { L: Lfn; onBack: () => void }) {
     const { y, m, d } = parts(r.at);
     const head = `${L(`main.m${m}`)} ${y}`;
     if (head !== last) { items.push({ head }); last = head; }
-    items.push({ row: r, date: `${d} ${L(`main.m${m}`)} ${y}` });
+    items.push({ row: r, date: cal === 'eth' ? formatEthiopianDate(ethiopianDateOf(new Date(r.at)), lang as CalLang) : `${d} ${L(`main.m${m}`)} ${y}` });
   }
   return (
     <main className={`${s.screen} tc-fade`}>
@@ -108,7 +111,7 @@ export function History({ L, onBack }: { L: Lfn; onBack: () => void }) {
       </div>
       <div className={s.histBody}>
         <div role="group" aria-label={L('main.history')} className={s.histFilters}>
-          {([['all', 'main.hAll'], ['stamp', 'main.hStamps'], ['reward', 'main.hRewards']] as const).map(([v, k]) => (
+          {([['all', 'main.hAll'], ['stamp', 'main.hStamps'], ['reward', 'main.hRewards'], ['bonus', 'main.hBonuses']] as const).map(([v, k]) => (
             <button key={v} type="button" className={s.histChip} aria-pressed={filter === v} onClick={() => setFilter(v)}>{L(k)}</button>
           ))}
         </div>
@@ -120,10 +123,10 @@ export function History({ L, onBack }: { L: Lfn; onBack: () => void }) {
             <div key={i} className={s.histRow}>
               <Logo r={it.row} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className={s.histTitle}>{it.row.type === 'reward' ? L('main.hRewardT', { a: it.row.reward ?? '' }) : L('main.hStampT')}</div>
+                <div className={s.histTitle}>{it.row.type === 'reward' ? L('main.hRewardT', { a: it.row.reward ?? '' }) : it.row.type === 'bonus' ? L(it.row.kind === 'review' ? 'main.hBonusGoogleT' : 'main.hBonusFollowT', { a: it.row.reward ?? '' }) : L('main.hStampT')}</div>
                 <div className={s.histSub}>{it.row.shop} · {it.date}</div>
               </div>
-              <span className={s.histBadge}>{it.row.type === 'reward' ? L('main.badgeRedeemed') : '+1'}</span>
+              <span className={s.histBadge}>{it.row.type === 'reward' ? L('main.badgeRedeemed') : it.row.type === 'bonus' ? L('main.badgeBonus') : '+1'}</span>
             </div>
           )))}
         </div>
@@ -157,7 +160,7 @@ function noticeText(L: Lfn, lang: string, n: Notice): { icon: string; title: str
     case 'reward_expiring': return { icon: N_ICON.exp, title: L('main.nExpT'), body: L('main.nExpB', { a: reward, b: shop, c: Number(d.days ?? 0) }) };
     case 'news': {
       const texts = (d.texts ?? {}) as Record<string, { title: string; body: string }>;
-      const t = texts[lang] ?? texts.en ?? { title: '', body: '' };
+      const t = texts[lang] ?? texts.en ?? texts.am ?? texts.om ?? { title: '', body: '' };
       return { icon: N_ICON.offer, title: L('main.nOfferT', { a: shop }), body: `${t.title}. ${t.body}` };
     }
     case 'card_paused': return { icon: N_ICON.notice, title: L('owner.cmPauseT', { a: shop }), body: L('owner.cmPauseB', { a: shop }) };
@@ -235,7 +238,29 @@ function Switch({ on, label, sub, onFlip, disabled }: { on: boolean; label: stri
   );
 }
 
-export function Settings({ L, onBack, onGone }: { L: Lfn; onBack: () => void; onGone: () => void }) {
+const RADIO = { width: '100%', minHeight: 52, padding: 0, border: 0, borderTop: '1.5px dashed #e0e0e0', background: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#333', font: "700 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer', textAlign: 'left' } as const;
+const GROUP = { boxSizing: 'border-box', background: '#fff', borderRadius: 10, filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))', margin: '12px 0 0', padding: '0 18px' } as const;
+const SET_H = { margin: 0, fontSize: 13, fontWeight: 400, letterSpacing: 1, color: '#444' } as const;
+const SET_P = { margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#595959' } as const;
+
+/** A radio list as on the Settings board: label on the left, a tick on the chosen row. */
+function Radios<T extends string | boolean>({ label, title, opts, value, pick }: { label: string; title?: string; opts: Array<[T, string]>; value: T; pick: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} style={GROUP}>
+      {title && <div style={{ paddingTop: 12, fontSize: 13, color: '#595959' }}>{title}</div>}
+      {opts.map(([v, l], i) => (
+        <button key={String(v)} type="button" role="radio" aria-checked={value === v} onClick={() => pick(v)} style={{ ...RADIO, borderTop: !title && i === 0 ? 'none' : RADIO.borderTop }}>
+          <span>{l}</span>
+          {value === v && <Icon d="M5 12.5l4.5 4.5L19 7.5" size={22} color="#333" width={2.4} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Settings({ L, lang, onLang, onBack, onGone }: { L: Lfn; lang: Lang; onLang: (l: Lang) => void; onBack: () => void; onGone: () => void }) {
+  const [clock, setClock] = useState<ClockPrefs>(() => loadClockPrefs());
+  const setC = (p: Partial<ClockPrefs>) => { const next = { ...clock, ...p }; setClock(next); saveClockPrefs(next); };
   const [p, setP] = useState<Prefs | null>(null);
   const [pv, setPv] = useState<Privacy | null>(null);
   const [flash, setFlash] = useState('');
@@ -316,7 +341,17 @@ export function Settings({ L, onBack, onGone }: { L: Lfn; onBack: () => void; on
     <main className={`${s.screen} tc-fade`}>
       {header(L('main.settings'), onBack)}
       <div className={s.histBody}>
-        <h3 className={s.setH}>{L('main.notificationsH')}</h3>
+        <h3 style={SET_H}>{L('main.language')}</h3>
+        <p style={SET_P}>{L('main.langHelp')}</p>
+        <Radios<Lang> label={L('main.language')} value={lang} pick={onLang} opts={[['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo']]} />
+
+        <h3 style={{ ...SET_H, marginTop: 26 }}>{L('main.dateTimeH')}</h3>
+        <p style={SET_P}>{L('main.dateTimeHelp')}</p>
+        <Radios<ClockPrefs['cal']> label={L('main.calLbl')} title={L('main.calLbl')} value={clock.cal} pick={(v) => setC({ cal: v })} opts={[['greg', L('main.calGreg')], ['eth', L('main.calEth')]]} />
+        <Radios<ClockPrefs['clock']> label={L('main.clockLbl')} title={L('main.clockLbl')} value={clock.clock} pick={(v) => setC({ clock: v })} opts={[['h24', L('main.clk24')], ['h12', L('main.clk12')], ['eth', L('main.clkEth')]]} />
+        <Radios<boolean> label={L('main.ltLbl')} title={L('main.ltLbl')} value={clock.lt} pick={(v) => setC({ lt: v })} opts={[[true, L('main.ltShow')], [false, L('main.ltHide')]]} />
+
+        <h3 className={s.setH} style={{ marginTop: 26 }}>{L('main.notificationsH')}</h3>
         <ul className={s.setList}>
           {rows.map(([k, label, sub]) => <Switch key={k} on={!!p?.[k]} label={L(label)} sub={L(sub)} onFlip={() => flip(k)} disabled={!p} />)}
         </ul>
@@ -347,12 +382,20 @@ export function Settings({ L, onBack, onGone }: { L: Lfn; onBack: () => void; on
 
 // ---------------------------------------------------------------- Business page (BusinessPage board)
 interface Biz {
-  name: string; category: string; city: string; color: string; logoUrl: string | null; stampsNeeded: number | null; rewardValidDays: number | null;
-  rewards: Array<{ at: number; reward: string }>; branches: Array<{ name: string; address: string | null; hours: Record<string, string[][]> }>;
+  name: string; category: string; city: string; phone: string | null; color: string; logoUrl: string | null; stampsNeeded: number | null; rewardValidDays: number | null;
+  rewards: Array<{ at: number; reward: string }>; terms?: string[]; branches: Array<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow?: boolean }>;
 }
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const DAY_KEY = ['main.dayMon', 'main.dayTue', 'main.dayWed', 'main.dayThu', 'main.dayFri', 'main.daySat', 'main.daySun'];
-const CAT_KEY: Record<string, string> = { cafe: 'owner.catFood', restaurant: 'owner.catFood', food: 'owner.catFood', bakery: 'owner.catFood', salon: 'owner.catSalon', barber: 'owner.catSalon', spa: 'owner.catSpa', car_wash: 'owner.catCar' };
+/** The board's category line (Main "tabFood" and friends). */
+const CAT_KEY: Record<string, string> = { cafe: 'main.tabFood', restaurant: 'main.tabFood', food: 'main.tabFood', bakery: 'main.tabFood', salon: 'main.tabSalon', barber: 'main.tabSalon', spa: 'main.tabSpa', car_wash: 'main.tabCar' };
+const BIZ_BACK = 'M15 5l-7 7 7 7';
+const PHONE_ICON = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z';
+const PIN_ICON = 'M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z';
+const ARROW_ICON = 'M5 12l14-7-7 14-2-5z';
+const BOX = { boxSizing: 'border-box', background: '#fff', borderRadius: 10, filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
+const H3 = { margin: 0, fontSize: 13, fontWeight: 400, letterSpacing: 1, color: '#444' } as const;
+const ACTION = { ...BOX, flex: 1, height: 52, textDecoration: 'none', color: '#333', fontSize: 14, fontWeight: 700, letterSpacing: 0.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 } as const;
 
 /** Day of week (0 = Monday) and "HH:MM" now in East Africa Time. */
 function eatNow(): { day: number; hm: string } {
@@ -361,82 +404,140 @@ function eatNow(): { day: number; hm: string } {
 }
 const openAt = (hours: Record<string, string[][]>, day: number, hm: string) => (hours[WEEK[day]] ?? []).some(([o, c]) => hm >= o && hm < c);
 const maps = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+/** The person's clock (Settings, DATE AND TIME); by default as on the board, "07:00 (1:00 LT)". */
+let clockFor: (hm: string) => string = (hm) => hm;
+const clock = (hm: string) => clockFor(hm);
+
+/**
+ * The board's open chip: "Open now · Closes 21:00 (3:00 LT)" or "Closed now · Opens 07:00 (1:00 LT)",
+ * naming the day when the next opening is not today.
+ */
+function openState(L: Lfn, hours: Record<string, string[][]>, day: number, hm: string): { open: boolean; text: string } {
+  const today = hours[WEEK[day]] ?? [];
+  const now = today.find(([o, c]) => hm >= o && hm < c);
+  if (now) return { open: true, text: `${L('main.openNow')} · ${L('main.closesAt', { a: clock(now[1]) })}` };
+  for (let k = 0; k < 7; k++) {
+    const d = (day + k) % 7;
+    const next = (hours[WEEK[d]] ?? []).find(([o]) => k > 0 || o > hm);
+    if (next) return { open: false, text: `${L('main.closedNow')} · ${L('main.opensAt', { a: (k === 0 ? '' : `${L(DAY_KEY[d])} `) + clock(next[0]) })}` };
+  }
+  return { open: false, text: L('main.closedNow') };
+}
 
 export function BusinessPage({ L, shopCode, onBack }: { L: Lfn; shopCode: string; onBack: () => void }) {
   const [b, setB] = useState<Biz | null>(null);
+  const prefs = loadClockPrefs();
+  clockFor = (hm) => clockText(hm, prefs, [L('common.per0'), L('common.per1'), L('common.per2'), L('common.per3')]);
   useEffect(() => { authed<Biz>('customer', 'GET', `/shops/${shopCode}/details`).then(setB).catch(() => {}); }, [shopCode]);
   const now = eatNow();
   const main = b?.branches[0];
   const hasHours = !!main && Object.keys(main.hours).length > 0;
-  const open = main ? openAt(main.hours, now.day, now.hm) : false;
+  // A branch closed for now (repairs, holidays) shows as closed, with no next opening.
+  const os = main?.closedForNow ? { open: false, text: L('main.closedNow') } : main && hasHours ? openState(L, main.hours, now.day, now.hm) : null;
+  const phone = b ? b.phone ?? main?.phone ?? null : null;
+  // The branch address, then the city, unless the address already says it ("1000, 1000").
+  const addr = b ? [main?.address, b.city].filter((x, i, all): x is string => !!x && !(i === 1 && (all[0] ?? '').toLowerCase().includes(x.toLowerCase()))).join(', ') : '';
+  const terms = b ? [
+    ...(b.branches.length > 1 ? [L('main.termRedeemAll', { a: b.name, b: b.city })] : []),
+    // OwnCardRules "Terms customers see".
+    ...(b.terms ?? []),
+    L('main.oneStamp'),
+    ...(b.rewardValidDays ? [L('main.termValid', { a: b.rewardValidDays })] : []),
+    L('main.termNoCash'),
+  ] : [];
   return (
     <main className={`${s.screen} tc-fade`}>
       <div className={s.header}>
-        <button type="button" className={s.iconBtn} aria-label={L('main.back')} onClick={onBack}><Icon d={BACK} size={24} /></button>
+        <button type="button" className={s.iconBtn} aria-label={L('main.back')} onClick={onBack}><Icon d={BIZ_BACK} size={24} /></button>
         <h1 className={s.title}>{L('main.business')}</h1>
         <div style={{ width: 44, height: 44 }} />
       </div>
       {b && (
         <div className={s.histBody}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 6 }}>
-            {b.logoUrl ? <img src={b.logoUrl} alt="" width={56} height={56} style={{ borderRadius: '50%' }} />
-              : <div aria-hidden="true" style={{ width: 56, height: 56, borderRadius: '50%', background: b.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 20 }}>{b.name.slice(0, 2).toUpperCase()}</div>}
-            <div style={{ minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#333' }}>{b.name}</h2>
-              <div style={{ marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {CAT_KEY[b.category] && <span style={{ padding: '2px 10px', borderRadius: 12, border: `1.5px solid ${b.color}`, fontSize: 13, color: '#333' }}>{L(CAT_KEY[b.category])}</span>}
-                {hasHours && <span style={{ fontSize: 13, fontWeight: 700, color: open ? '#333' : '#595959' }}>{L(open ? 'main.openNow' : 'main.closedNow')}</span>}
-              </div>
-            </div>
+          <div style={{ ...BOX, padding: 20, textAlign: 'center' }}>
+            {/* As on the board: the logo sits in a round badge, here a light tint of the shop colour (as on the cards). */}
+            {b.logoUrl ? <div style={{ width: 72, height: 72, margin: '0 auto', borderRadius: '50%', overflow: 'hidden', background: `color-mix(in srgb, ${b.color} 16%, #fff)`, boxShadow: '0 1px 4px rgba(0,0,0,0.12)' }}><img src={b.logoUrl} alt={b.name} width={72} height={72} style={{ display: 'block', width: 72, height: 72, objectFit: 'cover' }} /></div>
+              : <div role="img" aria-label={b.name} style={{ width: 72, height: 72, margin: '0 auto', borderRadius: '50%', background: b.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 24 }}>{b.name.slice(0, 2).toUpperCase()}</div>}
+            <h2 style={{ margin: '12px 0 0', fontSize: 18, fontWeight: 700, letterSpacing: 1.2, color: '#333', textTransform: 'uppercase' }}>{b.name}</h2>
+            {CAT_KEY[b.category] && <div style={{ marginTop: 4, fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L(CAT_KEY[b.category])}</div>}
+            {os && (
+              <div style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', minHeight: 28, boxSizing: 'border-box', padding: '4px 14px', border: `1.5px solid ${os.open ? '#333' : '#444'}`, borderRadius: 14, background: os.open ? '#333' : '#fff', color: os.open ? '#fff' : '#444', fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>{os.text}</div>
+            )}
           </div>
-          {main?.address && (
-            <a href={maps(`${main.address}, ${b.city}`)} target="_blank" rel="noopener noreferrer"
-              style={{ marginTop: 16, minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #444', borderRadius: 10, color: '#333', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>{L('main.directions')}</a>
+
+          {(phone || main?.address) && (
+            <div style={{ marginTop: 14, display: 'flex', gap: 12 }}>
+              {phone && <a href={`tel:${phone.replace(/\s/g, '')}`} style={ACTION}><Icon d={PHONE_ICON} size={20} width={1.8} /><span>{L('main.call')}</span></a>}
+              {main?.address && <a href={maps(`${b.name} ${main.address} ${b.city}`)} target="_blank" rel="noopener noreferrer" style={ACTION}><Icon d={PIN_ICON} size={20} width={1.8} /><span>{L('main.directions')}</span></a>}
+            </div>
           )}
-          <h3 className={s.setH}>{L('main.address')}</h3>
-          <ul className={s.setList}>
-            <li className={s.setRow} style={{ fontSize: 14, color: '#333' }}>{[main?.address, b.city].filter(Boolean).join(', ')}</li>
-          </ul>
+
+          <dl style={{ ...BOX, margin: '14px 0 0', padding: '4px 18px' }}>
+            <div style={{ display: 'flex', gap: 12, padding: '14px 0' }}>
+              <dt style={{ flex: 'none', width: 76, fontSize: 13, lineHeight: '20px', color: '#595959' }}>{L('main.address')}</dt>
+              <dd style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 14, lineHeight: '20px', color: '#444' }}>{addr || '—'}</dd>
+            </div>
+            {phone && (
+              <div style={{ display: 'flex', gap: 12, padding: '14px 0', borderTop: '1.5px dashed #d0d0d0' }}>
+                <dt style={{ flex: 'none', width: 76, fontSize: 13, lineHeight: '20px', color: '#595959' }}>{L('main.phone')}</dt>
+                <dd style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 14, lineHeight: '20px', color: '#444' }}>{phone}</dd>
+              </div>
+            )}
+          </dl>
+
           {hasHours && main && (
-            <>
-              <h3 className={s.setH}>{L('main.hours')}</h3>
-              <ul className={s.setList}>
+            <div style={{ ...BOX, marginTop: 14, padding: 18 }}>
+              <h3 style={H3}>{L('main.hours')}</h3>
+              <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none' }}>
                 {WEEK.map((d, i) => {
                   const slots = main.hours[d] ?? [];
+                  const today = i === now.day;
                   return (
-                    <li key={d} className={s.setRow} style={{ fontWeight: i === now.day ? 700 : 400, color: '#333', fontSize: 14 }}>
-                      <span style={{ flex: 1 }}>{i === now.day ? `${L(DAY_KEY[i])} · ${L('main.today')}` : L(DAY_KEY[i])}</span>
-                      <span>{slots.length ? slots.map(([o, c]) => `${o} – ${c}`).join(', ') : L('main.closed')}</span>
+                    <li key={d} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', fontSize: 14, color: today ? '#333' : '#555', fontWeight: today ? 700 : 400 }}>
+                      <span>{L(DAY_KEY[i])}</span>
+                      <span>{slots.length ? slots.map(([o, c]) => `${clock(o)} – ${clock(c)}`).join(', ') : L('main.closed')}</span>
                     </li>
                   );
                 })}
               </ul>
-            </>
+            </div>
           )}
+
           {b.branches.length > 1 && (
-            <>
-              <h3 className={s.setH}>{L('main.branches')}</h3>
-              <ul className={s.setList}>
-                {b.branches.map((br) => (
-                  <li key={br.name} className={s.setRow}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{br.name}</div>
-                      <div style={{ marginTop: 2, fontSize: 13, color: '#595959' }}>{[br.address, Object.keys(br.hours).length ? L(openAt(br.hours, now.day, now.hm) ? 'main.openNow' : 'main.closedNow') : ''].filter(Boolean).join(' · ')}</div>
-                    </div>
-                    {br.address && <a href={maps(`${br.address}, ${b.city}`)} target="_blank" rel="noopener noreferrer" aria-label={`${L('main.directions')} · ${br.name}`} className={s.iconBtn}><Icon d={CHEV} size={18} color="#595959" width={2} /></a>}
-                  </li>
-                ))}
+            <div style={{ ...BOX, marginTop: 14, padding: '18px 18px 6px' }}>
+              <h3 style={H3}>{L('main.branches')}</h3>
+              <ul style={{ margin: '6px 0 0', padding: 0, listStyle: 'none' }}>
+                {b.branches.map((br, i) => {
+                  const open = !br.closedForNow && Object.keys(br.hours).length > 0 && openAt(br.hours, now.day, now.hm);
+                  return (
+                    <li key={br.name} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0' }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, lineHeight: '19px', color: '#333' }}>{`${b.name} ${br.name}`}</div>
+                        <div style={{ marginTop: 2, fontSize: 13, lineHeight: '17px', color: '#595959' }}>{[br.address, b.city].filter(Boolean).join(', ')}</div>
+                        {(br.closedForNow || Object.keys(br.hours).length > 0) && <div style={{ marginTop: 2, fontSize: 13, color: '#444', fontWeight: open ? 700 : 400 }}>{L(open ? 'main.openNow' : 'main.closedNow')}</div>}
+                      </div>
+                      {br.address && (
+                        <a href={maps(`${b.name} ${br.name} ${br.address} ${b.city}`)} target="_blank" rel="noopener noreferrer" aria-label={`${L('main.directions')}: ${b.name} ${br.name}`}
+                          style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Icon d={ARROW_ICON} size={20} color="#444" width={1.8} />
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-            </>
+            </div>
           )}
-          <h3 className={s.setH}>{L('main.aboutCard')}</h3>
-          <ul className={s.setList}>
-            {b.rewards.map((r) => (
-              <li key={r.at} className={s.setRow} style={{ fontSize: 14, color: '#333' }}>
-                <span style={{ flex: 1 }}>{r.reward}</span><span style={{ color: '#595959' }}>{L('main.rewardAt', { a: r.at }, r.at)}</span>
-              </li>
-            ))}
-          </ul>
+
+          <div style={{ ...BOX, marginTop: 14, padding: 18 }}>
+            <h3 style={H3}>{L('main.aboutCard')}</h3>
+            <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', fontSize: 13, lineHeight: '19px', color: '#444', fontWeight: 700 }}>
+              {b.rewards.map((r) => <li key={r.at} style={{ padding: '3px 0' }}>{`${r.reward} · ${L('main.rewardAt', { a: r.at }, r.at)}`}</li>)}
+            </ul>
+            <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', fontSize: 13, lineHeight: '18px', color: '#555' }}>
+              {terms.map((t) => <li key={t} style={{ display: 'flex', gap: 6 }}><span aria-hidden="true">·</span><span>{t}</span></li>)}
+            </ul>
+          </div>
         </div>
       )}
     </main>

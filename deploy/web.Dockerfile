@@ -2,7 +2,6 @@
 # APP is one of: customer, staff, owner, admin.
 
 FROM node:22-alpine AS build
-ARG APP
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/codes/package.json packages/codes/
@@ -15,13 +14,18 @@ COPY apps/customer/package.json apps/customer/
 COPY apps/staff/package.json apps/staff/
 COPY apps/owner/package.json apps/owner/
 COPY apps/admin/package.json apps/admin/
-RUN npm ci
+# The install is the same for all four apps, so APP is declared only after it: one install layer is
+# built once and reused by every app. npm's download cache is kept between builds.
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages packages
-COPY apps/${APP} apps/${APP}
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build -w @temelash/codes -w @temelash/ethiopian-calendar -w @temelash/i18n -w @temelash/ui \
- && npm run build -w @temelash/${APP}
+# The shared packages build once for every app too (they do not depend on APP).
+RUN npm run build -w @temelash/codes -w @temelash/ethiopian-calendar -w @temelash/i18n -w @temelash/ui
+ARG APP
+COPY apps/${APP} apps/${APP}
+# Next.js keeps its build cache between builds, one per app.
+RUN --mount=type=cache,target=/repo/apps/${APP}/.next/cache,id=next-cache-${APP} npm run build -w @temelash/${APP}
 
 FROM node:22-alpine AS run
 ARG APP

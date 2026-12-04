@@ -42,9 +42,21 @@ export function roundOf(stamps: number, needed: number): { round: number; count:
   return { round, count: stamps - (round - 1) * needed };
 }
 
-/** The round and in-round count of a card. */
+/**
+ * The round and in-round count of a card. A full card stays full while its reward waits; once the
+ * full-card reward of that round is given (a redemption not undone), the card shows 0 on the next round
+ * (DECISIONS 2026-11-25). The next stamp is 1 on that round either way, so counting does not change.
+ */
 export async function cardProgress(tx: Tx, cardId: string, needed: number) {
-  return roundOf(await cardCount(tx, cardId), needed);
+  const p = roundOf(await cardCount(tx, cardId), needed);
+  if (p.count < needed) return p;
+  const [given] = await tx`
+    select 1 from tc.reward w join tc.redemption d on d.reward_id = w.id
+    where w.card_id = ${cardId} and w.card_round = ${p.round}
+      and w.tier = (select max(x.tier) from tc.reward x where x.card_id = ${cardId} and x.card_round = ${p.round})
+      and not exists (select 1 from tc.redemption_void v where v.redemption_id = d.id)
+    limit 1`;
+  return given ? { round: p.round + 1, count: 0 } : p;
 }
 
 /** Give a card its rotating-code secret and short id the first time it is needed. */
@@ -104,16 +116,23 @@ export async function notify(tx: Tx, customerId: string, cardId: string | null, 
   await tx`insert into tc.notification (customer_id, card_id, type, data) values (${customerId}, ${cardId}, ${type}, ${tx.json(data as never)})`;
 }
 
+/** Whether a shop has made its stamp card yet (a rule set); without one it cannot give cards. */
+export async function shopReady(tx: Tx, businessId: string): Promise<boolean> {
+  const [r] = await tx`select 1 from tc.rule_set where business_id = ${businessId} limit 1`;
+  return !!r;
+}
+
 /**
  * Give a customer a card at a shop under its current rules (unless they hold a
  * live one), with the shop's welcome stamps. Returns whether a card was added.
  */
-export async function addCard(tx: Tx, customerId: string, businessId: string): Promise<boolean> {
+/** `via`: how the card was added, for OwnPoster's "How customers joined" (QR link or shop code). */
+export async function addCard(tx: Tx, customerId: string, businessId: string, via: 'qr' | 'code' | null = null): Promise<boolean> {
   const [rules] = await tx<{ id: string; welcome_stamps: number }[]>`
     select id, welcome_stamps from tc.rule_set where business_id = ${businessId} order by version desc limit 1`;
   if (!rules) return false;
   const [card] = await tx<{ id: string; business_id: string; short_code: string | null }[]>`
-    insert into tc.card (customer_id, business_id, rule_set_id) values (${customerId}, ${businessId}, ${rules.id})
+    insert into tc.card (customer_id, business_id, rule_set_id, joined_via) values (${customerId}, ${businessId}, ${rules.id}, ${via})
     on conflict (customer_id, business_id) where status in ('active', 'paused') do nothing
     returning id, business_id, short_code`;
   if (!card) return false;

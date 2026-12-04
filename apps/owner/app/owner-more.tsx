@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { ethiopianDateOf, formatEthiopianDate, formatOromoDate, formatTimeWithLocal, toEat, type Lang as CalLang } from '@temelash/ethiopian-calendar';
 import { t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, authed, saveSession, type Session } from '@temelash/ui';
+import { ApiFailure, MENU_TAG_COLORS, MENU_TAG_IDS, authed, menuTagKey, saveSession, type MenuTag, type Session } from '@temelash/ui';
 import s from './app.module.css';
 
 /** OwnLook, OwnPoster, OwnSecurity and OwnDateTime, plus the shared date formatting they set. */
@@ -13,8 +13,8 @@ type Lfn = (k: string, v?: Record<string, string | number>, n?: number) => strin
 const EAT = 'Africa/Addis_Ababa';
 
 // ---------------------------------------------------------------- date and time preferences
-export interface Prefs { calendar: 'greg' | 'eth'; clock: '24' | '12' | 'eth' }
-let prefs: Prefs = { calendar: 'greg', clock: '24' };
+export interface Prefs { calendar: 'greg' | 'eth'; clock: '24' | '12' | 'eth'; lt?: boolean }
+let prefs: Prefs = { calendar: 'greg', clock: '24', lt: true };
 export const setPrefs = (p: Prefs) => { prefs = p; };
 
 /** A date and time the way this person chose (OwnDateTime), always in East Africa Time. */
@@ -23,7 +23,8 @@ export function formatWhen(iso: string | Date, lang: Lang, withDate = true): str
   const eat = toEat(d);
   const time = prefs.clock === 'eth'
     ? formatTimeWithLocal(eat.hour, eat.minute)
-    : d.toLocaleTimeString(prefs.clock === '12' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: prefs.clock === '12', timeZone: EAT });
+    : d.toLocaleTimeString(prefs.clock === '12' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: prefs.clock === '12', timeZone: EAT })
+      + (prefs.lt !== false ? ` (${((eat.hour + 6) % 12) || 12}:${String(eat.minute).padStart(2, '0')} LT)` : '');
   if (!withDate) return time;
   const date = prefs.calendar === 'eth'
     ? formatEthiopianDate(ethiopianDateOf(d), lang as CalLang)
@@ -37,23 +38,56 @@ export function formatDay(d: Date, lang: Lang): string {
     : lang === 'om' ? formatOromoDate(d, true) : d.toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: EAT });
 }
 
-export function DateTime({ L, lang, onSaved }: { L: Lfn; lang: Lang; onSaved: (m: string) => void }) {
-  const [p, setP] = useState<Prefs>(prefs);
-  const chip = <K extends keyof Prefs>(key: K, val: Prefs[K], label: string, sub?: string) => (
-    <button key={val} type="button" className={s.chip} aria-pressed={p[key] === val} onClick={() => setP((c) => ({ ...c, [key]: val }))} title={sub}>{label}</button>
+/** OwnDateTime radio card: a dot, the option and an example under it. */
+function RadioCard({ on, t, sub, pick }: { on: boolean; t: string; sub: string; pick: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={pick} style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10, border: on ? '1.5px solid #333' : '1.5px solid #e0e0e0', background: '#fff', display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+      <span style={{ flex: 'none', marginTop: 2, width: 22, height: 22, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px solid #444', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: 12, height: 12, borderRadius: '50%', background: on ? '#333' : '#fff' }} />
+      </span>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{t}</span>
+        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</span>
+      </span>
+    </button>
   );
+}
+
+/** The menu's "Date and time" summary: calendar · clock. */
+export function dateTimeSummary(L: Lfn): string {
+  return L('owner.mnDateTimeSub', { a: prefs.calendar === 'eth' ? L('owner.calEth') : L('owner.calGreg'), b: prefs.clock === 'eth' ? L('owner.clkEth') : prefs.clock === '12' ? L('owner.clk12') : L('owner.clk24') });
+}
+
+export function DateTime({ L, lang, onSaved }: { L: Lfn; lang: Lang; onSaved: (m: string) => void }) {
+  const [p, setP] = useState<Prefs>({ ...prefs, lt: prefs.lt !== false });
   const now = new Date();
-  const preview = (() => { const was = prefs; prefs = p; const out = formatWhen(now, lang); prefs = was; return out; })();
+  const preview = (() => { const was = prefs; prefs = p; const out = formatDay(now, lang) + ' · ' + formatWhen(now, lang, false); prefs = was; return out; })();
+  const sec = { margin: '20px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#595959' } as const;
+  const group = { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 } as const;
   return (
     <>
-      <p className={s.help}>{L('owner.dtHelp')}</p>
-      <div className={s.label}>{L('owner.calLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{chip('calendar', 'greg', L('owner.calGreg'))}{chip('calendar', 'eth', L('owner.calEth'))}</div>
-      <div className={s.label}>{L('staff.clockLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{chip('clock', '24', L('staff.clk24'))}{chip('clock', '12', L('staff.clk12'))}{chip('clock', 'eth', L('staff.clkEth'))}</div>
-      <div className={s.section}>{L('owner.dtPreview')}</div>
-      <div className={`${s.card} ${s.pad}`}><div className={s.rowTitle}>{preview}</div></div>
-      <p className={s.muted} style={{ margin: '10px 4px 0' }}>{L('owner.dtNote')}</p>
+      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('owner.dtHelp')}</p>
+      <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.dtPreview')}</div>
+        <div aria-live="polite" style={{ marginTop: 6, fontSize: 16, lineHeight: '22px', fontWeight: 700, color: '#333' }}>{preview}</div>
+      </div>
+      <div style={sec}>{L('owner.calLbl')}</div>
+      <div role="radiogroup" aria-label={L('owner.calLbl')} style={group}>
+        <RadioCard on={p.calendar === 'greg'} t={L('owner.calGreg')} sub={L('owner.calGregS')} pick={() => setP({ ...p, calendar: 'greg' })} />
+        <RadioCard on={p.calendar === 'eth'} t={L('owner.calEth')} sub={L('owner.calEthS')} pick={() => setP({ ...p, calendar: 'eth' })} />
+      </div>
+      <div style={sec}>{L('owner.clockLbl')}</div>
+      <div role="radiogroup" aria-label={L('owner.clockLbl')} style={group}>
+        <RadioCard on={p.clock === '24'} t={L('owner.clk24')} sub={L('owner.clk24S')} pick={() => setP({ ...p, clock: '24' })} />
+        <RadioCard on={p.clock === '12'} t={L('owner.clk12')} sub={L('owner.clk12S')} pick={() => setP({ ...p, clock: '12' })} />
+        <RadioCard on={p.clock === 'eth'} t={L('owner.clkEth')} sub={L('owner.clkEthS')} pick={() => setP({ ...p, clock: 'eth' })} />
+      </div>
+      <div style={sec}>{L('owner.ltLbl')}</div>
+      <div role="radiogroup" aria-label={L('owner.ltLbl')} style={group}>
+        <RadioCard on={p.lt !== false} t={L('owner.ltShow')} sub={L('owner.ltShowS')} pick={() => setP({ ...p, lt: true })} />
+        <RadioCard on={p.lt === false} t={L('owner.ltHide')} sub={L('owner.ltHideS')} pick={() => setP({ ...p, lt: false })} />
+      </div>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.dtNote')}</p>
       <button type="button" className={s.cta} onClick={async () => { await authed('owner', 'POST', '/owner/prefs', p); setPrefs(p); onSaved(L('owner.snSavedToast')); }}>{L('owner.save')}</button>
     </>
   );
@@ -292,6 +326,230 @@ export function Wifi({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void }) {
   );
 }
 
+// ---------------------------------------------------------------- shop page menu
+type EdItem = { key: number; name: string; price: string; description: string; tags: MenuTag[] };
+type EdSection = { key: number; name: string; items: EdItem[] };
+let edKey = 0;
+const newItem = (): EdItem => ({ key: ++edKey, name: '', price: '', description: '', tags: [] });
+
+/** Move element `i` of a list one place up (-1) or down (+1). */
+function moved<T>(list: T[], i: number, by: -1 | 1): T[] {
+  const j = i + by;
+  if (j < 0 || j >= list.length) return list;
+  const out = [...list];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+/**
+ * Shop page menu (DECISIONS 2026-11-23; no prototype board). Sections of items with a price in Birr,
+ * an optional short note and up to two coloured tags. Saved as a whole; customers see it while it is on.
+ */
+export function MenuEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void }) {
+  const [enabled, setEnabled] = useState(false);
+  const [sections, setSections] = useState<EdSection[] | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    authed<{ enabled: boolean; sections: Array<{ name: string; items: Array<{ name: string; price: number; description: string | null; tags: MenuTag[] }> }> }>('owner', 'GET', '/owner/menu')
+      .then((m) => {
+        setEnabled(m.enabled);
+        setSections(m.sections.map((sec) => ({ key: ++edKey, name: sec.name, items: sec.items.map((it) => ({ key: ++edKey, name: it.name, price: String(it.price), description: it.description ?? '', tags: it.tags })) })));
+      })
+      .catch(() => setErr(L('common.offline')));
+  }, []);
+  if (!sections) return <p role="alert" className={s.alert}>{err}</p>;
+
+  const put = (next: EdSection[]) => { setSections(next); setErr(''); };
+  const putSection = (i: number, p: Partial<EdSection>) => put(sections.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  const putItem = (i: number, j: number, p: Partial<EdItem>) => putSection(i, { items: sections[i].items.map((x, k) => (k === j ? { ...x, ...p } : x)) });
+  const toggleTag = (i: number, j: number, tag: MenuTag) => {
+    const tags = sections[i].items[j].tags;
+    if (tags.includes(tag)) putItem(i, j, { tags: tags.filter((t) => t !== tag) });
+    else if (tags.length < 2) putItem(i, j, { tags: [...tags, tag] });
+    else setErr(L('owner.mnErrTags'));
+  };
+  const errText = (e: unknown) => {
+    if (!(e instanceof ApiFailure) || e.code === 'offline') return L('common.offline');
+    const map: Record<string, string> = {
+      bad_menu_section: 'owner.mnErrSection', bad_menu_item: 'owner.mnErrName', bad_menu_price: 'owner.mnErrPrice',
+      bad_menu_description: 'owner.mnErrDesc', bad_menu_tags: 'owner.mnErrTags', need_menu_item: 'owner.mnErrEmpty', menu_too_big: 'owner.mnErrBig',
+    };
+    return map[e.code] ? L(map[e.code]) : L('common.offline');
+  };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await authed('owner', 'POST', '/owner/menu', {
+        enabled,
+        sections: sections.map((sec) => ({ name: sec.name, items: sec.items.map((it) => ({ name: it.name, price: it.price.replace(',', '.').trim(), description: it.description, tags: it.tags })) })),
+      });
+      onSaved(L('owner.snSavedToast'));
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <p className={s.help}>{L('owner.menuHelp')}</p>
+      <div className={s.kvCard} style={{ marginTop: 16, padding: '0 16px' }}>
+        <Switch on={enabled} title={L('owner.mnShow')} sub={enabled ? L('owner.mnShowOn') : L('owner.mnShowOff')} onToggle={() => { setEnabled(!enabled); setErr(''); }} />
+      </div>
+
+      {sections.length === 0 && <p className={s.muted} style={{ margin: '16px 4px 0' }}>{L('owner.mnEmpty')}</p>}
+
+      {sections.map((sec, i) => (
+        <div key={sec.key} className={s.kvCard} style={{ marginTop: 16, padding: 16 }}>
+          <label className={s.label} style={{ marginTop: 0 }} htmlFor={`sec-${sec.key}`}>{L('owner.mnSection')}</label>
+          <input id={`sec-${sec.key}`} className={s.input} value={sec.name} maxLength={40} autoComplete="off" placeholder={L('owner.mnSectionPh')} onChange={(e) => putSection(i, { name: e.target.value })} />
+          <div className={s.chips} style={{ marginTop: 8 }}>
+            <button type="button" className={s.small} disabled={i === 0} onClick={() => put(moved(sections, i, -1))}>{L('owner.mnUp')}</button>
+            <button type="button" className={s.small} disabled={i === sections.length - 1} onClick={() => put(moved(sections, i, 1))}>{L('owner.mnDown')}</button>
+            <button type="button" className={s.small} onClick={() => put(sections.filter((_, k) => k !== i))}>{L('owner.mnRemoveSection')}</button>
+          </div>
+
+          {sec.items.map((it, j) => (
+            <div key={it.key} style={{ marginTop: 16, paddingTop: 4, borderTop: '1.5px dashed #d0d0d0' }}>
+              <label className={s.label} htmlFor={`name-${it.key}`}>{L('owner.mnItemName')}</label>
+              <input id={`name-${it.key}`} className={s.input} value={it.name} maxLength={60} autoComplete="off" placeholder={L('owner.mnItemNamePh')} onChange={(e) => putItem(i, j, { name: e.target.value })} />
+              <label className={s.label} htmlFor={`price-${it.key}`}>{L('owner.mnPrice')}</label>
+              <input id={`price-${it.key}`} className={s.input} value={it.price} inputMode="decimal" maxLength={9} autoComplete="off" placeholder="0" onChange={(e) => putItem(i, j, { price: e.target.value })} />
+              <label className={s.label} htmlFor={`desc-${it.key}`}>{L('owner.mnDesc')}</label>
+              <input id={`desc-${it.key}`} className={s.input} value={it.description} maxLength={120} autoComplete="off" placeholder={L('owner.mnDescPh')} onChange={(e) => putItem(i, j, { description: e.target.value })} />
+              <div className={s.label}>{L('owner.mnTags')}</div>
+              <div className={s.chips} style={{ marginTop: 0 }}>
+                {MENU_TAG_IDS.map((tag) => {
+                  const on = it.tags.includes(tag);
+                  const c = MENU_TAG_COLORS[tag];
+                  return (
+                    <button key={tag} type="button" className={s.chip} aria-pressed={on} onClick={() => toggleTag(i, j, tag)}
+                      style={on ? { background: c.bg, color: c.fg, borderColor: c.bg } : { borderColor: c.bg }}>{L(menuTagKey(tag))}</button>
+                  );
+                })}
+              </div>
+              <div className={s.chips}>
+                <button type="button" className={s.small} disabled={j === 0} onClick={() => putSection(i, { items: moved(sec.items, j, -1) })}>{L('owner.mnUp')}</button>
+                <button type="button" className={s.small} disabled={j === sec.items.length - 1} onClick={() => putSection(i, { items: moved(sec.items, j, 1) })}>{L('owner.mnDown')}</button>
+                <button type="button" className={s.small} onClick={() => putSection(i, { items: sec.items.filter((_, k) => k !== j) })}>{L('owner.mnRemove')}</button>
+              </div>
+            </div>
+          ))}
+
+          <button type="button" className={s.outline} onClick={() => putSection(i, { items: [...sec.items, newItem()] })}>{L('owner.mnAddItem')}</button>
+        </div>
+      ))}
+
+      <button type="button" className={s.outline} onClick={() => put([...sections, { key: ++edKey, name: '', items: [newItem()] }])}>{L('owner.mnAddSection')}</button>
+      <p role="alert" className={s.alert}>{err}</p>
+      <button type="button" className={s.cta} disabled={busy} onClick={save}>{L('owner.save')}</button>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- extra free gifts (OwnGifts)
+type GiftPage = 'instagram' | 'telegram' | 'facebook' | 'tiktok';
+const GIFT_PAGES: Array<[GiftPage, string, string]> = [['instagram', 'Instagram', 'instagram.com/…'], ['telegram', 'Telegram', 't.me/…'], ['facebook', 'Facebook', 'facebook.com/…'], ['tiktok', 'TikTok', 'tiktok.com/@…']];
+interface GiftData {
+  follow: { on: boolean; gift: string; pages: Partial<Record<GiftPage, string>> };
+  review: { on: boolean; gift: string; link: string };
+  stats: { followed: number; followGiven: number; reviewsShown: number; reviewGiven: number };
+}
+
+/**
+ * OwnGifts (DECISIONS 2026-11-24): a gift for following the shop's pages and one for a Google review.
+ * Customers claim them on their own phone, once each. Saved with a button (the links are checked).
+ */
+export function GiftsEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void }) {
+  const [g, setG] = useState<GiftData | null>(null);
+  // Which pages are switched on, and what was typed for each (kept when a page is switched off).
+  const [on, setOn] = useState<Record<GiftPage, boolean>>({ instagram: false, telegram: false, facebook: false, tiktok: false });
+  const [links, setLinks] = useState<Record<GiftPage, string>>({ instagram: '', telegram: '', facebook: '', tiktok: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    authed<GiftData>('owner', 'GET', '/owner/gifts').then((d) => {
+      setG(d);
+      setOn({ instagram: !!d.follow.pages.instagram, telegram: !!d.follow.pages.telegram, facebook: !!d.follow.pages.facebook, tiktok: !!d.follow.pages.tiktok });
+      setLinks({ instagram: d.follow.pages.instagram ?? '', telegram: d.follow.pages.telegram ?? '', facebook: d.follow.pages.facebook ?? '', tiktok: d.follow.pages.tiktok ?? '' });
+    }).catch(() => setErr(L('common.offline')));
+  }, []);
+  if (!g) return <p role="alert" className={s.alert}>{err}</p>;
+  const setF = (p: Partial<GiftData['follow']>) => { setG({ ...g, follow: { ...g.follow, ...p } }); setErr(''); };
+  const setR = (p: Partial<GiftData['review']>) => { setG({ ...g, review: { ...g.review, ...p } }); setErr(''); };
+  const save = async () => {
+    setBusy(true);
+    try {
+      const pages = Object.fromEntries(GIFT_PAGES.filter(([p]) => on[p] && links[p].trim()).map(([p]) => [p, links[p].trim()]));
+      if (g.follow.on && GIFT_PAGES.some(([p]) => on[p] && !links[p].trim())) { setErr(L('owner.gfErrLink')); return; }
+      await authed('owner', 'POST', '/owner/gifts', { follow: { on: g.follow.on, gift: g.follow.gift, pages }, review: g.review });
+      onSaved(L('owner.snSavedToast'));
+    } catch (e) {
+      const code = e instanceof ApiFailure ? e.code : 'offline';
+      setErr(code === 'bad_link' ? L('owner.gfErrLink') : code === 'need_follow' ? L('owner.gfErrFollow') : code === 'need_review' ? L('owner.gfErrReview') : code === 'bad_gift' ? L('owner.gfErrGift') : L('common.offline'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const statRows: Array<[string, number]> = [[L('owner.gfSt1'), g.stats.followed], [L('owner.gfSt2'), g.stats.followGiven], [L('owner.gfSt3'), g.stats.reviewsShown], [L('owner.gfSt4'), g.stats.reviewGiven]];
+  return (
+    <>
+      <p className={s.help}>{L('owner.gfHelp')}</p>
+
+      <div className={s.section} style={{ marginTop: 18 }}>{L('owner.gfFollowLbl')}</div>
+      <div className={s.kvCard} style={{ marginTop: 12, padding: '0 16px' }}>
+        <Switch on={g.follow.on} title={L('owner.gfFollowT')} sub={L('owner.gfFollowS')} onToggle={() => setF({ on: !g.follow.on })} />
+      </div>
+      {g.follow.on && (
+        <div className={s.kvCard} style={{ marginTop: 10, padding: '4px 16px 16px' }}>
+          <label htmlFor="f_gift1" className={s.label} style={{ margin: '6px 0 6px' }}>{L('owner.gfGiftName')}</label>
+          <input id="f_gift1" className={s.input} value={g.follow.gift} maxLength={40} autoComplete="off" onChange={(e) => setF({ gift: e.target.value })} />
+          <div style={{ marginTop: 14, fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{L('owner.gfPages')}</div>
+          <div style={{ marginTop: 4 }}>
+            {GIFT_PAGES.map(([p, name], i) => (
+              <div key={p} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}>
+                <Switch on={on[p]} title={name} sub="" onToggle={() => { setOn({ ...on, [p]: !on[p] }); setErr(''); }} />
+              </div>
+            ))}
+          </div>
+          {GIFT_PAGES.filter(([p]) => on[p]).map(([p, name, ph]) => (
+            <div key={p}>
+              <label htmlFor={`f_lk_${p}`} className={s.label} style={{ margin: '8px 0 6px' }}>{name}</label>
+              <input id={`f_lk_${p}`} className={s.input} inputMode="url" value={links[p]} maxLength={80} autoComplete="off" placeholder={ph} onChange={(e) => { setLinks({ ...links, [p]: e.target.value }); setErr(''); }} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={s.section} style={{ marginTop: 22 }}>{L('owner.gfReviewLbl')}</div>
+      <div className={s.kvCard} style={{ marginTop: 12, padding: '0 16px' }}>
+        <Switch on={g.review.on} title={L('owner.gfReviewT')} sub={L('owner.gfReviewS')} onToggle={() => setR({ on: !g.review.on })} />
+      </div>
+      {g.review.on && (
+        <div className={s.kvCard} style={{ marginTop: 10, padding: '4px 16px 16px' }}>
+          <label htmlFor="f_gift2" className={s.label} style={{ margin: '6px 0 6px' }}>{L('owner.gfGiftName')}</label>
+          <input id="f_gift2" className={s.input} value={g.review.gift} maxLength={40} autoComplete="off" onChange={(e) => setR({ gift: e.target.value })} />
+          <label htmlFor="f_glink" className={s.label} style={{ margin: '12px 0 6px' }}>{L('owner.gfGoogleLink')}</label>
+          <input id="f_glink" className={s.input} inputMode="url" value={g.review.link} maxLength={80} autoComplete="off" placeholder="g.page/…" onChange={(e) => setR({ link: e.target.value })} />
+          <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.gfReviewHelp')}</p>
+        </div>
+      )}
+
+      <div className={s.section} style={{ marginTop: 22 }}>{L('owner.gfStats')}</div>
+      <div className={s.kvCard}>
+        {statRows.map(([k, v], i) => (
+          <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333' }}>{v}</span></div>
+        ))}
+      </div>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.gfOnce')}</p>
+      <p role="alert" className={s.alert}>{err}</p>
+      <button type="button" className={s.cta} disabled={busy} onClick={save}>{L('owner.save')}</button>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- join poster
 function QrSvg({ text, size }: { text: string; size: number }) {
   const qr = qrcode(0, 'M');
@@ -304,6 +562,11 @@ function QrSvg({ text, size }: { text: string; size: number }) {
 }
 
 export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: string } | null }) {
+  const [shared, setShared] = useState(false);
+  // OwnPoster "How customers joined": recorded since 2026-11-24 (DECISIONS), so older cards count only in the total.
+  const [joinsData, setJoins] = useState<{ qr: number; code: number; total: number } | null>(null);
+  useEffect(() => { authed<{ qr: number; code: number; total: number }>('owner', 'GET', '/owner/joins').then(setJoins).catch(() => {}); }, []);
+  const joins = { data: joinsData };
   const [format, setFormat] = useState<'poster' | 'tent' | 'sticker'>('poster');
   const [plang, setPlang] = useState<Lang | 'all'>('all');
   const [look, setLook] = useState<{ color: string; logoUrl: string | null } | null>(null);
@@ -329,6 +592,7 @@ export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: st
       <div className="tc-fade" style={{ textAlign: 'center' }}>
         <div style={{ marginTop: 20, display: 'inline-block', padding: 12, background: '#fff', borderRadius: 12 }}><QrSvg text={url} size={300} /></div>
         <div style={{ marginTop: 10, fontSize: 26, fontWeight: 700, letterSpacing: 3 }}>{shop.shopCode}</div>
+        <p className={s.help} style={{ margin: '10px 24px 0' }}>{L('owner.qrBigHelp')}</p>
         <button type="button" className={s.outline} onClick={() => setBig(false)}>{L('owner.back')}</button>
       </div>
     );
@@ -348,21 +612,47 @@ export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: st
       </div>
       {sheet}
       <button type="button" className={s.cta} onClick={() => { authed('owner', 'POST', '/owner/setup/poster', {}).catch(() => {}); window.print(); }}>{L('owner.psDownload')}</button>
+      {/* OwnPoster "Share": the phone's share sheet with the join link, where there is one. */}
+      <button type="button" className={s.outline} style={{ marginTop: 8, minHeight: 48 }}
+        onClick={() => {
+          const done = () => setShared(true);
+          if (typeof navigator.share === 'function') navigator.share({ title: shop.name, url }).then(done).catch(() => {});
+          else navigator.clipboard?.writeText(url).then(done).catch(() => {});
+        }}>{L('owner.psShare')}</button>
+      {shared && <p role="status" className={s.muted} style={{ margin: '6px 4px 0' }}>{L('owner.psShared')}</p>}
       <button type="button" className={s.ghost} onClick={() => setBig(true)}>{L('owner.psShowQr')}</button>
+      {joins.data && (
+        <>
+          <div className={s.section} style={{ marginTop: 18 }}>{L('owner.psStats')}</div>
+          <div className={s.kvCard}>
+            {([[L('owner.psJoinQr'), joins.data.qr], [L('owner.psJoinCode'), joins.data.code], [L('owner.psTotal'), joins.data.total]] as Array<[string, number]>).map(([k, v], i) => (
+              <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333' }}>{v}</span></div>
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }
 
 // ---------------------------------------------------------------- security
+type SecInfo = { pinAgeDays: number; pinDays: number | null; sessions: Array<{ current: boolean; device: 'android' | 'iphone' | 'computer' | 'other'; lastUsed: string }> };
+const DEV_KEY = { android: 'owner.devAndroid', iphone: 'owner.devIphone', computer: 'owner.devComputer', other: 'owner.devOther' } as const;
+
+/** OwnSecurity: your PIN with its age, the SMS-code note, and the phones signed in. */
 export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void }) {
   const [cur, setCur] = useState('');
   const [np1, setNp1] = useState('');
   const [np2, setNp2] = useState('');
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState<SecInfo | null>(null);
+  const load = () => authed<SecInfo>('owner', 'GET', '/owner/security').then(setInfo).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const box = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
   const pinInput = (id: string, label: string, v: string, set: (x: string) => void) => (
     <>
-      <label htmlFor={id} className={s.label}>{label}</label>
-      <input id={id} className={s.input} type="password" inputMode="numeric" maxLength={6} placeholder="------" value={v} onChange={(e) => set(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+      <label htmlFor={id} style={{ display: 'block', margin: '10px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{label}</label>
+      <input id={id} className={s.input} type="password" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="------" value={v} onChange={(e) => set(e.target.value.replace(/\D/g, '').slice(0, 6))} />
     </>
   );
   const save = async () => {
@@ -373,32 +663,47 @@ export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void 
       saveSession('owner', sess);
       setCur(''); setNp1(''); setNp2(''); setErr('');
       onSaved(L('owner.pinSaved'));
+      load();
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : 'offline';
       setErr(code === 'wrong_pin' ? L('owner.secWrongCur') : code === 'weak_pin' ? L('owner.spErrWeak') : code === 'same_pin' ? L('owner.spErrSame') : L('common.offline'));
     }
   };
+  const ago = (iso: string) => { const n = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000); return n <= 0 ? L('owner.todayTag') : L('owner.daysAgo', { a: n }); };
   return (
     <>
-      <div className={s.section}>{L('owner.secPinT')}</div>
-      {pinInput('sc', L('owner.secCur'), cur, setCur)}
-      {pinInput('s1', L('owner.newPin'), np1, setNp1)}
-      {pinInput('s2', L('owner.confirmPin'), np2, setNp2)}
-      <p role="alert" className={s.alert}>{err}</p>
-      <button type="button" className={s.cta} style={{ marginTop: 8 }} onClick={save}>{L('owner.secSave')}</button>
-      <div className={`${s.card} ${s.pad}`} style={{ marginTop: 20 }}>
-        <div className={s.rowTitle}>{L('owner.secSmsT')}</div>
-        <div className={s.rowSub}>{L('owner.secSmsText')}</div>
+      <div style={{ ...box, marginTop: 4, padding: 16 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#333' }}>{L('owner.secPinT')}</div>
+        {info && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{info.pinDays ? L('owner.secPinAge', { a: info.pinAgeDays, b: Math.max(0, info.pinDays - info.pinAgeDays) }) : L('owner.secPinAgeNever', { a: info.pinAgeDays })}</p>}
+        {pinInput('f_pcur', L('owner.secCur'), cur, setCur)}
+        {pinInput('f_np1', L('owner.newPin'), np1, setNp1)}
+        {pinInput('f_np2', L('owner.confirmPin'), np2, setNp2)}
+        <p role="alert" style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#b3261e' }}>{err}</p>
+        <button type="button" className={s.cta} style={{ marginTop: 14 }} onClick={save}>{L('owner.secSave')}</button>
       </div>
-      <div className={s.section}>{L('owner.secDevices')}</div>
-      <button type="button" className={s.outline} style={{ marginTop: 0 }} onClick={async () => { await authed('owner', 'POST', '/owner/security/signout-others'); onSaved(L('owner.secOutToast')); }}>{L('owner.secOutAll')}</button>
+      <div style={{ ...box, marginTop: 12, padding: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{L('owner.secSmsT')}</div>
+        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.secSmsText')}</p>
+      </div>
+      <div style={{ margin: '22px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.secDevices')}</div>
+      {info && (
+        <div style={{ ...box, padding: '4px 16px' }}>
+          {info.sessions.map((x, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', fontSize: 14 }}>
+              <span style={{ color: '#444' }}>{x.current ? L('owner.devThis') : L(DEV_KEY[x.device])}</span>
+              <span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{x.current ? L('owner.devNow') : ago(x.lastUsed)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" className={s.outline} style={{ marginTop: 14, minHeight: 48 }} onClick={async () => { await authed('owner', 'POST', '/owner/security/signout-others'); onSaved(L('owner.secOutToast')); load(); }}>{L('owner.secOutAll')}</button>
     </>
   );
 }
 
 // ---------------------------------------------------------------- activity log wording
 const LOG_KEYS: Record<string, MessageKey | string> = {
-  'team.added': 'owner.addPerson', 'team.pin_reset': 'owner.sdReset', 'team.unlocked': 'owner.sdUnlock', 'team.removed': 'owner.sdOff',
+  'team.added': 'owner.addPerson', 'team.deleted': 'owner.sdDelete', 'team.pin_reset': 'owner.sdReset', 'team.unlocked': 'owner.sdUnlock', 'team.removed': 'owner.sdOff',
   'team.limit': 'owner.limSecLbl', 'rules.changed': 'owner.lgCardRules', 'shop.details': 'owner.lgDetails', 'shop.look': 'owner.lgLook',
   'shop.logo': 'owner.lgLook', 'shop.stamp_icon': 'owner.lgLook', 'branch.added': 'owner.brAdd', 'branch.saved': 'owner.lgHours', 'stamp.approved': 'owner.rvApprovedToast',
   'stamp.rejected': 'owner.rvDeclinedToast', 'stamp.checked': 'owner.rvFineToast', 'stamp.added': 'staff.stampLine', 'stamp.pending': 'staff.needsApproval',

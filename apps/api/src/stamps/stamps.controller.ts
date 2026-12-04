@@ -8,7 +8,7 @@ import type { Actor } from '../auth/actor';
 import { AuthGuard, CurrentActor, Roles } from '../auth/auth.guard';
 import { recordWrongPin, clearWrongPins } from '../auth/lockout';
 import { verifySecret } from '../auth/pin';
-import { addCard, lockCard, notify, rewardState, unlockRewards } from './cards';
+import { addCard, lockCard, notify, rewardState, shopReady, unlockRewards } from './cards';
 import { AlertsService } from '../safety/alerts.service';
 import { StampsService } from './stamps.service';
 
@@ -84,11 +84,12 @@ export class CustomerCardsController {
     const [shop] = await this.sql<{ id: string }[]>`select id from tc.business where shop_code = ${code} and status in ('trial', 'active')`;
     if (!shop) throw notFound('no_shop');
     const added = await this.sql.begin(async (tx) => {
-      const ok = await addCard(tx, a.id, shop.id);
+      const ok = await addCard(tx, a.id, shop.id, b.via === 'qr' ? 'qr' : 'code');
       if (ok) await this.alerts.afterNewCard(tx, shop.id);
       return ok;
     });
-    if (!added) throw conflict('have_card');
+    // A shop that has not made its stamp card yet gives no card: say so, not "already in your wallet".
+    if (!added) throw conflict((await shopReady(this.sql, shop.id)) ? 'have_card' : 'shop_not_ready');
     return { added: true };
   }
 
@@ -96,17 +97,20 @@ export class CustomerCardsController {
   history(@CurrentActor() a: Actor) {
     // History board: stamps earned and rewards used, with the shop's colour and logo for each row.
     return this.sql`
-      select h.type, h.at, h.reward, b.name as shop, b.shop_code as "shopCode", b.brand_color as color,
+      select h.type, h.kind, h.at, h.reward, b.name as shop, b.shop_code as "shopCode", b.brand_color as color,
         case when l.version is null then null else '/api/v1/shops/' || b.shop_code || '/logo?v=' || l.version end as "logoUrl"
       from (
-        select 'stamp' as type, s.at, null as reward, c.business_id
+        select 'stamp' as type, null as kind, s.at, null as reward, c.business_id
           from tc.stamp s join tc.card c on c.id = s.card_id
           where c.customer_id = ${a.id} and s.kind = 'add' and not exists (select 1 from tc.stamp v where v.voids_stamp_id = s.id)
             and (not s.needs_approval or exists (select 1 from tc.stamp_decision d where d.stamp_id = s.id and d.decision = 'approved'))
         union all
-        select 'reward', d.at, (select t ->> 'reward' from jsonb_array_elements(r.ladder) t where (t ->> 'tier')::int = w.tier), c.business_id
+        select 'reward', null, d.at, (select t ->> 'reward' from jsonb_array_elements(r.ladder) t where (t ->> 'tier')::int = w.tier), c.business_id
           from tc.redemption d join tc.reward w on w.id = d.reward_id join tc.card c on c.id = w.card_id join tc.rule_set r on r.id = c.rule_set_id
           where c.customer_id = ${a.id} and not exists (select 1 from tc.redemption_void x where x.redemption_id = d.id)
+        union all
+        -- Extra free gifts claimed (History board "Bonuses").
+        select 'bonus', g.kind, g.claimed_at, g.gift, g.business_id from tc.gift_claim g where g.customer_id = ${a.id} and g.stage = 'claimed'
       ) h join tc.business b on b.id = h.business_id left join tc.business_logo l on l.business_id = b.id
       order by h.at desc limit 100`;
   }

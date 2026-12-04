@@ -76,6 +76,8 @@ describeDb('permission matrix', () => {
       {anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200}],
     ['GET /owner/to-check', () => '/api/v1/owner/to-check',
       {anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200}],
+    ['GET /owner/customers/counts', () => '/api/v1/owner/customers/counts',
+      {anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200}],
     ['GET /owner/customers', () => '/api/v1/owner/customers',
       {anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200}],
     ['GET /owner/team', () => '/api/v1/owner/team',
@@ -93,6 +95,22 @@ describeDb('permission matrix', () => {
     ['GET /owner/look', () => '/api/v1/owner/look',
       { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
     ['GET /owner/wifi', () => '/api/v1/owner/wifi',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /owner/team/:unknown/activity', () => '/api/v1/owner/team/00000000-0000-4000-8000-000000000000/activity',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 403, owner: 403, otherOwner: 403 }],
+    ['GET /owner/reports/export', () => '/api/v1/owner/reports/export',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /owner/security', () => '/api/v1/owner/security',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /staff/places', () => '/api/v1/staff/places',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 200, manager: 403, owner: 403, otherOwner: 403 }],
+    ['GET /owner/joins', () => '/api/v1/owner/joins',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /owner/gifts', () => '/api/v1/owner/gifts',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /owner/menu', () => '/api/v1/owner/menu',
+      { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
+    ['GET /owner/lock', () => '/api/v1/owner/lock',
       { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
     ['GET /owner/prefs', () => '/api/v1/owner/prefs',
       { anonymous: 401, ticket: 401, customer: 403, staff: 403, manager: 200, owner: 200, otherOwner: 200 }],
@@ -156,10 +174,10 @@ describeDb('permission matrix', () => {
     const routes: string[] = router.stack
       .filter((l: { route?: { methods: Record<string, boolean> } }) => l.route?.methods.get)
       .map((l: { route: { path: string } }) => l.route.path);
-    const open = ['/api/v1/admin/auth/rules', '/api/v1/health', '/api/v1/dev/sms', '/api/v1/shops/:code', '/api/v1/shops/:code/logo', '/api/v1/shops/:code/cover', '/api/v1/shops/:code/details', '/api/v1/site'];
-    const covered = ['/api/v1/me', '/api/v1/businesses/:id', '/api/v1/branches/:id', '/api/v1/staff/me', '/api/v1/staff/recent',
+    const open = ['/api/v1/admin/auth/rules', '/api/v1/health', '/api/v1/dev/sms', '/api/v1/shops', '/api/v1/shops/:code', '/api/v1/shops/:code/logo', '/api/v1/shops/:code/cover', '/api/v1/shops/:code/details', '/api/v1/site'];
+    const covered = ['/api/v1/me', '/api/v1/businesses/:id', '/api/v1/branches/:id', '/api/v1/staff/me', '/api/v1/staff/places', '/api/v1/staff/recent',
       '/api/v1/customer/cards', '/api/v1/customer/history', '/api/v1/customer/notifications', '/api/v1/customer/prefs', '/api/v1/customer/privacy', '/api/v1/customer/export',
-      ...['today', 'approvals', 'to-check', 'customers', 'customers/:cardId', 'team', 'rules', 'shop', 'branches', 'reports', 'log', 'look', 'wifi', 'prefs', 'plan', 'inbox', 'inbox/:id', 'requests', 'news', 'stands', 'stands/orders', 'stands/orders/:id', 'alert-prefs', 'alerts/:id', 'privacy/requests', 'close', 'export', 'help'].map((p) => '/api/v1/owner/' + p),
+      ...['today', 'approvals', 'to-check', 'customers', 'customers/counts', 'joins', 'security', 'reports/export', 'customers/:cardId', 'team/:id/activity', 'team', 'rules', 'shop', 'branches', 'reports', 'log', 'look', 'wifi', 'menu', 'gifts', 'lock', 'prefs', 'plan', 'inbox', 'inbox/:id', 'requests', 'news', 'stands', 'stands/orders', 'stands/orders/:id', 'alert-prefs', 'alerts/:id', 'privacy/requests', 'close', 'export', 'help'].map((p) => '/api/v1/owner/' + p),
       ...ADMIN_GETS.map((p) => '/api/v1/admin/' + p)];
     expect(routes.filter((r) => !open.includes(r)).sort()).toEqual([...covered].sort());
   });

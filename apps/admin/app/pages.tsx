@@ -24,7 +24,7 @@ async function act(fn: () => Promise<unknown>) {
 
 const CAT: Record<string, string> = { cafe: 'catCafe', salon: 'catSalon', spa: 'catSpa', restaurant: 'catRestaurant', car_wash: 'catCarWash', barber: 'catBarber', bakery: 'catBakery', food: 'catFood', other: 'catOther' };
 const cat = (c: string) => A(CAT[c] ?? 'catOther');
-const TYPES: Array<[string, string, string]> = [['signup', 'tSignup', 'lSignup'], ['closing', 'tClosing', 'lClosing'], ['lost_phone', 'tLost', 'lLost'], ['deletion', 'tDeletion', 'lDeletion'], ['stand_order', 'tStand', 'lStand'], ['flag', 'tFlag', 'lFlag'], ['help', 'tHelp', 'lHelp']];
+const TYPES: Array<[string, string, string]> = [['signup', 'tSignup', 'lSignup'], ['closing', 'tClosing', 'lClosing'], ['lost_phone', 'tLost', 'lLost'], ['deletion', 'tDeletion', 'lDeletion'], ['stand_order', 'tStand', 'lStand'], ['flag', 'tFlag', 'lFlag'], ['help', 'tHelp', 'lHelp'], ['trial_ext', 'tTrialExt', 'lTrialExt']];
 const typeL = (t: string) => A(TYPES.find((x) => x[0] === t)?.[2] ?? 'lPrivacy');
 const roleL = (r: string) => A(r === 'owner' ? 'roleOwner' : r === 'finance' ? 'roleFinance' : 'roleSupport');
 const planL = (p: string | null) => A(p === 'pilot' ? 'planPilot' : p === 'starter' ? 'planStarter' : p === 'full' ? 'planFull' : 'planNone');
@@ -299,7 +299,7 @@ function BizHistory({ ctx, biz }: { ctx: Ctx; biz: Biz }) {
 }
 
 // ---------------------------------------------------------------- Requests
-interface ReqDetail extends Req { ownerDismissedAt?: string | null; ownerName: string | null; ownerPhone: string | null; category: string | null; businessStatus: string | null; agent: string | null; notes: Array<{ text: string; at: string; by: string }> }
+interface ReqDetail extends Req { trial?: { endsOn: string | null; stats: { stamps: number; customers: number; cameBack: number } }; ownerDismissedAt?: string | null; ownerName: string | null; ownerPhone: string | null; category: string | null; businessStatus: string | null; agent: string | null; notes: Array<{ text: string; at: string; by: string }> }
 export function RequestsPage({ ctx, view }: { ctx: Ctx; view: Extract<View, { v: 'requests' }> }) {
   const [rt, setRt] = useState(view.type ?? 'all');
   const [rs, setRs] = useState(view.id ? 'all' : 'open');
@@ -407,6 +407,49 @@ function RequestDetail({ ctx, id, onChange }: { ctx: Ctx; id: string; onChange: 
           title: A('hlpAnswered'), sub: q.business ?? '', ok: A('hlpClose'), inputs: [{ label: A('hlpWhat'), key: 'reason', ph: A('hlpWhatPh') }], need: (f) => !!f.reason?.trim(),
           go: (f) => act(async () => { await post(`/requests/${q.id}/answered`, { reason: f.reason.trim() }); ctx.close(); ctx.toast(A('hlpDone')); reload(); }),
         }) },
+      ]} />);
+    }
+  }
+  // AdminReqTrialExt (refreshed prototype, DECISIONS 2026-11-23): an owner asked for more trial time.
+  if (q.type === 'trial_ext') {
+    const askN = Number(p.days) || 7;
+    const ends = q.trial?.endsOn ?? null;
+    out.push(<Kv key="kv" title={A('teAsked')} rows={[
+      { k: A('teBiz'), v: q.business ?? '—' },
+      { k: A('teEnds'), v: ends ? fd(ends + 'T12:00:00+03:00') : '—' },
+      { k: A('teFor'), v: A('teDays', { a: askN }) },
+      { k: A('teWhy'), v: typeof p.why === 'string' && p.why ? p.why : '—' },
+    ]} />);
+    if (q.trial) out.push(<Kv key="got" title={A('teGot')} rows={[
+      { k: A('teStamps'), v: String(q.trial.stats.stamps) }, { k: A('teCust'), v: String(q.trial.stats.customers) }, { k: A('teBack'), v: q.trial.stats.cameBack + '%' },
+    ]} />);
+    if (isOpen && q.businessId) {
+      const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+      const plus = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
+      // From the trial's last day, or from yesterday when it has already ended (as on the board).
+      const last = ends && ends >= today ? ends : plus(today, -1);
+      const give = () => ctx.open({
+        title: A('etTitle'), sub: A('etSub', { a: q.business ?? '', b: ends ? fd(ends + 'T12:00:00+03:00') : A('etNotSet') }), ok: A('etOk'),
+        groups: [{ label: A('etHowMany'), key: 'days', initial: String([7, 14, 30].includes(askN) ? askN : 7), opts: [7, 14, 30].map((n) => ({ v: String(n), l: A('etDays', { a: n }) })) }],
+        inputs: [{ label: A('etOrDate'), key: 'until', type: 'date' }],
+        note: A('etNote'),
+        need: (x) => !!x.days || (!!x.until && x.until > today),
+        go: (x) => act(async () => {
+          const until = x.until && x.until > today ? x.until : plus(last, Number(x.days));
+          await post(`/businesses/${q.businessId}/trial`, { until });
+          ctx.close(); ctx.toast(A('etDone', { a: fd(until + 'T12:00:00+03:00') })); reload();
+        }),
+      });
+      const no = () => ctx.open({
+        title: A('teNoTitle'), sub: A('teNoSub', { a: q.business ?? '', b: A('teDays', { a: askN }) }), ok: A('teNoOk'), danger: true, note: A('teNoNote'),
+        groups: [{ label: A('reason'), key: 'reason', opts: ['teR1', 'teR2', 'teR3', 'other'].map((k) => ({ v: A(k), l: A(k) })) }],
+        inputs: [{ label: A('noteOpt'), key: 'note', ph: A('noteOptPh') }], need: (x) => !!x.reason,
+        go: (x) => act(async () => { await post(`/requests/${q.id}/trial-decline`, { reason: x.note?.trim() ? `${x.reason}: ${x.note.trim()}` : x.reason }); ctx.close(); ctx.toast(A('teNoDone')); reload(); }),
+      });
+      out.push(<List key="dec" title={A('decision')} rows={[
+        { t: A('teGive'), s: A('teGiveS', { a: askN }), go: give },
+        { t: A('teNo'), s: A('teNoS'), go: no, sc: RED },
+        { t: A('calledOwner'), s: A('calledOwnerS'), go: async () => { await post(`/requests/${q.id}/note`, { text: A('calledNote') }); ctx.toast(A('noteAdded')); reload(); } },
       ]} />);
     }
   }

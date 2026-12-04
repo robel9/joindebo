@@ -14,7 +14,7 @@ COPY apps/customer/package.json apps/customer/
 COPY apps/staff/package.json apps/staff/
 COPY apps/owner/package.json apps/owner/
 COPY apps/admin/package.json apps/admin/
-RUN npm ci -w @temelash/db --include-workspace-root=false
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund -w @temelash/db --include-workspace-root=false
 COPY tsconfig.base.json ./
 COPY packages/db packages/db
 WORKDIR /repo/packages/db

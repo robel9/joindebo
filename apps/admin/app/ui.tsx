@@ -413,7 +413,15 @@ export function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void 
             <label className={s.mLabel} style={{ marginBottom: 6 }} htmlFor={`m_${i.key}`}>{i.label}</label>
             {i.tall
               ? <textarea id={`m_${i.key}`} rows={4} className={s.mInput} value={f[i.key] ?? ''} placeholder={i.ph} onChange={(e) => set(i.key, e.target.value)} />
-              : <input id={`m_${i.key}`} type={i.type ?? 'text'} className={s.mInput} value={f[i.key] ?? ''} placeholder={i.ph} autoComplete="off" onChange={(e) => set(i.key, e.target.value)} />}
+              : i.type === 'phone'
+                // A fixed +251, then the nine digits (as on every sign-in); the value is "+251…".
+                ? <div className={s.mInput} style={{ display: 'flex', alignItems: 'center', padding: 0, overflow: 'hidden' }}>
+                    <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', display: 'flex', alignItems: 'center', padding: '0 10px', borderRight: '1px solid #d0d0d0', fontWeight: 700, color: '#444' }}>+251</span>
+                    <input id={`m_${i.key}`} type="text" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="9XX XXX XXX" value={(f[i.key] ?? '').replace(/\D/g, '').replace(/^251/, '').replace(/^0/, '')}
+                      onChange={(e) => { const d = e.target.value.replace(/\D/g, '').replace(/^0/, '').slice(0, 9); set(i.key, d ? `+251${d}` : ''); }}
+                      style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 10px', border: 0, outline: 'none', background: 'transparent', font: 'inherit', color: 'inherit' }} />
+                  </div>
+                : <input id={`m_${i.key}`} type={i.type ?? 'text'} className={s.mInput} value={f[i.key] ?? ''} placeholder={i.ph} autoComplete="off" onChange={(e) => set(i.key, e.target.value)} />}
           </div>
         ))}
         {spec.note && <div className={s.mNote}>{spec.note}</div>}

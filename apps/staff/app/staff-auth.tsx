@@ -5,6 +5,7 @@ import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
 import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } from '@temelash/ui';
 import { Scanner } from './scanner';
 import s from './staff.module.css';
+import { ShopList, type PickShop } from './shop-list';
 
 /**
  * The shared /staff page: StaffSignIn (accounts come from the owner, no
@@ -14,7 +15,6 @@ import s from './staff.module.css';
  */
 
 type View = 'signin' | 'setpin' | 'pick' | 'in';
-interface PickShop { choice: string; businessName: string; branchName: string }
 interface Me { name: string; businessName: string; branchName: string }
 type SignInResult =
   | (Session & { next?: undefined })
@@ -23,7 +23,8 @@ type SignInResult =
 
 const LANGS: Array<[Lang, string]> = [['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo']];
 const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
-const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+/** The nine digits after +251: a leading 0 (as in 09…) is dropped before cutting to nine. */
+const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^0/, '').slice(0, 9);
 
 export function StaffAuth() {
   const [lang, setLang] = useState<Lang>('en');
@@ -148,7 +149,7 @@ export function StaffAuth() {
     if (e.key === 'Enter') fn();
   };
 
-  if (view === 'in' && me) return <Scanner lang={lang} me={me} onSignOut={signOut} />;
+  if (view === 'in' && me) return <Scanner lang={lang} me={me} onSignOut={signOut} onLang={pickLang} />;
 
   if (view === 'pick') {
     return (
@@ -156,19 +157,7 @@ export function StaffAuth() {
         <div className={`${s.inner} tc-fade`}>
           <h1 className={s.titleTop}>{L('staff.shopTitle')}</h1>
           <p className={s.help}>{L('staff.shopHelp')}</p>
-          <ul className={s.shops}>
-            {shops.map((sh) => (
-              <li key={sh.choice}>
-                <button type="button" className={s.shop} aria-pressed={false} onClick={() => pick(sh.choice)}>
-                  <span className={s.shopLogo} aria-hidden="true">{initials(sh.businessName)}</span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span className={s.shopBrand}>{sh.businessName}</span>
-                    <span className={s.shopBranch}>{sh.branchName}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ShopList L={L} shops={shops} onPick={pick} />
           <p role="alert" className={s.alert}>{error}</p>
         </div>
       </main>
@@ -216,8 +205,8 @@ export function StaffAuth() {
         <label htmlFor="siph" className={s.label}>{L('staff.siPhone')}</label>
         <div className={s.field}>
           <span className={s.prefix}>+251</span>
-          <input id="siph" className={s.input} type="text" inputMode="numeric" maxLength={9} autoComplete="tel-national" placeholder="9XX XXX XXX"
-            value={phone} onChange={(e) => setPhone(digits(e.target.value, 9))} onKeyDown={onEnter(signIn)} />
+          <input id="siph" className={s.input} type="text" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="9XX XXX XXX"
+            value={phone} onChange={(e) => setPhone(phoneDigits(e.target.value))} onKeyDown={onEnter(signIn)} />
         </div>
         <label htmlFor="sipin" className={s.labelNext}>{L('staff.siPin')}</label>
         <div className={s.field}>

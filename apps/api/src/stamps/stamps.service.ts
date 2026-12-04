@@ -10,6 +10,8 @@ import { ApiError, badRequest, conflict, notFound } from '../common/api-error';
 import type { Actor } from '../auth/actor';
 import { maskPhone } from '../auth/pin';
 import { cardProgress, ensureCardKeys, lockCard, notify, rewardSecret, rewardState, sha256, unlockRewards, type Ladder } from './cards';
+import { waitingGifts } from '../gifts/gifts';
+import { cardGifts } from '../gifts/gifts';
 
 type Tx = Sql | TransactionSql;
 
@@ -46,9 +48,9 @@ export class StampsService {
   async resolve(tx: Tx, staff: Actor, raw: unknown, scannedAt: Date): Promise<Resolved> {
     if (typeof raw !== 'string' || !raw.trim()) throw badRequest('bad_code');
     const p = parseCode(raw);
-    const [shop] = await tx<{ shop_code: string; name: string; status: string }[]>`select shop_code, name, status from tc.business where id = ${staff.businessId!}`;
+    const [shop] = await tx<{ shop_code: string; name: string; status: string; paused_unpaid: boolean }[]>`select shop_code, name, status, paused_unpaid from tc.business where id = ${staff.businessId!}`;
     // A business Temelash paused (AdminPauseBusiness) gives no stamps or rewards until resumed.
-    if (shop.status !== 'trial' && shop.status !== 'active') throw new ApiError(403, 'business_paused');
+    if (shop.status !== 'trial' && shop.status !== 'active') throw new ApiError(403, 'business_paused', shop.paused_unpaid ? { unpaid: true } : undefined);
 
     if (p.kind === 'reward') {
       const [r] = await tx<{ id: string; card_id: string; business_id: string; name: string }[]>`
@@ -167,6 +169,8 @@ export class StampsService {
       stampedAt: visit?.at ?? null,
       stampedBy: visit?.by ?? null,
       limit: await this.limitFor(this.sql, staff, r.card.rule_set_id, now),
+      // Follow gifts the customer asks for: the cashier checks the follow and approves.
+      gifts: await waitingGifts(this.sql, r.card.business_id, r.card.customer_id),
     };
   }
 
@@ -295,8 +299,8 @@ export class StampsService {
   /** The customer's view of their cards, with what the phone needs to make codes offline. */
   async customerCards(customerId: string) {
     return this.sql.begin(async (tx) => {
-      const cards = await tx<(CardRow & { shop_name: string; shop_code: string; shop_closed: boolean; brand_color: string; stamp_icon: string; logo_version: number | null; created_at: Date })[]>`
-        select c.*, b.name as shop_name, b.shop_code, b.brand_color, b.stamp_icon, b.status = 'closed' as shop_closed, (select version from tc.business_logo l where l.business_id = b.id) as logo_version
+      const cards = await tx<(CardRow & { shop_name: string; shop_code: string; shop_closed: boolean; shop_off: boolean; shop_category: string; brand_color: string; stamp_icon: string; logo_version: number | null; created_at: Date })[]>`
+        select c.*, b.name as shop_name, b.category as shop_category, b.shop_code, b.brand_color, b.stamp_icon, b.status = 'closed' as shop_closed, (b.status = 'paused' and b.paused_unpaid) as shop_off, (select version from tc.business_logo l where l.business_id = b.id) as logo_version
         from tc.card c join tc.business b on b.id = c.business_id
         where c.customer_id = ${customerId} and c.status in ('active', 'paused', 'redeemed', 'expired') order by c.created_at`;
       const out = [];
@@ -324,7 +328,9 @@ export class StampsService {
           status: c.status,
           // OwnCloseBiz: "Customers will see This shop has closed on their card."
           shopClosed: c.shop_closed,
-          shop: { name: c.shop_name, shopCode: c.shop_code, color: c.brand_color, stampIcon: c.stamp_icon, logoUrl: c.logo_version ? `/api/v1/shops/${c.shop_code}/logo?v=${c.logo_version}` : null },
+          // Main board "shopOff": the shop is paused until its plan is paid; the card and stamps are safe.
+          shopOff: c.shop_off,
+          shop: { name: c.shop_name, category: c.shop_category, shopCode: c.shop_code, color: c.brand_color, stampIcon: c.stamp_icon, logoUrl: c.logo_version ? `/api/v1/shops/${c.shop_code}/logo?v=${c.logo_version}` : null },
           ...(await cardProgress(tx, c.id, rules.stamps_needed)),
           total: rules.stamps_needed,
           ladder: rules.ladder,
@@ -332,6 +338,8 @@ export class StampsService {
           rewards,
           stampedToday: !!today,
           expiresAt: c.expires_at,
+          // Main board "EXTRA FREE GIFTS" (DECISIONS 2026-11-24).
+          gifts: await cardGifts(tx, c.business_id, customerId),
           qr: { secret: keys.qr_secret, short: keys.short_code },
         });
       }

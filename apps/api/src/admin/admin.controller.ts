@@ -14,6 +14,7 @@ import { InboxService } from '../messages/inbox.service';
 import { AdminAuthService } from './admin-auth.service';
 import { createAdmin, tempPassword, type AdminRole } from './accounts';
 import { MoneyService, moneyDate } from '../money/money.service';
+import { shopStats } from '../owner/trial';
 
 type Tx = Sql | TransactionSql;
 const ROLES: AdminRole[] = ['owner', 'finance', 'support'];
@@ -304,7 +305,14 @@ export class AdminController {
     if (!r) throw notFound();
     const notes = await this.sql`select n.text, n.at, ad.name as by from tc.request_note n join tc.admin_user ad on ad.id = n.admin_id where n.request_id = ${id} order by n.at`;
     await this.audit(this.sql, a, req, 'admin.viewed', `Looked at a ${r.type} request`, { businessId: r.businessId ?? undefined, detail: { requestId: id } });
-    return { ...r, notes };
+    // AdminReqTrialExt: when the trial ends now and what the shop got in it.
+    let trial: { endsOn: string | null; stats: Awaited<ReturnType<typeof shopStats>> } | undefined;
+    if (r.type === 'trial_ext' && r.businessId) {
+      const [t] = await this.sql<{ ends: string | null }[]>`
+        select to_char((trial_ends_at - interval '1 second') at time zone 'Africa/Addis_Ababa', 'YYYY-MM-DD') as ends from tc.business where id = ${r.businessId}`;
+      trial = { endsOn: t?.ends ?? null, stats: await shopStats(this.sql, r.businessId, null) };
+    }
+    return { ...r, notes, ...(trial ? { trial } : {}) };
   }
 
   @Post('requests/:id/note')

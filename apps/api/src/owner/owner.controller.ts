@@ -8,13 +8,40 @@ import { MoneyService, addDays, billingOf, financeYearEnd, moneyDate, todayEat }
 import { badRequest, conflict, forbidden, notFound } from '../common/api-error';
 import type { Actor } from '../auth/actor';
 import { AuthGuard, CurrentActor, Roles } from '../auth/auth.guard';
-import { hashSecret, isWeakPin, maskPhone, normalizePhone } from '../auth/pin';
+import { hashSecret, isWeakPin, maskPhone, normalizePhone, verifySecret } from '../auth/pin';
+import { SettingsService } from '../settings/settings.service';
+import { SmsSender, smsLanguage, smsText } from '../sms/sms';
+import { isLang, t as tr, type Lang, type MessageKey } from '@temelash/i18n';
 import { openAlerts } from '../safety/owner-alerts.controller';
 import { TtlCache } from '../common/cache';
 import { claimsOf } from '../money/claims.controller';
+import { billKind, invoiceNo, openAsk, shopStats } from './trial';
 
 const REPORTS = new TtlCache(60_000);
-import { cardProgress, unlockRewards } from '../stamps/cards';
+import { cardProgress, lockCard, notify, rewardState, unlockRewards } from '../stamps/cards';
+
+/** A shop or branch phone as typed (landlines allowed): undefined = leave as is, null = clear. Same check as the database. */
+function phoneField(v: unknown): string | null | undefined {
+  if (v === undefined) return undefined;
+  const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : null;
+  if (t === null) throw badRequest('bad_phone');
+  if (!t) return null;
+  if (!/^\+?[0-9 ]{9,18}$/.test(t)) throw badRequest('bad_phone');
+  return t;
+}
+
+interface CustRow { cardId: string; phone: string | null; status: string; joined: Date; lastVisit: Date | null; share: boolean; stamps: number; round: number; total: number; reward: 'waiting' | 'expired' | null }
+
+/** OwnCustomers filters: one stamp from the reward (and none waiting), a reward waiting, or not seen for 30 days. */
+function custFilter(r: CustRow, f: string): boolean {
+  if (f === 'near') return r.stamps === r.total - 1 && r.reward !== 'waiting';
+  if (f === 'reward') return r.reward === 'waiting';
+  if (f === 'quiet') return r.share && !!r.lastVisit && r.lastVisit.getTime() < Date.now() - 30 * 86_400_000;
+  // OwnToday "New customers": the card was added today in East Africa Time (as the Today figure counts).
+  if (f === 'new') return eatDay(r.joined) === eatDay(new Date());
+  return true;
+}
+const eatDay = (d: Date) => new Date(d.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Tx = Sql | TransactionSql;
@@ -42,6 +69,8 @@ export class OwnerController {
     @Inject(SQL) private readonly sql: Sql,
     private readonly safety: SafetyService,
     private readonly money: MoneyService,
+    private readonly settings: SettingsService,
+    private readonly sms: SmsSender,
   ) {}
 
   // ---------------------------------------------------------------- scope
@@ -84,7 +113,7 @@ export class OwnerController {
   @Get('today')
   async today(@CurrentActor() a: Actor, @Query('branchId') branchId?: string) {
     const branch = await this.branchScope(a, branchId);
-    const [n] = await this.sql<{ pending: number; to_check: number; stamps_today: number; rewards_today: number }[]>`
+    const [n] = await this.sql<{ pending: number; to_check: number; stamps_today: number; rewards_today: number; stamps_week_ago: number; new_today: number; working: number }[]>`
       select
         (select count(*)::int from tc.stamp s join tc.card c on c.id = s.card_id
           where c.business_id = ${a.businessId!} and (${branch}::uuid is null or s.branch_id = ${branch})
@@ -99,7 +128,17 @@ export class OwnerController {
         (select count(*)::int from tc.redemption d join tc.reward w on w.id = d.reward_id join tc.card c on c.id = w.card_id
           where c.business_id = ${a.businessId!} and (${branch}::uuid is null or d.branch_id = ${branch})
             and not exists (select 1 from tc.redemption_void x where x.redemption_id = d.id)
-            and (d.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date) as rewards_today`;
+            and (d.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date) as rewards_today,
+        -- OwnToday figures: the same weekday last week, new customers today, cashiers who stamped today.
+        (select count(*)::int from tc.stamp s join tc.card c on c.id = s.card_id
+          where c.business_id = ${a.businessId!} and (${branch}::uuid is null or s.branch_id = ${branch}) and s.method in ('scan', 'typed') and ${this.sql.unsafe(COUNTED)}
+            and (s.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date - 7) as stamps_week_ago,
+        (select count(*)::int from tc.card c where c.business_id = ${a.businessId!}
+            and (${branch}::uuid is null or exists (select 1 from tc.stamp s where s.card_id = c.id and s.branch_id = ${branch}))
+            and (c.created_at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date) as new_today,
+        (select count(distinct s.person_id)::int from tc.stamp s join tc.person p on p.id = s.person_id
+          where p.business_id = ${a.businessId!} and p.role = 'staff' and (${branch}::uuid is null or s.branch_id = ${branch})
+            and (s.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date) as working`;
     const team = await this.teamRows(a.businessId!, branch);
     // OwnToday "Did your stand arrive?": owners only, for orders on the way with no answer yet.
     const standsWaiting = a.type !== 'owner' ? [] : await this.sql<{ id: string; code: string }[]>`
@@ -120,7 +159,7 @@ export class OwnerController {
       },
       // OwnFresh: the new-shop setup card, until the four steps are done.
       setup: a.type === 'owner' ? await this.setup(a.businessId!) : null,
-      today: { stamps: n.stamps_today, rewards: n.rewards_today },
+      today: { stamps: n.stamps_today, rewards: n.rewards_today, stampsWeekAgo: n.stamps_week_ago, newCustomers: n.new_today, working: { on: n.working, of: team.filter((p) => p.role === 'staff').length } },
       // AdminKillSwitch: owners see why stamping stopped.
       killSwitch: await this.safety.killSwitch(),
     };
@@ -176,7 +215,7 @@ export class OwnerController {
   async plan(@CurrentActor() a: Actor) {
     this.ownerOnly(a);
     const fy = moneyDate().financeYear;
-    const [b] = await this.sql<{ status: string; trial_ends_at: Date | null; paused_unpaid: boolean }[]>`select status, trial_ends_at, paused_unpaid from tc.business where id = ${a.businessId!}`;
+    const [b] = await this.sql<{ status: string; trial_ends_at: Date | null; paused_unpaid: boolean; shop_code: string }[]>`select status, trial_ends_at, paused_unpaid, shop_code from tc.business where id = ${a.businessId!}`;
     const t = await this.money.feeFor(this.sql, a.businessId!, fy);
     const paid = await this.money.paid(this.sql, a.businessId!, fy);
     const payments = await this.sql`
@@ -197,8 +236,64 @@ export class OwnerController {
       fee: t?.fee ?? 0, paid, balance: Math.max(0, (t?.fee ?? 0) - paid), dueOn: t?.dueOn ?? null,
       billing, coversUntil: t && t.fee > 0 && paid >= t.fee ? financeYearEnd(fy) : null, payments,
       payTo: { cash: str('pay.cash') },
-      claims: await claimsOf(this.sql, a.businessId!), graceEndsOn, pausedUnpaid: b.paused_unpaid,
+      claims: await claimsOf(this.sql, a.businessId!), graceEndsOn, pausedUnpaid: b.paused_unpaid, graceDays: grace, yearEnds: financeYearEnd(fy),
+      ...(await this.billExtras(a.businessId!, billing, b.trial_ends_at, t?.dueOn ?? null, b.shop_code)),
     };
+  }
+
+  /** Invoice, trial banner and lock screen facts (refreshed prototype, DECISIONS 2026-11-23). */
+  private async billExtras(businessId: string, billing: string, trialEndsAt: Date | null, dueOn: string | null, shopCode: string) {
+    const kind = await billKind(this.sql, businessId, billing, trialEndsAt);
+    const [ext] = kind === 'trial' ? await this.sql`select 1 from tc.audit_log where business_id = ${businessId} and type = 'business.trial_extended' limit 1` : [];
+    return {
+      kind, invoiceNo: invoiceNo(dueOn, shopCode), extended: !!ext, ask: await openAsk(this.sql, businessId),
+      stats: await shopStats(this.sql, businessId, kind === 'renew' ? new Date(Date.now() - 365 * 86_400_000) : null),
+    };
+  }
+
+  /**
+   * OwnTrialLocked / OwnRenewLocked / OwnTrialManager: while the shop is paused because its plan is
+   * unpaid, owners and managers see a lock screen with what the shop got. No money for managers.
+   */
+  @Get('lock')
+  async lock(@CurrentActor() a: Actor) {
+    const [b] = await this.sql<{ status: string; paused_unpaid: boolean; trial_ends_at: Date | null; ended: string | null }[]>`
+      select status, paused_unpaid, trial_ends_at,
+        to_char((trial_ends_at - interval '1 second') at time zone 'Africa/Addis_Ababa', 'YYYY-MM-DD') as ended
+      from tc.business where id = ${a.businessId!}`;
+    if (b.status !== 'paused' || !b.paused_unpaid) return { locked: false };
+    const fy = moneyDate().financeYear;
+    const t = await this.money.feeFor(this.sql, a.businessId!, fy);
+    const billing = billingOf(b.status, t, await this.money.paid(this.sql, a.businessId!, fy), todayEat());
+    const kind = await billKind(this.sql, a.businessId!, billing, b.trial_ends_at);
+    return {
+      locked: true, kind, endedOn: kind === 'trial' ? b.ended : t?.dueOn ?? null,
+      stats: await shopStats(this.sql, a.businessId!, kind === 'renew' ? new Date(Date.now() - 365 * 86_400_000) : null),
+      ...(a.type === 'owner' ? { ask: await openAsk(this.sql, a.businessId!) } : {}),
+    };
+  }
+
+  /** "Ask for more time": 7, 14 or 30 more trial days, with an optional reason. Owners only; one open ask. */
+  @Post('trial/ask')
+  async askForTime(@Body() body: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    this.ownerOnly(a);
+    const days = Number(body.days);
+    if (![7, 14, 30].includes(days)) throw badRequest('bad_days');
+    const why = typeof body.why === 'string' ? body.why.replace(/\s+/g, ' ').trim() : '';
+    if (why.length > 200) throw badRequest('bad_reason');
+    return this.sql.begin(async (tx) => {
+      const [b] = await tx<{ status: string; paused_unpaid: boolean; trial_ends_at: Date | null }[]>`
+        select status, paused_unpaid, trial_ends_at from tc.business where id = ${a.businessId!} for update`;
+      const fy = moneyDate().financeYear;
+      const t = await this.money.feeFor(tx, a.businessId!, fy);
+      const billing = billingOf(b.status, t, await this.money.paid(tx, a.businessId!, fy), todayEat());
+      const live = b.status === 'trial' || (b.status === 'paused' && b.paused_unpaid);
+      if (!live || billing === 'paid' || (await billKind(tx, a.businessId!, billing, b.trial_ends_at)) !== 'trial') throw conflict('no_trial');
+      if (await openAsk(tx, a.businessId!)) throw conflict('ask_open');
+      await tx`insert into tc.request (type, business_id, payload) values ('trial_ext', ${a.businessId!}, ${tx.json({ days, why: why || null, trialEndsAt: b.trial_ends_at?.toISOString() ?? null })})`;
+      await this.audit(tx, a, req, 'trial.asked', `Asked for ${days} more trial days`, { days });
+      return { ok: true };
+    });
   }
 
   // ---------------------------------------------------------------- Approvals (over the hourly limit)
@@ -206,7 +301,11 @@ export class OwnerController {
   async approvals(@CurrentActor() a: Actor, @Query('branchId') branchId?: string) {
     const branch = await this.branchScope(a, branchId);
     return this.sql`
-      select s.id, s.at, p.name as staff, br.name as branch, u.phone
+      select s.id, s.at, p.name as staff, br.name as branch, u.phone,
+        -- OwnApprovals "Over the hourly limit: n of N": this cashier's nth stamp in that clock hour, and their limit.
+        (select count(*)::int from tc.stamp x where x.person_id = s.person_id and x.kind = 'add' and x.method in ('scan', 'typed') and x.at <= s.at
+           and date_trunc('hour', x.at at time zone 'Africa/Addis_Ababa') = date_trunc('hour', s.at at time zone 'Africa/Addis_Ababa')) as "hourCount",
+        coalesce(p.hourly_stamp_limit, (select r.hourly_limit_per_staff from tc.rule_set r where r.id = c.rule_set_id)) as "hourLimit"
       from tc.stamp s join tc.card c on c.id = s.card_id join tc.customer u on u.id = c.customer_id
       left join tc.person p on p.id = s.person_id left join tc.branch br on br.id = s.branch_id
       where c.business_id = ${a.businessId!} and (${branch}::uuid is null or s.branch_id = ${branch})
@@ -259,9 +358,62 @@ export class OwnerController {
     });
   }
 
+  /**
+   * OwnToCheck "Take back": a hand-typed stamp that should not have been given is removed (a void row,
+   * never an edit), leaves the list, and the customer is told as for a removed stamp. No PIN, as on the board.
+   */
+  @Post('to-check/take-back')
+  async takeBack(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    const ids = await this.stampsInScope(a, b.stampIds);
+    return this.sql.begin(async (tx) => {
+      let taken = 0;
+      for (const id of ids) {
+        const [s] = await tx<{ card_id: string; customer_id: string }[]>`
+          select s.card_id, c.customer_id from tc.stamp s join tc.card c on c.id = s.card_id
+          where s.id = ${id} and s.kind = 'add' and s.method = 'typed' and not exists (select 1 from tc.stamp v where v.voids_stamp_id = s.id)`;
+        await tx`insert into tc.stamp_check (stamp_id, person_id) values (${id}, ${a.id}) on conflict (stamp_id) do nothing`;
+        if (!s) continue;
+        await lockCard(tx, s.card_id);
+        await tx`insert into tc.stamp (card_id, person_id, kind, method, voids_stamp_id, reason) values (${s.card_id}, ${a.id}, 'void', 'fix', ${id}, 'typed_mistake')`;
+        await notify(tx, s.customer_id, s.card_id, 'fix_remove', { reason: 'typed_mistake', count: 1 });
+        taken++;
+      }
+      await this.audit(tx, a, req, 'stamp.taken_back', `${taken} hand-typed stamp(s) taken back`, { stampIds: ids });
+      return { taken };
+    });
+  }
+
+  /** OwnPoster "How customers joined": cards added by scanning the QR, by typing the shop code, and in total. */
+  @Get('joins')
+  async joins(@CurrentActor() a: Actor) {
+    const [n] = await this.sql<{ qr: number; code: number; total: number }[]>`
+      select count(*) filter (where joined_via = 'qr')::int as qr, count(*) filter (where joined_via = 'code')::int as code, count(*)::int as total
+      from tc.card where business_id = ${a.businessId!}`;
+    return n;
+  }
+
   // ---------------------------------------------------------------- Customers
+  /** OwnCustomers chips: how many customers each filter has (search not applied, as on the board). */
+  @Get('customers/counts')
+  async customerCounts(@CurrentActor() a: Actor, @Query('branchId') branchId?: string) {
+    const rows = await this.customerRows(a, '', branchId);
+    return {
+      all: rows.length,
+      near: rows.filter((r) => custFilter(r, 'near')).length,
+      reward: rows.filter((r) => custFilter(r, 'reward')).length,
+      quiet: rows.filter((r) => custFilter(r, 'quiet')).length,
+      new: rows.filter((r) => custFilter(r, 'new')).length,
+    };
+  }
+
   @Get('customers')
-  async customers(@CurrentActor() a: Actor, @Query('q') q?: string, @Query('branchId') branchId?: string) {
+  async customers(@CurrentActor() a: Actor, @Query('q') q?: string, @Query('branchId') branchId?: string, @Query('filter') filter?: string) {
+    const rows = await this.customerRows(a, q ?? '', branchId);
+    return ['near', 'reward', 'quiet', 'new'].includes(filter ?? '') ? rows.filter((r) => custFilter(r, filter!)) : rows;
+  }
+
+  /** Each customer once, newest visit first, with the card's progress and whether a reward waits or ran out. */
+  private async customerRows(a: Actor, q: string, branchId?: string) {
     const branch = await this.branchScope(a, branchId);
     const digits = (q ?? '').replace(/\D/g, '');
     const rows = await this.sql<{ card_id: string; phone: string | null; status: string; joined: Date; last_visit: Date | null; total: number; share: boolean }[]>`
@@ -272,9 +424,18 @@ export class OwnerController {
         and (${branch}::uuid is null or exists (select 1 from tc.stamp s where s.card_id = c.id and s.branch_id = ${branch}))
         and (${digits} = '' or u.phone like ${'%' + digits + '%'})
       order by last_visit desc nulls last limit 200`;
-    const out = [];
+    const out: CustRow[] = [];
     for (const r of rows) {
-      out.push({ cardId: r.card_id, phone: r.phone ? maskPhone(r.phone) : null, status: r.status, joined: r.joined, lastVisit: r.share ? r.last_visit : null, ...progress(await cardProgress(this.sql, r.card_id, r.total)), total: r.total });
+      // A reward waiting beats one that ran out; only the newest reward counts as "ran out".
+      const rewards = await this.sql<{ id: string }[]>`select id from tc.reward where card_id = ${r.card_id} order by issued_at desc`;
+      let reward: CustRow['reward'] = null;
+      for (const [i, w] of rewards.entries()) {
+        const st = (await rewardState(this.sql, w.id)).status;
+        if (st === 'ready') { reward = 'waiting'; break; }
+        if (i === 0 && st === 'expired') reward = 'expired';
+      }
+      out.push({ cardId: r.card_id, phone: r.phone ? maskPhone(r.phone) : null, status: r.status, joined: r.joined, lastVisit: r.share ? r.last_visit : null, share: r.share,
+        ...progress(await cardProgress(this.sql, r.card_id, r.total)), total: r.total, reward });
     }
     return out;
   }
@@ -282,8 +443,8 @@ export class OwnerController {
   @Get('customers/:cardId')
   async customer(@Param('cardId') cardId: string, @CurrentActor() a: Actor) {
     if (!UUID.test(cardId)) throw notFound();
-    const [c] = await this.sql<{ id: string; business_id: string; status: string; phone: string | null; total: number; created_at: Date; share: boolean }[]>`
-      select c.id, c.business_id, c.status, u.phone, r.stamps_needed as total, c.created_at, coalesce((u.privacy_prefs ->> 'share')::boolean, true) as share
+    const [c] = await this.sql<{ id: string; business_id: string; status: string; phone: string | null; total: number; created_at: Date; share: boolean; joined_via: string | null }[]>`
+      select c.id, c.business_id, c.status, u.phone, r.stamps_needed as total, c.created_at, c.joined_via, coalesce((u.privacy_prefs ->> 'share')::boolean, true) as share
       from tc.card c join tc.customer u on u.id = c.customer_id join tc.rule_set r on r.id = c.rule_set_id where c.id = ${cardId}`;
     if (!c || c.business_id !== a.businessId) throw forbidden();
     if (a.type === 'manager') {
@@ -294,29 +455,83 @@ export class OwnerController {
       select s.id, s.at, s.kind, s.method, s.needs_approval as pending, p.name as by, br.name as branch, s.reason
       from tc.stamp s left join tc.person p on p.id = s.person_id left join tc.branch br on br.id = s.branch_id
       where s.card_id = ${c.id} order by s.at desc limit 100`;
-    return { cardId: c.id, status: c.status, phone: c.phone ? maskPhone(c.phone) : null, joined: c.created_at, ...progress(await cardProgress(this.sql, c.id, c.total)), total: c.total, history, visitsHidden: !c.share };
+    // OwnCustomer: the reward waiting (or the newest one that ran out) and the rewards given, for the card block and timeline.
+    const ladder = (await this.sql<{ ladder: Array<{ tier: number; reward: string }> }[]>`select r.ladder from tc.card c join tc.rule_set r on r.id = c.rule_set_id where c.id = ${c.id}`)[0]?.ladder ?? [];
+    const nameOf = (tier: number) => ladder.find((t) => t.tier === tier)?.reward ?? '';
+    const ws = await this.sql<{ id: string; tier: number }[]>`select id, tier from tc.reward where card_id = ${c.id} order by issued_at desc`;
+    let reward: { state: 'waiting' | 'expired'; name: string; days: number } | null = null;
+    for (const [i, w] of ws.entries()) {
+      const st = await rewardState(this.sql, w.id);
+      const days = Math.max(0, Math.ceil(Math.abs(st.expiresAt.getTime() - Date.now()) / 86_400_000));
+      if (st.status === 'ready') { reward = { state: 'waiting', name: nameOf(w.tier), days }; break; }
+      if (i === 0 && st.status === 'expired') reward = { state: 'expired', name: nameOf(w.tier), days };
+    }
+    const given = await this.sql<{ id: string; at: Date; tier: number; by: string | null; branch: string | null; voided: boolean }[]>`
+      select d.id, d.at, w.tier, p.name as by, br.name as branch, exists (select 1 from tc.redemption_void v where v.redemption_id = d.id) as voided
+      from tc.redemption d join tc.reward w on w.id = d.reward_id left join tc.person p on p.id = d.person_id left join tc.branch br on br.id = d.branch_id
+      where w.card_id = ${c.id} order by d.at desc limit 50`;
+    const rewards = given.map((g) => ({ id: g.id, at: g.at, reward: nameOf(g.tier), by: g.by, branch: g.branch, undone: g.voided }));
+    const lastReward = rewards.find((r) => !r.undone)?.at ?? null;
+    return { cardId: c.id, status: c.status, phone: c.phone ? maskPhone(c.phone) : null, joined: c.created_at, ...progress(await cardProgress(this.sql, c.id, c.total)), total: c.total, history, visitsHidden: !c.share, reward, rewards, lastReward, joinedVia: c.joined_via };
   }
 
   // ---------------------------------------------------------------- Team
-  private async teamRows(businessId: string, branch: string | null) {
-    const rows = await this.sql<{ id: string; name: string; phone: string; role: string; status: string; hourly_stamp_limit: number | null; locked_until: Date | null; pin_set_at: Date | null; pin_days: number | null; branches: string[] }[]>`
+  /** The team; `withOff` also lists people whose access was turned off (OwnTeam shows them as "Turned off"). */
+  private async teamRows(businessId: string, branch: string | null, withOff = false) {
+    const rows = await this.sql<{ id: string; name: string; phone: string; role: string; status: string; hourly_stamp_limit: number | null; locked_until: Date | null; pin_set_at: Date | null; pin_days: number | null; branches: string[]; branch_names: string[]; last_seen: Date | null; stamps_today: number }[]>`
       select p.id, p.name, p.phone, p.role, p.status, p.hourly_stamp_limit, p.locked_until, p.pin_set_at,
         (select pin_days from tc.rule_set where business_id = p.business_id order by version desc limit 1) as pin_days,
-        coalesce(array(select pb.branch_id::text from tc.person_branch pb where pb.person_id = p.id), '{}') as branches
+        coalesce(array(select pb.branch_id::text from tc.person_branch pb where pb.person_id = p.id), '{}') as branches,
+        coalesce(array(select br.name from tc.person_branch pb join tc.branch br on br.id = pb.branch_id where pb.person_id = p.id order by br.created_at), '{}') as branch_names,
+        (select max(coalesce(x.last_used_at, x.created_at)) from tc.session x where x.actor_id = p.id) as last_seen,
+        (select count(*)::int from tc.stamp st where st.person_id = p.id and st.kind = 'add' and st.method in ('scan', 'typed')
+           and (st.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date) as stamps_today
       from tc.person p
-      where p.business_id = ${businessId} and p.role in ('staff', 'manager') and p.status = 'active'
+      where p.business_id = ${businessId} and p.role in ('staff', 'manager') and (p.status = 'active' or (${withOff} and p.status = 'disabled'))
         and (${branch}::uuid is null or exists (select 1 from tc.person_branch pb where pb.person_id = p.id and pb.branch_id = ${branch}))
       order by p.role, p.name`;
-    return rows.map((p) => ({
+    return rows.map((p) => {
+      const locked = !!p.locked_until && p.locked_until.getTime() > Date.now();
+      // OwnTeam status: turned off, locked after wrong PINs, never signed in, or active.
+      const state = p.status === 'disabled' ? 'off' : locked ? 'locked' : !p.last_seen ? 'invited' : 'active';
+      return {
       id: p.id, name: p.name, phone: maskPhone(p.phone), role: p.role, hourlyLimit: p.hourly_stamp_limit, branches: p.branches,
-      locked: !!p.locked_until && p.locked_until.getTime() > Date.now(),
+      branchNames: p.branch_names, state, lastSeen: p.last_seen, stampsToday: p.stamps_today,
+      locked,
       pinDaysLeft: p.pin_days && p.pin_set_at ? Math.ceil((p.pin_set_at.getTime() + p.pin_days * 86_400_000 - Date.now()) / 86_400_000) : null,
-    }));
+      pinSetAt: p.pin_set_at,
+      };
+    });
   }
 
   @Get('team')
   async team(@CurrentActor() a: Actor, @Query('branchId') branchId?: string) {
-    return this.teamRows(a.businessId!, await this.branchScope(a, branchId));
+    return this.teamRows(a.businessId!, await this.branchScope(a, branchId), true);
+  }
+
+  /** OwnStaffDetail: stamps today and this week, how many were typed by hand, and the latest activity. */
+  @Get('team/:id/activity')
+  async personActivity(@Param('id') id: string, @CurrentActor() a: Actor) {
+    await this.member(a, id);
+    const [n] = await this.sql<{ today: number; week: number; week_typed: number }[]>`
+      select
+        count(*) filter (where (s.at at time zone 'Africa/Addis_Ababa')::date = (now() at time zone 'Africa/Addis_Ababa')::date)::int as today,
+        count(*)::int as week,
+        count(*) filter (where s.method = 'typed')::int as week_typed
+      from tc.stamp s where s.person_id = ${id} and s.kind = 'add' and s.method in ('scan', 'typed') and s.at > now() - interval '7 days'`;
+    const recent = await this.sql<{ at: Date; method: string; kind: string; branch: string | null; phone: string | null }[]>`
+      select s.at, s.method, s.kind, br.name as branch, u.phone
+      from tc.stamp s join tc.card c on c.id = s.card_id join tc.customer u on u.id = c.customer_id left join tc.branch br on br.id = s.branch_id
+      where s.person_id = ${id} and s.method in ('scan', 'typed') order by s.at desc limit 5`;
+    const rewards = await this.sql<{ at: Date; branch: string | null; phone: string | null }[]>`
+      select d.at, br.name as branch, u.phone from tc.redemption d join tc.reward w on w.id = d.reward_id join tc.card c on c.id = w.card_id
+      join tc.customer u on u.id = c.customer_id left join tc.branch br on br.id = d.branch_id
+      where d.person_id = ${id} order by d.at desc limit 5`;
+    const items = [
+      ...recent.map((r) => ({ at: r.at, kind: r.method === 'typed' ? 'hand' : 'stamp', branch: r.branch, phone: r.phone ? maskPhone(r.phone) : null })),
+      ...rewards.map((r) => ({ at: r.at, kind: 'reward', branch: r.branch, phone: r.phone ? maskPhone(r.phone) : null })),
+    ].sort((x, y) => y.at.getTime() - x.at.getTime()).slice(0, 5);
+    return { today: n.today, week: n.week, handPct: n.week ? Math.round((n.week_typed / n.week) * 100) : 0, recent: items };
   }
 
   /** A temporary 6-digit PIN the person must change at first sign-in; shown once, stored hashed. */
@@ -327,13 +542,36 @@ export class OwnerController {
     }
   }
 
+  /**
+   * OwnStaffNew "Works at": one or more branches of this business. A manager may only pick their own branch.
+   * Accepts `branchIds` (the board's chips) or the older single `branchId`.
+   */
+  private async pickBranches(a: Actor, b: Record<string, unknown>): Promise<string[]> {
+    const raw = Array.isArray(b.branchIds) ? b.branchIds : b.branchId ? [b.branchId] : a.type === 'manager' ? [a.branchId] : [];
+    const ids = [...new Set(raw.filter((x): x is string => typeof x === 'string' && UUID.test(x)))];
+    if (!ids.length || ids.length !== raw.length) throw badRequest('need_branch');
+    if (a.type === 'manager' && ids.some((x) => x !== a.branchId)) throw forbidden();
+    const ok = await this.sql`select id from tc.branch where business_id = ${a.businessId!} and id in ${this.sql(ids)}`;
+    if (ok.length !== ids.length) throw badRequest('bad_branch');
+    return ids;
+  }
+
+  /** OwnStaffNew "Stamps per hour for this person": null = the team limit; cashiers only. */
+  private ownLimit(b: Record<string, unknown>, role: string): number | null {
+    if (role !== 'staff' || b.limit === null || b.limit === undefined) return null;
+    const n = Number(b.limit);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) throw badRequest('bad_limit');
+    return n;
+  }
+
   @Post('team')
   async addPerson(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
     const role = b.role === 'manager' ? 'manager' : b.role === 'staff' ? 'staff' : null;
     if (!role) throw badRequest('bad_role');
     if (role === 'manager') this.ownerOnly(a);
-    const branch = await this.branchScope(a, b.branchId);
-    if (!branch) throw badRequest('need_branch');
+    const branches = await this.pickBranches(a, b);
+    const branch = branches[0];
+    const limit = this.ownLimit(b, role);
     const name = String(b.name ?? '').trim();
     const phone = normalizePhone(b.phone);
     if (name.length < 2) throw badRequest('need_name');
@@ -342,12 +580,17 @@ export class OwnerController {
     const pinHash = await hashSecret(temp);
     return this.sql.begin(async (tx) => {
       const [p] = await tx<{ id: string }[]>`
-        insert into tc.person (business_id, phone, name, role, pin_hash, pin_set_at, pin_must_change)
-        values (${a.businessId!}, ${phone}, ${name}, ${role}, ${pinHash}, now(), true)
-        on conflict (business_id, phone) do nothing returning id`;
+        insert into tc.person (business_id, phone, name, role, pin_hash, pin_set_at, pin_must_change, hourly_stamp_limit)
+        values (${a.businessId!}, ${phone}, ${name}, ${role}, ${pinHash}, now(), true, ${limit})
+        on conflict (business_id, phone) do update set name = excluded.name, role = excluded.role, pin_hash = excluded.pin_hash,
+          pin_set_at = now(), pin_must_change = true, hourly_stamp_limit = excluded.hourly_stamp_limit, status = 'active',
+          failed_attempts = 0, locked_until = null
+          where tc.person.status = 'deleted'
+        returning id`;
       if (!p) throw conflict('phone_in_use');
-      await tx`insert into tc.person_branch (person_id, branch_id) values (${p.id}, ${branch})`;
-      await this.audit(tx, a, req, 'team.added', `Added ${role} ${name}`, { personId: p.id, branchId: branch });
+      await tx`delete from tc.person_branch where person_id = ${p.id}`;
+      for (const br of branches) await tx`insert into tc.person_branch (person_id, branch_id) values (${p.id}, ${br})`;
+      await this.audit(tx, a, req, 'team.added', `Added ${role} ${name}`, { personId: p.id, branchId: branch, branchIds: branches, limit });
       return { id: p.id, tempPin: temp };
     });
   }
@@ -356,7 +599,7 @@ export class OwnerController {
   private async member(a: Actor, id: string) {
     if (!UUID.test(id)) throw notFound();
     const [p] = await this.sql<{ id: string; phone: string; role: string; business_id: string }[]>`
-      select id, phone, role, business_id from tc.person where id = ${id} and role in ('staff', 'manager')`;
+      select id, phone, role, business_id from tc.person where id = ${id} and role in ('staff', 'manager') and status <> 'deleted'`;
     if (!p || p.business_id !== a.businessId) throw forbidden();
     if (a.type === 'manager') {
       if (p.role !== 'staff') throw forbidden();
@@ -377,6 +620,53 @@ export class OwnerController {
       await this.audit(tx, a, req, 'team.pin_reset', 'Gave a new temporary PIN', { personId: id });
     });
     return { tempPin: temp };
+  }
+
+  /**
+   * OwnStaffNew (edit) "Change role, branch or limit". Owners only make managers; a manager changes only
+   * cashiers of their branch and keeps them there. Open sessions end so the new role and branches apply
+   * at the next sign-in; the PIN keeps working.
+   */
+  @Post('team/:id/edit')
+  async editPerson(@Param('id') id: string, @Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    const p = await this.member(a, id);
+    const role = b.role === 'manager' ? 'manager' : b.role === 'staff' ? 'staff' : null;
+    if (!role) throw badRequest('bad_role');
+    if (role === 'manager') this.ownerOnly(a);
+    const branches = await this.pickBranches(a, b);
+    const limit = this.ownLimit(b, role);
+    await this.sql.begin(async (tx) => {
+      await tx`update tc.person set role = ${role}, hourly_stamp_limit = ${limit} where id = ${id}`;
+      await tx`delete from tc.person_branch where person_id = ${id} and branch_id not in ${tx(branches)}`;
+      for (const br of branches) await tx`insert into tc.person_branch (person_id, branch_id) values (${id}, ${br}) on conflict do nothing`;
+      if (role !== p.role) await tx`update tc.session set revoked_at = now() where actor_id = ${id} and revoked_at is null`;
+      await this.audit(tx, a, req, 'team.changed', 'Changed role, branch or limit', { personId: id, role, was: p.role, branchIds: branches, limit });
+    });
+    return { ok: true };
+  }
+
+  /**
+   * OwnStaffPin "Text the PIN and link": the screen sends back the temporary PIN it shows (stored only
+   * hashed), and it is texted with the staff sign-in address, only while the person still has to change it.
+   */
+  @Post('team/:id/text-pin')
+  async textPin(@Param('id') id: string, @Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    await this.member(a, id);
+    const [p] = await this.sql<{ phone: string; name: string; role: string; pin_hash: string | null; pin_must_change: boolean }[]>`
+      select phone, name, role, pin_hash, pin_must_change from tc.person where id = ${id}`;
+    if (!p.pin_must_change) throw conflict('pin_changed');
+    if (typeof b.pin !== 'string' || !/^\d{6}$/.test(b.pin) || !(await verifySecret(p.pin_hash, b.pin))) throw badRequest('bad_pin');
+    const [biz] = await this.sql<{ name: string }[]>`select name from tc.business where id = ${a.businessId!}`;
+    // Cashiers sign in at /staff, managers at /owner.
+    const link = p.role === 'manager'
+      ? await this.settings.text('links.owner_url', 'https://joindebo.com/owner')
+      : await this.settings.text('links.staff_url', 'https://joindebo.com/staff');
+    await this.sql.begin(async (tx) => {
+      const lang = await smsLanguage(tx, p.phone, 'person');
+      await this.sms.send(tx, p.phone, 'staff_pin', smsText(lang, 'staffPin', { a: biz?.name ?? '', b: link, c: b.pin as string }), { language: lang });
+      await this.audit(tx, a, req, 'team.pin_texted', 'Texted the temporary PIN and link', { personId: id });
+    });
+    return { ok: true };
   }
 
   @Post('team/:id/unlock')
@@ -401,6 +691,45 @@ export class OwnerController {
     return { ok: true };
   }
 
+/** OwnStaffDetail "Turn access back on": a turned-off person can sign in again with their PIN. */
+  @Post('team/:id/enable')
+  async enable(@Param('id') id: string, @CurrentActor() a: Actor, @Req() req: Request) {
+    await this.member(a, id);
+    await this.sql.begin(async (tx) => {
+      await tx`update tc.person set status = 'active' where id = ${id} and status = 'disabled'`;
+      await this.audit(tx, a, req, 'team.enabled', 'Turned access back on', { personId: id });
+    });
+    return { ok: true };
+  }
+
+  /** OwnStaffDetail "Sign out of all phones" (a lost phone): every session ends; the PIN still works. */
+  @Post('team/:id/signout-all')
+  async signOutAll(@Param('id') id: string, @CurrentActor() a: Actor, @Req() req: Request) {
+    await this.member(a, id);
+    await this.sql.begin(async (tx) => {
+      await tx`update tc.session set revoked_at = now() where actor_id = ${id} and revoked_at is null`;
+      await this.audit(tx, a, req, 'team.signed_out', 'Signed out of all phones', { personId: id });
+    });
+    return { ok: true };
+  }
+
+  /**
+   * OwnStaffDetail "Delete": only after access is turned off. The person leaves the team for good; their
+   * stamps, rewards and log stay (the row is kept, marked deleted).
+   */
+  @Post('team/:id/delete')
+  async deletePerson(@Param('id') id: string, @CurrentActor() a: Actor, @Req() req: Request) {
+    await this.member(a, id);
+    await this.sql.begin(async (tx) => {
+      const [p] = await tx<{ name: string }[]>`update tc.person set status = 'deleted' where id = ${id} and status = 'disabled' returning name`;
+      if (!p) throw conflict('turn_off_first');
+      await tx`delete from tc.person_branch where person_id = ${id}`;
+      await tx`update tc.session set revoked_at = now() where actor_id = ${id} and revoked_at is null`;
+      await this.audit(tx, a, req, 'team.deleted', `Deleted ${p.name} from the team`, { personId: id });
+    });
+    return { ok: true };
+  }
+
   @Post('team/:id/remove')
   async remove(@Param('id') id: string, @CurrentActor() a: Actor, @Req() req: Request) {
     await this.member(a, id);
@@ -415,6 +744,16 @@ export class OwnerController {
   // ---------------------------------------------------------------- Card and rules (owner changes, everyone reads)
   @Get('rules')
   async rules(@CurrentActor() a: Actor) {
+    // OwnRules hint: the most stamps one cashier gave in one clock hour over the last 7 days.
+    const [pk] = await this.sql<{ peak: number }[]>`
+      select coalesce(max(n), 0)::int as peak from (
+        select count(*) as n from tc.stamp s join tc.person p on p.id = s.person_id
+        where p.business_id = ${a.businessId!} and s.kind = 'add' and s.method in ('scan', 'typed') and s.at > now() - interval '7 days'
+        group by s.person_id, date_trunc('hour', s.at)) h`;
+    return { ...(await this.rulesRow(a)), peakHour: pk.peak };
+  }
+
+  private async rulesRow(a: Actor) {
     const [r] = await this.sql`
       select version, stamps_needed as "stampsNeeded", ladder, visit_window_minutes / 60 as "gapHours", reward_valid_days as "rewardValidDays",
         hourly_limit_per_staff as "hourlyLimit", hand_typed as "handTyped", pin_days as "pinDays", card_valid_days as "cardValidDays",
@@ -451,8 +790,16 @@ export class OwnerController {
     if (hourly !== null && (!Number.isInteger(hourly) || hourly < 1 || hourly > 1000)) throw badRequest('bad_rule');
     const welcome = b.welcomeStamps === undefined ? 0 : Number(b.welcomeStamps);
     if (!Number.isInteger(welcome) || welcome < 0 || welcome >= stamps) throw badRequest('bad_rule');
+    // OwnCardRules: card end date 1 to 24 months (in days), reward cost 0 to 99,999 Birr, up to 3 lines of terms.
     const cardDays = b.cardValidDays === undefined || b.cardValidDays === null ? null : Number(b.cardValidDays);
+    if (cardDays !== null && (!Number.isInteger(cardDays) || cardDays < 30 || cardDays > 730)) throw badRequest('bad_rule');
     const cost = b.rewardCostBirr === undefined || b.rewardCostBirr === null ? null : Number(b.rewardCostBirr);
+    if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 99_999)) throw badRequest('bad_rule');
+    const t = (b.terms ?? {}) as Record<string, unknown>;
+    if (typeof t !== 'object' || Array.isArray(t) || Object.keys(t).some((k) => k !== 'lines')) throw badRequest('bad_terms');
+    const rawLines = t.lines === undefined ? [] : t.lines;
+    if (!Array.isArray(rawLines) || rawLines.length > 3 || !rawLines.every((l) => typeof l === 'string' && l.trim().length <= 90)) throw badRequest('bad_terms');
+    const terms = { lines: (rawLines as string[]).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean) };
 
     return this.sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${'rules:' + a.businessId}, 0))`;
@@ -460,7 +807,7 @@ export class OwnerController {
       await tx`insert into tc.rule_set (business_id, version, stamps_needed, ladder, visit_window_minutes, reward_valid_days, hourly_limit_per_staff,
                  hand_typed, pin_days, card_valid_days, welcome_stamps, terms, reward_cost_birr, created_by)
                values (${a.businessId!}, ${v}, ${stamps}, ${tx.json(ladder)}, ${gapHours * 60}, ${valid}, ${hourly}, ${hand}, ${pinDays},
-                 ${cardDays}, ${welcome}, ${tx.json((b.terms ?? {}) as never)}, ${cost}, ${a.id})`;
+                 ${cardDays}, ${welcome}, ${tx.json(terms)}, ${cost}, ${a.id})`;
       await this.audit(tx, a, req, 'rules.changed', `Card and rules saved as version ${v}`, { version: v, stampsNeeded: stamps, ladder });
       return { version: v };
     });
@@ -469,7 +816,7 @@ export class OwnerController {
   // ---------------------------------------------------------------- Shop details and branches
   @Get('shop')
   async shop(@CurrentActor() a: Actor) {
-    const [s] = await this.sql`select name, category, city, status, plan, shop_code as "shopCode" from tc.business where id = ${a.businessId!}`;
+    const [s] = await this.sql`select name, category, city, phone, status, plan, shop_code as "shopCode" from tc.business where id = ${a.businessId!}`;
     return s;
   }
 
@@ -480,8 +827,10 @@ export class OwnerController {
     if (name.length < 2) throw badRequest('need_name');
     const cats = ['food', 'cafe', 'salon', 'barber', 'spa', 'restaurant', 'bakery', 'car_wash', 'other'];
     const category = cats.includes(String(b.category)) ? String(b.category) : null;
+    const phone = phoneField(b.phone);
     await this.sql.begin(async (tx) => {
       await tx`update tc.business set name = ${name}, city = ${String(b.city ?? '').trim()}, category = coalesce(${category}, category) where id = ${a.businessId!}`;
+      if (phone !== undefined) await tx`update tc.business set phone = ${phone} where id = ${a.businessId!}`;
       await this.audit(tx, a, req, 'shop.details', 'Shop details saved', { name });
     });
     return { ok: true };
@@ -491,7 +840,11 @@ export class OwnerController {
   async branches(@CurrentActor() a: Actor) {
     const branch = await this.branchScope(a);
     return this.sql`
-      select id, name, address, hours, status from tc.branch
+      select id, name, address, phone, hours, status, closed_for_now as "closedForNow",
+        -- OwnBranches "{address} · {n} people", OwnBranchForm "People at this branch".
+        array(select p.name from tc.person_branch pb join tc.person p on p.id = pb.person_id
+              where pb.branch_id = tc.branch.id and p.status = 'active' and p.role in ('staff', 'manager') order by p.name) as people
+      from tc.branch
       where business_id = ${a.businessId!} and status = 'active' and (${branch}::uuid is null or id = ${branch}) order by created_at`;
   }
 
@@ -516,9 +869,10 @@ export class OwnerController {
     const name = String(b.name ?? '').trim();
     if (name.length < 2) throw badRequest('need_name');
     const hours = this.hours(b.hours);
+    const phone = phoneField(b.phone) ?? null;
     return this.sql.begin(async (tx) => {
-      const [br] = await tx<{ id: string }[]>`insert into tc.branch (business_id, name, address, hours)
-        values (${a.businessId!}, ${name}, ${b.address ? String(b.address).slice(0, 200) : null}, ${tx.json(hours)}) returning id`;
+      const [br] = await tx<{ id: string }[]>`insert into tc.branch (business_id, name, address, phone, hours)
+        values (${a.businessId!}, ${name}, ${b.address ? String(b.address).slice(0, 200) : null}, ${phone}, ${tx.json(hours)}) returning id`;
       await this.audit(tx, a, req, 'branch.added', `Added branch ${name}`, { branchId: br.id });
       return { id: br.id };
     });
@@ -533,7 +887,11 @@ export class OwnerController {
     const name = b.name === undefined ? null : String(b.name).trim();
     if (name !== null && name.length < 2) throw badRequest('need_name');
     const hours = b.hours === undefined ? null : this.hours(b.hours);
+    const phone = phoneField(b.phone);
+    if (b.closedForNow !== undefined && typeof b.closedForNow !== 'boolean') throw badRequest('bad_closed');
     await this.sql.begin(async (tx) => {
+      if (phone !== undefined) await tx`update tc.branch set phone = ${phone} where id = ${id}`;
+      if (typeof b.closedForNow === 'boolean') await tx`update tc.branch set closed_for_now = ${b.closedForNow} where id = ${id}`;
       await tx`update tc.branch set name = coalesce(${name}, name),
                  address = coalesce(${b.address === undefined ? null : String(b.address).slice(0, 200)}, address),
                  hours = coalesce(${hours ? tx.json(hours) : null}, hours) where id = ${id}`;
@@ -544,9 +902,14 @@ export class OwnerController {
 
   // ---------------------------------------------------------------- Reports (from the ledger)
   @Get('reports')
-  async reports(@CurrentActor() a: Actor, @Query('days') daysQ?: string, @Query('branchId') branchId?: string) {
-    const days = [7, 14, 30].includes(Number(daysQ)) ? Number(daysQ) : 7;
+  async reports(@CurrentActor() a: Actor, @Query('days') daysQ?: string, @Query('branchId') branchId?: string, @Query('period') periodQ?: string) {
     const branch = await this.branchScope(a, branchId);
+    // OwnReports: Today / 7 days / 30 days. Without a period, the older days= answer (the Today week chart).
+    if (periodQ) {
+      const period = periodQ === 'today' || periodQ === '30' ? periodQ : '7';
+      return REPORTS.get(`${a.businessId}:${branch ?? 'all'}:p${period}`, () => this.boardReport(a, period, branch));
+    }
+    const days = [7, 14, 30].includes(Number(daysQ)) ? Number(daysQ) : 7;
     // Phase 9: reports may be up to a minute old.
     return REPORTS.get(`${a.businessId}:${branch ?? 'all'}:${days}`, () => this.reportsFresh(a, days, branch));
   }
@@ -572,6 +935,98 @@ export class OwnerController {
         and s.method in ('scan', 'typed') and ${this.sql.unsafe(COUNTED)} and s.at > now() - make_interval(days => ${days})
       group by 1 order by 1`;
     return { days, branchId: branch, stamps: t.stamps, customers: t.customers, rewards: t.rewards, newCards: t.new_cards, byDay };
+  }
+
+  /**
+   * OwnReports figures for a period that starts at midnight East Africa Time (today, the last 7 or 30 days).
+   * "Came back": of the customers stamped in the period who share their visits, the share who had a stamp
+   * here before the period began (DECISIONS 2026-11-24). Hours are counted in two-hour blocks from 08:00
+   * (earlier stamps count in the first block, later ones in the last), as on the board.
+   */
+  private async boardReport(a: Actor, period: 'today' | '7' | '30', branch: string | null) {
+    const back = period === 'today' ? 0 : period === '7' ? 6 : 29;
+    const days = back + 1;
+    const biz = a.businessId!;
+    const [{ since }] = await this.sql<{ since: Date }[]>`
+      select ((date_trunc('day', now() at time zone 'Africa/Addis_Ababa') - make_interval(days => ${back})) at time zone 'Africa/Addis_Ababa') as since`;
+    const base = this.sql`
+      select s.id, s.at, s.method, s.branch_id, s.person_id, c.customer_id, c.id as card_id
+      from tc.stamp s join tc.card c on c.id = s.card_id
+      where c.business_id = ${biz} and (${branch}::uuid is null or s.branch_id = ${branch})
+        and s.method in ('scan', 'typed') and ${this.sql.unsafe(COUNTED)} and s.at >= ${since}`;
+    const [t] = await this.sql<{ stamps: number; new_cards: number; rewards: number; shared: number; back: number }[]>`
+      with b as (${base})
+      select
+        (select count(*)::int from b) as stamps,
+        (select count(*)::int from tc.card c where c.business_id = ${biz} and c.created_at >= ${since}
+            and (${branch}::uuid is null or exists (select 1 from tc.stamp s where s.card_id = c.id and s.branch_id = ${branch}))) as new_cards,
+        (select count(*)::int from tc.redemption d join tc.reward w on w.id = d.reward_id join tc.card c on c.id = w.card_id
+          where c.business_id = ${biz} and (${branch}::uuid is null or d.branch_id = ${branch})
+            and not exists (select 1 from tc.redemption_void x where x.redemption_id = d.id) and d.at >= ${since}) as rewards,
+        (select count(distinct b.customer_id)::int from b join tc.customer u on u.id = b.customer_id
+          where coalesce((u.privacy_prefs ->> 'share')::boolean, true)) as shared,
+        (select count(distinct b.customer_id)::int from b join tc.customer u on u.id = b.customer_id
+          where coalesce((u.privacy_prefs ->> 'share')::boolean, true)
+            and exists (select 1 from tc.stamp s2 join tc.card c2 on c2.id = s2.card_id
+              where c2.customer_id = b.customer_id and c2.business_id = ${biz} and s2.kind = 'add' and s2.at < ${since})) as back`;
+    const hourRows = await this.sql<{ blk: number; n: number }[]>`
+      with b as (${base})
+      select least(6, greatest(0, floor((extract(hour from b.at at time zone 'Africa/Addis_Ababa') - 8) / 2)))::int as blk, count(*)::int as n
+      from b group by 1`;
+    const dayRows = await this.sql<{ d: number; n: number }[]>`
+      with b as (${base})
+      select ((b.at at time zone 'Africa/Addis_Ababa')::date - (${since}::timestamptz at time zone 'Africa/Addis_Ababa')::date)::int as d, count(*)::int as n
+      from b group by 1`;
+    const hours = Array.from({ length: 7 }, (_, i) => ({ from: `${String(8 + i * 2).padStart(2, '0')}:00`, n: hourRows.find((r) => r.blk === i)?.n ?? 0 }));
+    let bars: Array<{ label: string; n: number }>;
+    if (period === 'today') bars = hours.map((h) => ({ label: h.from, n: h.n }));
+    else if (period === '7') {
+      bars = Array.from({ length: 7 }, (_, i) => ({ label: new Date(since.getTime() + (i * 24 + 12) * 3_600_000).toISOString().slice(0, 10), n: dayRows.find((r) => r.d === i)?.n ?? 0 }));
+    } else {
+      bars = [1, 2, 3, 4].map((w) => ({ label: String(w), n: 0 }));
+      for (const r of dayRows) bars[Math.min(3, Math.floor((r.d * 4) / days))].n += r.n;
+    }
+    const staff = await this.sql<{ id: string; name: string; stamps: number; typed: number }[]>`
+      with b as (${base})
+      select p.id, p.name, count(b.id)::int as stamps, count(b.id) filter (where b.method = 'typed')::int as typed
+      from tc.person p left join b on b.person_id = p.id
+      where p.business_id = ${biz} and p.role = 'staff' and p.status = 'active'
+        and (${branch}::uuid is null or exists (select 1 from tc.person_branch pb where pb.person_id = p.id and pb.branch_id = ${branch}))
+      group by p.id, p.name order by count(b.id) desc, p.name`;
+    const branches = branch ? [] : await this.sql<{ id: string; name: string; stamps: number }[]>`
+      with b as (${base})
+      select br.id, br.name, count(b.id)::int as stamps from tc.branch br left join b on b.branch_id = br.id
+      where br.business_id = ${biz} group by br.id, br.name, br.created_at order by br.created_at`;
+    const [rule] = await this.sql<{ cost: number | null }[]>`select reward_cost_birr as cost from tc.rule_set where business_id = ${biz} order by version desc limit 1`;
+    const costEach = rule?.cost ?? 0;
+    return {
+      period, days, branchId: branch, stamps: t.stamps, newCustomers: t.new_cards, rewards: t.rewards,
+      cameBackPct: t.shared ? Math.round((t.back / t.shared) * 100) : 0,
+      bars, hours,
+      staff: staff.map((p) => ({ id: p.id, name: p.name, stamps: p.stamps, handPct: p.stamps ? Math.round((p.typed / p.stamps) * 100) : 0 })),
+      branches: branches.map((x) => ({ id: x.id, name: x.name, stamps: x.stamps })),
+      costEach, rewardCost: t.rewards * costEach,
+    };
+  }
+
+  /** OwnReports "Download as spreadsheet": the same figures as CSV, by day and by cashier; no phone numbers. */
+  @Get('reports/export')
+  async reportsExport(@CurrentActor() a: Actor, @Query('period') periodQ?: string, @Query('branchId') branchId?: string, @Query('lang') langQ?: string) {
+    const branch = await this.branchScope(a, branchId);
+    const period = periodQ === 'today' || periodQ === '30' ? periodQ : '7';
+    const r = await this.boardReport(a, period, branch);
+    const lang: Lang = isLang(langQ) ? (langQ as Lang) : 'en';
+    const L = (k: string, v: Record<string, string | number> = {}) => tr(lang, k as MessageKey, v);
+    const cell = (x: string | number) => (/[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
+    const line = (...xs: Array<string | number>) => xs.map(cell).join(',');
+    const rows = [
+      line(L('owner.kStamps'), r.stamps), line(L('owner.kNew'), r.newCustomers), line(L('owner.kReturn'), `${r.cameBackPct}%`), line(L('owner.kRewards'), r.rewards),
+      line(L('owner.rpCostT'), r.rewardCost), '',
+      line(L('owner.csvPeriod'), L('owner.kStamps')), ...r.bars.map((b) => line(b.label, b.n)), '',
+      line(L('owner.csvCashier'), L('owner.kStamps'), L('owner.csvHand')), ...r.staff.map((p) => line(p.name, p.stamps, p.handPct)),
+      ...(r.branches.length ? ['', line(L('owner.rpBranchT'), L('owner.kStamps')), ...r.branches.map((b) => line(b.name, b.stamps))] : []),
+    ];
+    return { filename: `report-${period}-${new Date().toISOString().slice(0, 10)}.csv`, csv: '\ufeff' + rows.join('\r\n') + '\r\n' };
   }
 
   // ---------------------------------------------------------------- Activity log

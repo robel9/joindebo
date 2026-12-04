@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Lang } from '@temelash/i18n';
 import { ApiFailure, authed } from '@temelash/ui';
 import { formatDay, formatWhen } from './owner-more';
-import { IC, Icon, Row, showPhone, useLoad, type Lfn } from './owner-ui';
+import { IC, Icon, Row, showPhone, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import { ClaimsList, PayToCard, type Claim, type PayTo } from './owner-pay';
 import s from './app.module.css';
 
@@ -149,7 +149,7 @@ export function StandCart({ L, lang, cart, onPlaced, onToast }: { L: Lfn; lang: 
       </div>
       {branch?.address && <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{branch.address}</p>}
       <label htmlFor="f_stphone" className={s.label} style={{ marginTop: 18 }}>{L('owner.stPhoneLbl')}</label>
-      <input id="f_stphone" className={s.input} type="tel" inputMode="tel" value={ph} onChange={(e) => setPhone(e.target.value)} maxLength={16} autoComplete="off" placeholder="+251 9X XXX XXXX" />
+      <PhoneInput id="f_stphone" value={ph} onChange={setPhone} />
       <div style={{ marginTop: 16, boxSizing: 'border-box', padding: 14, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <Icon d={IC.card} size={22} color="#444" />

@@ -23,7 +23,11 @@
     "dev:customer": "npm run dev -w @temelash/customer",
     "dev:staff": "npm run dev -w @temelash/staff",
     "dev:owner": "npm run dev -w @temelash/owner",
-    "dev:admin": "npm run dev -w @temelash/admin"
+    "dev:admin": "npm run dev -w @temelash/admin",
+    "map": "node scripts/map.mjs",
+    "board": "node scripts/board.mjs",
+    "decisions": "node scripts/decisions.mjs",
+    "test:api": "node scripts/test-api.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

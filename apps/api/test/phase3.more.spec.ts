@@ -172,6 +172,6 @@ describeDb('Phase 3: look, security, date and time', () => {
     const { accessToken: t } = await business(w.owner.phone);
     await api().post('/api/v1/owner/prefs').auth(t, { type: 'bearer' }).send({ calendar: 'moon' }).expect(400);
     await api().post('/api/v1/owner/prefs').auth(t, { type: 'bearer' }).send({ calendar: 'eth', clock: 'eth' }).expect(201);
-    expect((await api().get('/api/v1/owner/prefs').auth(t, { type: 'bearer' }).expect(200)).body).toEqual({ calendar: 'eth', clock: 'eth' });
+    expect((await api().get('/api/v1/owner/prefs').auth(t, { type: 'bearer' }).expect(200)).body).toEqual({ calendar: 'eth', clock: 'eth', lt: true });
   });
 });

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LANGUAGES, isLang, t, type Lang } from '@temelash/i18n';
-import { loadSession } from '@temelash/ui';
+import { LANGUAGES, isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
+import { ApiFailure, authed, loadSession } from '@temelash/ui';
 import { JoinScreen } from './join';
 import { ShopPage } from './shop-page';
 import s from './welcome.module.css';
@@ -50,11 +50,20 @@ export function Welcome({ shopCode }: { shopCode?: string }) {
   // From a shop QR: language, then the shop page (DECISIONS 2026-11-21), then join / sign in.
   const [step, setStep] = useState<'lang' | 'shop' | 'auth'>('lang');
   const [chosen, setChosen] = useState<Lang>('en');
+  // A line under the shop page's buttons (for a signed-in customer whose card could not be added).
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     // Already signed in and not joining a new shop: straight to the cards.
     if (!shopCode && loadSession('customer')) router.replace('/cards');
     const saved = savedLang();
+    // A shop QR again, already signed in: the shop page at once, in their language (no wheel, no sign-in).
+    if (shopCode && loadSession('customer')) {
+      setChosen(saved ?? 'en');
+      setStartLang(saved ?? 'en');
+      setStep('shop');
+    }
     if (!saved || saved === 'en') return;
     setStartLang(saved);
     setOk(saved);
@@ -187,7 +196,27 @@ export function Welcome({ shopCode }: { shopCode?: string }) {
   };
 
   if (step === 'shop' && shopCode) {
-    return <ShopPage lang={chosen} shopCode={shopCode} onStart={() => setStep('auth')} onBack={() => { setStartLang(chosen); setStep('lang'); }} />;
+    // "Start earning rewards": signed in, add this shop's card and open the wallet; signed out (or the
+    // session has ended), join or sign in.
+    const start = async () => {
+      if (!loadSession('customer')) { setStep('auth'); return; }
+      if (busy) return;
+      setBusy(true);
+      setNotice(null);
+      try {
+        await authed('customer', 'POST', '/customer/cards', { shopCode, via: 'qr' });
+        router.push('/cards');
+      } catch (e) {
+        const code = e instanceof ApiFailure ? e.code : '';
+        if (code === 'have_card') router.push('/cards');
+        else if (code === 'shop_not_ready') setNotice('main.codeNotReady');
+        else if (e instanceof ApiFailure && e.status === 401) setStep('auth');
+        else setNotice('common.offline');
+      } finally {
+        setBusy(false);
+      }
+    };
+    return <ShopPage lang={chosen} shopCode={shopCode} onStart={start} notice={notice} onBack={() => { setStartLang(chosen); setStep('lang'); }} />;
   }
 
   if (step === 'auth') {

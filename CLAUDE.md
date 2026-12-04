@@ -1,8 +1,25 @@
 # Join Debo (formerly Temelash Card)
 
-Read `README.md`, `ARCHITECTURE.md` and `DECISIONS.md` first. The build plan is `docs/build-plan.pdf`
+Read `README.md` and `ARCHITECTURE.md` for the shape of the system. The build plan is `docs/build-plan.pdf`
 (text: run `pdftotext -layout docs/build-plan.pdf -`). The prototype in `docs/prototype/` is the spec for
 screens, wording and flows; the plan wins for architecture. Flag any difference.
+
+## Finding things (keep it cheap)
+
+Big files are looked up, never read whole: `DECISIONS.md` (40+ KB), the boards in
+`docs/prototype/project/` (80–560 KB each), `packages/i18n/src/locales/*.json` (170 KB each). The
+owner app is one file per area (`owner-today`, `-customers`, `-team`, `-shop`, `-reports`, `-messages`;
+`owner-app.tsx` is only the shell and screen switch; shared types and styles in `owner-shared.tsx`).
+For each request:
+
+1. Grep `docs/MAP.md` for the screen, route or word: it gives the file and line of every API route,
+   owner screen name, component, test, migration and board view.
+2. Read only that file around that line (Read with offset and limit).
+3. Rules and past choices: `npm run decisions -- <words>` (matching rows); `npm run decisions` (Open list).
+4. Design: `npm run board -- <Board> <v_view>`, `--strings <key>` (all three languages), `--logic <name>`.
+5. Text keys: Grep `en.json` for the key or the words; check a key is new before adding it.
+6. Test only what changed: `npm run test:api -- <file-name-part>`; full `npm run test:api` before finishing.
+7. After adding a screen, route, test or migration, run `npm run map` so the map stays true.
 
 ## Working rules (build plan, section 12)
 
@@ -33,3 +50,6 @@ screens, wording and flows; the plan wins for architecture. Flag any difference.
 
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run db:migrate`, `npm run db:seed`.
 Packages build to `dist/`; run `npm run build:packages` after changing one.
+`npm run test:api [-- name]` (API tests on the Docker test database, short output), `npm run map`,
+`npm run board`, `npm run decisions`. Run the app: `docker compose up --build -d` (Docker Desktop on),
+then http://localhost:8080 (`/staff`, `/owner`, `/administrator`).

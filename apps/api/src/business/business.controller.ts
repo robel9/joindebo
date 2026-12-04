@@ -50,7 +50,9 @@ export class BusinessController {
   @Roles('staff')
   async staffMe(@CurrentActor() a: Actor) {
     const [r] = await this.sql`
-      select p.name, b.name as "businessName", br.name as "branchName"
+      select p.name, b.name as "businessName", br.name as "branchName",
+        -- Staff menu "Your owner lets you give up to N stamps an hour" (the person's limit, else the shop's).
+        coalesce(p.hourly_stamp_limit, (select r.hourly_limit_per_staff from tc.rule_set r where r.business_id = b.id order by r.version desc limit 1)) as "hourlyLimit"
       from tc.person p join tc.business b on b.id = p.business_id join tc.branch br on br.id = ${a.branchId!}
       where p.id = ${a.id}`;
     return { id: a.id, businessId: a.businessId, branchId: a.branchId, ...r };

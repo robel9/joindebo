@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome – choose language</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Noto+Sans+Ethiopic:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.wheel{scrollbar-width:none;outline:none;touch-action:pan-y;overscroll-behavior:contain}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{box-shadow:inset 0 0 0 2px #444;border-radius:8px}
+.wrow{user-select:none;-webkit-user-select:none}
+.cta:focus-visible{outline:2px solid #444;outline-offset:3px}
+@keyframes wfade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wfade{animation:wfade 0.4s ease-out}
+@media (prefers-reduced-motion: reduce){.wfade{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 700px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f3f3; font-family: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #444">
+
+<sc-if value="{{ isLang }}" hint-placeholder-val="{{ true }}">
+<div class="wfade" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0">
+
+<div role="img" aria-label="{{ S.stepAria }}" style="position: absolute; top: 24px; left: 28px; display: flex; gap: 6px">
+<span style="width: 24px; height: 3px; border-radius: 2px; background: #333"></span>
+<span style="width: 24px; height: 3px; border-radius: 2px; background: #d0d0d0"></span>
+</div>
+
+<div style="position: absolute; top: 52px; left: 23px; right: 23px; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.13))">
+<div style="position: relative; box-sizing: border-box; background: #fff; border-radius: 14px; padding: 30px 0 18px">
+
+<h1 style="margin: 0; padding: 0 20px; text-align: center; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: 0.4px; color: #333">{{ S.title }}</h1>
+
+<div style="position: relative; margin-top: 16px; height: 0; border-top: 1.5px dashed #d0d0d0">
+<span aria-hidden="true" style="position: absolute; left: -9px; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: #f3f3f3"></span>
+<span aria-hidden="true" style="position: absolute; right: -9px; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: #f3f3f3"></span>
+</div>
+
+<div style="position: relative; margin-top: 12px; height: 378px">
+<div data-wheel="1" class="wheel" role="listbox" tabindex="0" aria-label="{{ S.title }}" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; scroll-snap-type: y mandatory; padding: 162px 0">
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="9">
+<div class="wrow" role="option" aria-selected="{{ it.on }}" aria-hidden="{{ it.hid }}" aria-disabled="{{ it.soon }}" onClick="{{ it.tap }}" style="height: 54px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; scroll-snap-align: center; scroll-snap-stop: always; cursor: pointer; white-space: nowrap; color: {{ it.color }}; opacity: {{ it.op }}; font-weight: {{ it.wt }}; transform: {{ it.tf }}">
+<span style="font-size: 26px; line-height: 30px">{{ it.label }}</span>
+<span style="height: {{ it.tagH }}; overflow: hidden; font-size: 11px; line-height: 14px; font-weight: 400; letter-spacing: 0.5px">{{ it.tag }}</span>
+</div>
+</sc-for>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 108px; pointer-events: none; background: linear-gradient(#fff 8%, rgba(255,255,255,0))"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 108px; pointer-events: none; background: linear-gradient(rgba(255,255,255,0), #fff 92%)"></div>
+<div aria-hidden="true" style="position: absolute; left: 44px; right: 44px; top: 162px; height: 54px; box-sizing: border-box; pointer-events: none; border-top: 1.5px dashed #cfcfcf; border-bottom: 1.5px dashed #cfcfcf"></div>
+</div>
+
+<p style="margin: 8px 0 0; padding: 0 28px; min-height: 36px; box-sizing: border-box; text-align: center; font-size: 13px; line-height: 18px; letter-spacing: 0.4px; color: #595959">{{ hintText }}</p>
+</div>
+</div>
+
+<div style="position: absolute; left: 23px; right: 23px; bottom: 36px">
+<button type="button" class="cta" aria-disabled="{{ soon }}" onClick="{{ next }}" style="width: 100%; height: 52px; padding: 0; border: 0; border-radius: 10px; background: {{ ctaBg }}; color: #fff; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.7px; cursor: {{ ctaCur }}">{{ S.cta }}</button>
+</div>
+
+</div>
+</sc-if>
+
+<sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+<div class="wfade" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0">
+<dc-import name="ScanJoin" lang="{{ authLang }}" hint-size="390px,700px"></dc-import>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":null,"default":"en"},"demo":{"editor":null,"default":""},"$preview":{"width":390,"height":700}}'>
+class Component extends DCLogic {
+componentDidMount() { this.init(); }
+componentDidUpdate() { this.init(); }
+componentWillUnmount() { clearTimeout(this._t); }
+langs() { return [['en', 'English', 0], ['am', 'አማርኛ', 0], ['om', 'Afaan Oromoo', 0], ['ti', 'ትግርኛ', 1], ['so', 'Soomaali', 1], ['sid', 'Sidaamu Afoo', 1], ['wal', 'Wolayttatto', 1], ['aa', 'Qafar af', 1], ['gur', 'ጉራጌኛ', 1]]; }
+strings() {
+return {
+en: { title: 'Choose your language', hint: 'Swipe up or down', soon: '(Coming soon)', soonHint: 'Not available yet. Choose another language for now.', cta: 'Continue', stepAria: 'Step 1 of 2' },
+am: { title: 'ቋንቋዎን ይምረጡ', hint: 'ለመምረጥ ያንሸራትቱ', soon: '(በቅርቡ ይመጣል)', soonHint: 'ገና አልተዘጋጀም። ለአሁን ሌላ ቋንቋ ይምረጡ።', cta: 'ቀጥል', stepAria: 'ደረጃ 1 ከ 2' },
+om: { title: 'Afaan kee filadhu', hint: 'Ol ykn gad harkisi', soon: '(Dhiyeenyatti)', soonHint: 'Ammaaf hin jiru. Yeroo ammaa afaan biraa filadhu.', cta: 'Itti fufi', stepAria: 'Sadarkaa 1 kan 2' }
+};
+}
+li0() { const i = this.langs().findIndex((x) => x[0] === (this.props.lang || 'en')); return i < 0 ? 0 : i; }
+beh() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; } catch (e) { return 'smooth'; } }
+wheelEl() { return document.querySelector('[data-wheel]'); }
+init() {
+const el = this.wheelEl();
+if (!el || el._w) { return; }
+el._w = 1;
+const ROW = 54;
+el.scrollTop = (27 + this.li0()) * ROW;
+el.addEventListener('scroll', () => {
+if (!this._raf) { this._raf = requestAnimationFrame(() => { this._raf = 0; { const q = el.scrollTop / ROW; const l = this.langs()[((Math.round(q) % 9) + 9) % 9]; this.setState(l[2] ? { pos: q } : { pos: q, ok: l[0] }); } }); }
+clearTimeout(this._t);
+this._t = setTimeout(() => this.settle(el), 160);
+});
+el.addEventListener('keydown', (e) => {
+if (e.key === 'ArrowDown') { e.preventDefault(); el.scrollBy({ top: ROW, behavior: this.beh() }); }
+else if (e.key === 'ArrowUp') { e.preventDefault(); el.scrollBy({ top: -ROW, behavior: this.beh() }); }
+else if (e.key === 'Enter') { e.preventDefault(); this.next(); }
+});
+el.addEventListener('pointerdown', (e) => {
+if (e.pointerType !== 'mouse' || e.button !== 0) { return; }
+this._drag = { y: e.clientY, top: el.scrollTop, moved: 0, id: e.pointerId, cap: false };
+el.style.scrollSnapType = 'none';
+});
+el.addEventListener('pointermove', (e) => {
+const d = this._drag;
+if (!d) { return; }
+const dy = e.clientY - d.y;
+d.moved = Math.max(d.moved, Math.abs(dy));
+if (d.moved > 4 && !d.cap) { d.cap = true; try { el.setPointerCapture(d.id); } catch (x) { /* ignore */ } }
+if (d.cap) { el.scrollTop = d.top - dy; }
+});
+const end = () => {
+const d = this._drag;
+if (!d) { return; }
+this._drag = null;
+el.style.scrollSnapType = 'y mandatory';
+if (d.moved > 4) { this._noTap = Date.now(); }
+el.scrollTo({ top: Math.round(el.scrollTop / ROW) * ROW, behavior: this.beh() });
+};
+el.addEventListener('pointerup', end);
+el.addEventListener('pointercancel', end);
+}
+settle(el) {
+if (this._drag) { return; }
+const ROW = 54;
+const i = Math.round(el.scrollTop / ROW);
+if (i < 18 || i >= 45) {
+const li = ((i % 9) + 9) % 9;
+el.style.scrollSnapType = 'none';
+el.scrollTop = (27 + li) * ROW;
+requestAnimationFrame(() => { el.style.scrollSnapType = 'y mandatory'; });
+}
+}
+tapRow(i) {
+if (this._noTap && Date.now() - this._noTap < 300) { return; }
+const el = this.wheelEl();
+if (el) { el.scrollTo({ top: i * 54, behavior: this.beh() }); }
+}
+pickedRow() {
+const st = this.state || {};
+const pos = st.pos == null ? 27 + this.li0() : st.pos;
+return this.langs()[((Math.round(pos) % 9) + 9) % 9];
+}
+curLang() {
+const st = this.state || {};
+const r = this.pickedRow();
+return r[2] ? (st.ok || this.props.lang || 'en') : r[0];
+}
+next() { if (this.pickedRow()[2]) { return; } this.setState({ step: 'auth', lang: this.curLang() }); }
+renderVals() {
+const st = this.state || {};
+const L = this.langs();
+const N = L.length;
+const pos = st.pos == null ? 27 + this.li0() : st.pos;
+const sel = Math.round(pos);
+const soon = !!this.pickedRow()[2];
+const lang = this.curLang();
+const S = this.strings()[lang];
+const step = st.step || (this.props.demo === 'auth' ? 'auth' : 'lang');
+const items = [];
+for (let i = 0; i < 63; i++) {
+const d = i - pos;
+const ad = Math.abs(d);
+const sc = Math.max(0.5, 1 - ad * 0.13);
+const rx = Math.max(-62, Math.min(62, d * -15));
+const g = Math.round(17 + 140 * Math.min(ad, 1.6) / 1.6);
+const row = L[i % N];
+items.push({
+label: row[1],
+tag: row[2] ? S.soon : '',
+tagH: row[2] ? '14px' : '0px',
+soon: !!row[2],
+on: i === sel,
+hid: Math.abs(i - sel) > 1,
+color: 'rgb(' + g + ',' + g + ',' + g + ')',
+op: String(Math.max(0.12, 1 - ad * 0.3).toFixed(2)),
+wt: ad < 0.5 ? '700' : '400',
+tf: 'perspective(420px) rotateX(' + rx.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')',
+tap: () => this.tapRow(i)
+});
+}
+return {
+S: S,
+items: items,
+soon: soon,
+hintText: soon ? S.soonHint : S.hint,
+ctaBg: soon ? '#b8b8b8' : '#333',
+ctaCur: soon ? 'not-allowed' : 'pointer',
+isLang: step === 'lang',
+isAuth: step === 'auth',
+authLang: st.lang || this.props.lang || 'en',
+next: () => this.next()
+};
+}
+}
+</script>
+</body>
+</html>

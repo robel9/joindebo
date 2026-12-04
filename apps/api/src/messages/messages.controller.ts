@@ -242,8 +242,9 @@ export class OwnerMessagesController {
       if (bb.length > 140) throw badRequest('too_long');
       if (tt && bb) texts[lang] = { title: tt, body: bb };
     }
-    // English is required; other languages fall back to it (OwnNewsCompose).
-    if (!texts.en) throw badRequest('english_needed');
+    // Any one language is enough (DECISIONS 2026-11-26); customers in another language see the text written.
+    if (!Object.keys(texts).length) throw badRequest('text_needed');
+    const first = texts.en ?? texts.am ?? texts.om;
     const perWeek = await this.settings.number('news.per_week', 2);
     return this.sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${'news:' + a.businessId}, 0))`;
@@ -255,7 +256,7 @@ export class OwnerMessagesController {
       for (const r of to) {
         await tx`insert into tc.notification (customer_id, card_id, type, data) values (${r.customer_id}, ${r.card_id}, 'news', ${tx.json({ newsId: news.id, texts })})`;
       }
-      await writeAudit(tx, { actorType: a.type, actorId: a.id, businessId: a.businessId, ip: req.ip, type: 'news.sent', text: `Shop news sent to ${to.length} customers`, detail: { newsId: news.id, audience: kind, title: texts.en.title } });
+      await writeAudit(tx, { actorType: a.type, actorId: a.id, businessId: a.businessId, ip: req.ip, type: 'news.sent', text: `Shop news sent to ${to.length} customers`, detail: { newsId: news.id, audience: kind, title: first.title } });
       return { id: news.id, recipients: to.length };
     });
   }
@@ -280,6 +281,14 @@ export class CustomerPrefsController {
     for (const k of ['stamp', 'near', 'exp', 'offer'] as const) if (typeof b[k] === 'boolean') cur[k] = b[k] as boolean;
     await this.sql`update tc.customer set notify_prefs = ${this.sql.json(cur)} where id = ${a.id}`;
     return cur;
+  }
+
+  /** Settings "LANGUAGE": the app's language, also used for this customer's SMS. */
+  @Post('language')
+  async setLanguage(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor) {
+    if (!['en', 'am', 'om'].includes(String(b.language))) throw badRequest('bad_language');
+    await this.sql`update tc.customer set language = ${String(b.language)} where id = ${a.id}`;
+    return { language: b.language };
   }
 
   /** Mark one notification, or all of them, as read. */

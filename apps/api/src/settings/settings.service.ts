@@ -12,4 +12,9 @@ export class SettingsService {
     const n = Number(row?.value);
     return Number.isFinite(n) ? n : fallback;
   }
+
+  async text(key: string, fallback: string): Promise<string> {
+    const [row] = await this.sql<{ value: unknown }[]>`select value from tc.setting where key = ${key}`;
+    return typeof row?.value === 'string' && row.value ? row.value : fallback;
+  }
 }

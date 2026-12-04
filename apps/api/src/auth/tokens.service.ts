@@ -88,13 +88,14 @@ export class TokensService {
     a: Omit<Actor, 'sessionId'>,
     meta: { ip?: string; userAgent?: string },
     familyId: string = randomUUID(),
+    places: string[] | null = null,
   ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
     const refreshToken = randomBytes(32).toString('base64url');
     const days = await this.settings.number('auth.refresh_token_days', 30);
     const [s] = await tx<{ id: string }[]>`
-      insert into tc.session (actor_type, actor_id, branch_id, family_id, refresh_hash, expires_at, ip, user_agent)
+      insert into tc.session (actor_type, actor_id, branch_id, family_id, refresh_hash, expires_at, ip, user_agent, places)
       values (${a.type}, ${a.id}, ${a.branchId ?? null}, ${familyId}, ${sha256(refreshToken)},
-              now() + make_interval(days => ${days}), ${a.type === 'customer' ? null : meta.ip ?? null}, ${meta.userAgent?.slice(0, 300) ?? null})
+              now() + make_interval(days => ${days}), ${a.type === 'customer' ? null : meta.ip ?? null}, ${meta.userAgent?.slice(0, 300) ?? null}, ${places})
       returning id`;
     const minutes = await this.settings.number('auth.access_token_minutes', 15);
     const accessToken = await this.ticket('access', { sub: a.id, typ: a.type, biz: a.businessId, br: a.branchId, sid: s.id, ar: a.adminRole }, minutes);
@@ -105,8 +106,8 @@ export class TokensService {
   async refresh(refreshToken: unknown, meta: { ip?: string; userAgent?: string }) {
     if (typeof refreshToken !== 'string' || !refreshToken) throw unauthorized('bad_refresh');
     return this.sql.begin(async (tx) => {
-      const [s] = await tx<{ id: string; family_id: string; actor_type: Actor['type']; actor_id: string; branch_id: string | null; rotated_at: Date | null; revoked_at: Date | null; expired: boolean; idle_seconds: number }[]>`
-        select id, family_id, actor_type, actor_id, branch_id, rotated_at, revoked_at, expires_at <= now() as expired,
+      const [s] = await tx<{ id: string; family_id: string; actor_type: Actor['type']; actor_id: string; branch_id: string | null; rotated_at: Date | null; revoked_at: Date | null; expired: boolean; idle_seconds: number; places: string[] | null }[]>`
+        select id, family_id, actor_type, actor_id, branch_id, rotated_at, places, revoked_at, expires_at <= now() as expired,
           extract(epoch from now() - last_used_at)::int as idle_seconds
         from tc.session where refresh_hash = ${sha256(refreshToken)} for update`;
       if (!s) throw unauthorized('bad_refresh');
@@ -129,7 +130,7 @@ export class TokensService {
         ? undefined
         : (await tx<{ business_id: string }[]>`select business_id from tc.person where id = ${s.actor_id} and status = 'active'`)[0]?.business_id;
       if (s.actor_type !== 'customer' && !businessId) throw unauthorized('bad_refresh');
-      return this.issue(tx, { type: s.actor_type, id: s.actor_id, businessId, branchId: s.branch_id ?? undefined }, meta, s.family_id);
+      return this.issue(tx, { type: s.actor_type, id: s.actor_id, businessId, branchId: s.branch_id ?? undefined }, meta, s.family_id, s.places);
     }).then((r) => {
       // Thrown after commit so the family stays revoked.
       if (!r) throw unauthorized('bad_refresh');

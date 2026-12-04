@@ -326,7 +326,7 @@ function agentPayModal(ctx: Ctx, a: { id: string; name: string }, owed: number, 
 function addAgentModal(ctx: Ctx, done: (id: string) => void): ModalSpec {
   return {
     title: A('aaTitle'), sub: A('aaSub'), ok: A('aaOk'), note: A('aaNote'),
-    inputs: [{ label: A('fullName'), key: 'name', ph: A('aaNamePh') }, { label: A('aaPhone'), key: 'phone', ph: '+251 9' }, { label: A('aaArea'), key: 'area', ph: A('aaAreaPh') }],
+    inputs: [{ label: A('fullName'), key: 'name', ph: A('aaNamePh') }, { label: A('aaPhone'), key: 'phone', type: 'phone' }, { label: A('aaArea'), key: 'area', ph: A('aaAreaPh') }],
     need: (x) => (x.name ?? '').trim().length > 2 && (x.phone ?? '').replace(/\D/g, '').length >= 9,
     go: (x) => act(async () => { const r = await post<{ id: string }>('/agents', { name: x.name.trim(), phone: x.phone, area: x.area?.trim() || undefined }); ctx.close(); ctx.toast(A('aaDone', { a: x.name.trim() })); done(r.id); }),
   };
@@ -344,7 +344,7 @@ export function openAddDeal(ctx: Ctx, agents: AgentRow[], businesses: Array<{ id
       { label: A('adPickBiz'), key: 'business', filterBy: 'find', when: (f) => f.mode !== 'new', opts: businesses.map((b) => ({ v: b.id, l: b.agent ? A('adNowAgent', { a: b.name, b: b.agent }) : b.name })) },
       { label: A('adPlan'), key: 'plan', when: (f) => f.mode === 'new', opts: [{ v: 'starter', l: A('pnStarter') }, { v: 'full', l: A('pnFull') }] },
     ],
-    inputs: [{ label: A('adNewName'), key: 'bname', ph: A('adNewNamePh'), when: (f) => f.mode === 'new' }, { label: A('adNewPhone'), key: 'phone', ph: '+251 9', when: (f) => f.mode === 'new' }],
+    inputs: [{ label: A('adNewName'), key: 'bname', ph: A('adNewNamePh'), when: (f) => f.mode === 'new' }, { label: A('adNewPhone'), key: 'phone', type: 'phone', when: (f) => f.mode === 'new' }],
     note: A('adNote'),
     need: (x) => !!x.agent && (x.mode === 'reg' ? !!x.business : x.mode === 'new' && (x.bname ?? '').trim().length > 1 && (x.phone ?? '').replace(/\D/g, '').length >= 9 && !!x.plan),
     go: (x) => act(async () => {
