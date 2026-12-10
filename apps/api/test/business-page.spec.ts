@@ -57,7 +57,7 @@ describeDb('Business page: shop and branch phones', () => {
   it('branches carry their own phone, shown on the page', async () => {
     await own(owner).post(`/branches/${w.branchA1}`, { phone: 'nope' }).expect(400);
     await own(owner).post(`/branches/${w.branchA1}`, { phone: '+251 91 200 5566' }).expect(201);
-    const created = (await own(owner).post('/branches', { name: 'CMC', address: 'CMC, Addis Ababa', phone: '0912005577' }).expect(201)).body.id;
+    const created = (await own(owner).post('/branches', { name: 'CMC', address: 'CMC, Addis Ababa', phone: '0912005577', lat: 9.0212, lng: 38.8455 }).expect(201)).body.id;
     const { branches } = await page();
     expect(branches.find((b: { name: string }) => b.name === 'Piassa')).toMatchObject({ phone: '+251 91 200 5566' });
     expect(branches.find((b: { name: string }) => b.name === 'CMC')).toMatchObject({ phone: '0912005577', address: 'CMC, Addis Ababa' });

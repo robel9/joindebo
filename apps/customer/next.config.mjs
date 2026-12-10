@@ -13,16 +13,17 @@ const nextConfig = {
   // In development the three apps default to their local dev servers. In Docker and on the VPS none
   // are set and Caddy does the routing.
   // The same security headers Caddy adds on the VPS (deploy/Caddyfile), for hosts without it (Vercel).
+  // Map tiles come from OpenStreetMap and the phone's location may be asked (shop locations, DECISIONS 2026-12-10).
   // Production only: the dev server's hot reload needs eval, which this policy blocks.
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
-    const csp = (frames) => "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " + frames;
+    const csp = (frames) => "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " + frames;
     return [{
       source: '/:path*',
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self)' },
         { key: 'Content-Security-Policy', value: csp("'self' https://web.telegram.org") },
       ],
     }, {

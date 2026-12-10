@@ -321,6 +321,7 @@
 .pillBar { position: fixed; left: 0; right: 0; bottom: 24px; z-index: 5; display: flex; justify-content: center; gap: 3px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.16)) }
 .pillScan { width: 140px; height: 56px; padding: 0; border: 0; border-radius: 28px 7px 7px 28px; background: #fff; color: #2f4a46; font: 700 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.8px; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer }
 .pillSearch { width: 64px; height: 56px; padding: 0; border: 0; border-radius: 7px 28px 28px 7px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer }
+.pillMap { composes: pillSearch; border-radius: 7px }
 .searchBar { position: fixed; left: 50%; transform: translateX(-50%); width: calc(min(390px, 100vw) - 46px); bottom: 24px; z-index: 6; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; border-radius: 28px; background: #fff; display: flex; align-items: center; gap: 10px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.16)) }
 .searchInput { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: none; background: transparent; color: #2f4a46; font: 400 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.4px }
 

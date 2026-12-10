@@ -5,7 +5,7 @@ import { formatWhen } from './owner-more';
 
 /** Types, styles and small helpers the owner screens share (split from owner-app.tsx). */
 
-export interface Branch { id: string; name: string; address: string | null; phone?: string | null; closedForNow?: boolean; people?: string[]; hours: Record<string, string[][]>; status: string }
+export interface Branch { id: string; name: string; address: string | null; lat?: number | null; lng?: number | null; phone?: string | null; closedForNow?: boolean; people?: string[]; hours: Record<string, string[][]>; status: string }
 export interface Person { id: string; name: string; phone: string; role: string; hourlyLimit: number | null; branches: string[]; branchNames?: string[]; state?: 'active' | 'invited' | 'locked' | 'off'; lastSeen?: string | null; stampsToday?: number; locked: boolean; pinDaysLeft: number | null; pinSetAt?: string | null }
 export interface Rules { version: number; stampsNeeded: number; ladder: Array<{ tier: number; at: number; reward: string }>; gapHours: number; rewardValidDays: number; hourlyLimit: number | null; handTyped: 'review' | 'allow' | 'off'; pinDays: number; cardValidDays?: number | null; rewardCostBirr?: number | null; terms?: { lines?: string[] }; peakHour?: number }
 

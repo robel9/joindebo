@@ -123,7 +123,7 @@ export function BusinessesPage({ ctx }: { ctx: Ctx }) {
 interface Person { id: string; name: string; role: string; phone: string; status: string; locked: boolean; pinSetAt: string | null; lastSignIn: string | null; branches: string[] }
 interface Biz {
   id: string; name: string; category: string; categoryOther?: string | null; city: string; status: string; plan: string | null; shopCode: string; createdAt: string; agent: string | null;
-  branches: Array<{ id: string; name: string; address: string | null; status?: string }>; people: Person[];
+  branches: Array<{ id: string; name: string; address: string | null; status?: string; lat?: number | null; lng?: number | null }>; people: Person[];
   counts: { customers: number; branches: number; staff: number; stamps30d: number; lastActive: string | null };
   requests: Req[];
 }
@@ -200,7 +200,7 @@ export function BusinessPage({ ctx, view }: { ctx: Ctx; view: Extract<View, { v:
             { k: A('kName'), v: owner.name }, { k: A('kPhone'), v: owner.phone }, { k: A('kLastSignIn'), v: owner.lastSignIn ? `${rel(owner.lastSignIn)} ${ft(owner.lastSignIn)}` : A('never') },
             { k: A('kPinChanged'), v: owner.pinSetAt ? rel(owner.pinSetAt) : '—' }, { k: A('kSmsCode'), v: A('smsOn') },
           ] : []} />
-          <Kv title={A('kvBranches', { a: z.branches.length })} rows={z.branches.map((br) => ({ k: br.name, v: br.address || '—' }))} />
+          <Kv title={A('kvBranches', { a: z.branches.length })} rows={z.branches.map((br) => ({ k: br.name, v: `${br.address || '—'} · ${br.lat != null && br.lng != null ? `${br.lat.toFixed(5)}, ${br.lng.toFixed(5)}` : A('brNoPin')}` }))} />
         </>}
         right={<Table title={A('teamTitle', { a: staff.length })} cols="1.4fr 1fr 1.2fr 1fr" heads={[{ h: A('hName') }, { h: A('hRole') }, { h: A('hBranch') }, { h: A('hStatus') }]}
           rows={staff.map((p) => ({ cells: [{ t: p.name, b: true }, { t: p.role === 'manager' ? A('rManager') : A('rCashier') }, { t: p.branches.join(', ') || '—' }, { pill: p.locked ? 'locked' : 'active' }] }))}

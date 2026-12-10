@@ -175,18 +175,19 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /owner/alert-prefs` — apps/api/src/safety/owner-alerts.controller.ts:76 (owner, manager)
 - `GET /owner/alerts/:id` — apps/api/src/safety/owner-alerts.controller.ts:28 (owner, manager)
 - `POST /owner/alerts/:id/dismiss` — apps/api/src/safety/owner-alerts.controller.ts:57 (owner, manager)
-- `GET /owner/approvals` — apps/api/src/owner/owner.controller.ts:300 (owner, manager)
-- `POST /owner/approvals/decide` — apps/api/src/owner/owner.controller.ts:316 (owner, manager)
-- `GET /owner/branches` — apps/api/src/owner/owner.controller.ts:839 (owner, manager)
-- `POST /owner/branches` — apps/api/src/owner/owner.controller.ts:866 (owner, manager)
-- `POST /owner/branches/:id` — apps/api/src/owner/owner.controller.ts:881 (owner, manager)
+- `GET /owner/approvals` — apps/api/src/owner/owner.controller.ts:305 (owner, manager)
+- `POST /owner/approvals/decide` — apps/api/src/owner/owner.controller.ts:321 (owner, manager)
+- `GET /owner/branches` — apps/api/src/owner/owner.controller.ts:844 (owner, manager)
+- `POST /owner/branches` — apps/api/src/owner/owner.controller.ts:871 (owner, manager)
+- `POST /owner/branches/:id` — apps/api/src/owner/owner.controller.ts:889 (owner, manager)
+- `POST /owner/branches/:id/location` — apps/api/src/owner/owner.controller.ts:914 (owner, manager)
 - `POST /owner/cards/:id/fix` — apps/api/src/stamps/stamps.controller.ts:146 (owner, manager)
 - `GET /owner/close` — apps/api/src/account/owner-account.controller.ts:152 (owner, manager)
 - `POST /owner/close` — apps/api/src/account/owner-account.controller.ts:169 (owner, manager)
 - `POST /owner/close/cancel` — apps/api/src/account/owner-account.controller.ts:189 (owner, manager)
-- `GET /owner/customers` — apps/api/src/owner/owner.controller.ts:409 (owner, manager)
-- `GET /owner/customers/:cardId` — apps/api/src/owner/owner.controller.ts:443 (owner, manager)
-- `GET /owner/customers/counts` — apps/api/src/owner/owner.controller.ts:397 (owner, manager)
+- `GET /owner/customers` — apps/api/src/owner/owner.controller.ts:414 (owner, manager)
+- `GET /owner/customers/:cardId` — apps/api/src/owner/owner.controller.ts:448 (owner, manager)
+- `GET /owner/customers/counts` — apps/api/src/owner/owner.controller.ts:402 (owner, manager)
 - `GET /owner/export` — apps/api/src/account/owner-account.controller.ts:136 (owner, manager)
 - `GET /owner/gifts` — apps/api/src/gifts/gifts.ts:83 (owner, manager)
 - `POST /owner/gifts` — apps/api/src/gifts/gifts.ts:101 (owner, manager)
@@ -194,9 +195,9 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /owner/help` — apps/api/src/account/owner-account.controller.ts:93 (owner, manager)
 - `GET /owner/inbox` — apps/api/src/messages/messages.controller.ts:167 (owner, manager)
 - `GET /owner/inbox/:id` — apps/api/src/messages/messages.controller.ts:178 (owner, manager)
-- `GET /owner/joins` — apps/api/src/owner/owner.controller.ts:387 (owner, manager)
-- `GET /owner/lock` — apps/api/src/owner/owner.controller.ts:258 (owner, manager)
-- `GET /owner/log` — apps/api/src/owner/owner.controller.ts:1033 (owner, manager)
+- `GET /owner/joins` — apps/api/src/owner/owner.controller.ts:392 (owner, manager)
+- `GET /owner/lock` — apps/api/src/owner/owner.controller.ts:263 (owner, manager)
+- `GET /owner/log` — apps/api/src/owner/owner.controller.ts:1059 (owner, manager)
 - `GET /owner/look` — apps/api/src/owner/owner-settings.controller.ts:40 (owner, manager)
 - `POST /owner/look` — apps/api/src/owner/owner-settings.controller.ts:174 (owner, manager)
 - `POST /owner/look/cover` — apps/api/src/owner/owner-settings.controller.ts:68 (owner, manager)
@@ -211,58 +212,59 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /owner/payments` — apps/api/src/money/claims.controller.ts:44 (owner, manager)
 - `POST /owner/phone/confirm` — apps/api/src/account/owner-account.controller.ts:64 (owner, manager)
 - `POST /owner/phone/start` — apps/api/src/account/owner-account.controller.ts:51 (owner, manager)
-- `GET /owner/plan` — apps/api/src/owner/owner.controller.ts:214 (owner, manager)
+- `GET /owner/plan` — apps/api/src/owner/owner.controller.ts:219 (owner, manager)
 - `GET /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:253 (owner, manager)
 - `POST /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:259 (owner, manager)
 - `GET /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:106 (owner, manager)
 - `POST /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:118 (owner, manager)
-- `GET /owner/reports` — apps/api/src/owner/owner.controller.ts:904 (owner, manager)
-- `GET /owner/reports/export` — apps/api/src/owner/owner.controller.ts:1013 (owner, manager)
+- `GET /owner/reports` — apps/api/src/owner/owner.controller.ts:930 (owner, manager)
+- `GET /owner/reports/export` — apps/api/src/owner/owner.controller.ts:1039 (owner, manager)
 - `GET /owner/requests` — apps/api/src/messages/messages.controller.ts:190 (owner, manager)
-- `GET /owner/rules` — apps/api/src/owner/owner.controller.ts:745 (owner, manager)
-- `POST /owner/rules` — apps/api/src/owner/owner.controller.ts:771 (owner, manager)
+- `GET /owner/rules` — apps/api/src/owner/owner.controller.ts:750 (owner, manager)
+- `POST /owner/rules` — apps/api/src/owner/owner.controller.ts:776 (owner, manager)
 - `GET /owner/security` — apps/api/src/owner/owner-settings.controller.ts:209 (owner, manager)
 - `POST /owner/security/pin` — apps/api/src/owner/owner-settings.controller.ts:227 (owner, manager)
 - `POST /owner/security/signout-others` — apps/api/src/owner/owner-settings.controller.ts:243 (owner, manager)
-- `POST /owner/setup/poster` — apps/api/src/owner/owner.controller.ts:205 (owner, manager)
-- `GET /owner/shop` — apps/api/src/owner/owner.controller.ts:817 (owner, manager)
-- `POST /owner/shop` — apps/api/src/owner/owner.controller.ts:823 (owner, manager)
+- `POST /owner/setup/poster` — apps/api/src/owner/owner.controller.ts:210 (owner, manager)
+- `GET /owner/shop` — apps/api/src/owner/owner.controller.ts:822 (owner, manager)
+- `POST /owner/shop` — apps/api/src/owner/owner.controller.ts:828 (owner, manager)
 - `GET /owner/stands` — apps/api/src/stands/stands.controller.ts:59 (owner, manager)
 - `GET /owner/stands/orders` — apps/api/src/stands/stands.controller.ts:73 (owner, manager)
 - `POST /owner/stands/orders` — apps/api/src/stands/stands.controller.ts:95 (owner, manager)
 - `GET /owner/stands/orders/:id` — apps/api/src/stands/stands.controller.ts:83 (owner, manager)
 - `POST /owner/stands/orders/:id/receive` — apps/api/src/stands/stands.controller.ts:136 (owner, manager)
-- `GET /owner/team` — apps/api/src/owner/owner.controller.ts:507 (owner, manager)
-- `POST /owner/team` — apps/api/src/owner/owner.controller.ts:567 (owner, manager)
-- `GET /owner/team/:id/activity` — apps/api/src/owner/owner.controller.ts:513 (owner, manager)
-- `POST /owner/team/:id/delete` — apps/api/src/owner/owner.controller.ts:720 (owner, manager)
-- `POST /owner/team/:id/edit` — apps/api/src/owner/owner.controller.ts:630 (owner, manager)
-- `POST /owner/team/:id/enable` — apps/api/src/owner/owner.controller.ts:695 (owner, manager)
-- `POST /owner/team/:id/limit` — apps/api/src/owner/owner.controller.ts:682 (owner, manager)
-- `POST /owner/team/:id/remove` — apps/api/src/owner/owner.controller.ts:733 (owner, manager)
-- `POST /owner/team/:id/reset-pin` — apps/api/src/owner/owner.controller.ts:612 (owner, manager)
-- `POST /owner/team/:id/signout-all` — apps/api/src/owner/owner.controller.ts:706 (owner, manager)
-- `POST /owner/team/:id/text-pin` — apps/api/src/owner/owner.controller.ts:652 (owner, manager)
-- `POST /owner/team/:id/unlock` — apps/api/src/owner/owner.controller.ts:672 (owner, manager)
-- `GET /owner/to-check` — apps/api/src/owner/owner.controller.ts:338 (owner, manager)
-- `POST /owner/to-check/mark` — apps/api/src/owner/owner.controller.ts:351 (owner, manager)
-- `POST /owner/to-check/take-back` — apps/api/src/owner/owner.controller.ts:365 (owner, manager)
-- `GET /owner/today` — apps/api/src/owner/owner.controller.ts:113 (owner, manager)
-- `POST /owner/trial/ask` — apps/api/src/owner/owner.controller.ts:277 (owner, manager)
+- `GET /owner/team` — apps/api/src/owner/owner.controller.ts:512 (owner, manager)
+- `POST /owner/team` — apps/api/src/owner/owner.controller.ts:572 (owner, manager)
+- `GET /owner/team/:id/activity` — apps/api/src/owner/owner.controller.ts:518 (owner, manager)
+- `POST /owner/team/:id/delete` — apps/api/src/owner/owner.controller.ts:725 (owner, manager)
+- `POST /owner/team/:id/edit` — apps/api/src/owner/owner.controller.ts:635 (owner, manager)
+- `POST /owner/team/:id/enable` — apps/api/src/owner/owner.controller.ts:700 (owner, manager)
+- `POST /owner/team/:id/limit` — apps/api/src/owner/owner.controller.ts:687 (owner, manager)
+- `POST /owner/team/:id/remove` — apps/api/src/owner/owner.controller.ts:738 (owner, manager)
+- `POST /owner/team/:id/reset-pin` — apps/api/src/owner/owner.controller.ts:617 (owner, manager)
+- `POST /owner/team/:id/signout-all` — apps/api/src/owner/owner.controller.ts:711 (owner, manager)
+- `POST /owner/team/:id/text-pin` — apps/api/src/owner/owner.controller.ts:657 (owner, manager)
+- `POST /owner/team/:id/unlock` — apps/api/src/owner/owner.controller.ts:677 (owner, manager)
+- `GET /owner/to-check` — apps/api/src/owner/owner.controller.ts:343 (owner, manager)
+- `POST /owner/to-check/mark` — apps/api/src/owner/owner.controller.ts:356 (owner, manager)
+- `POST /owner/to-check/take-back` — apps/api/src/owner/owner.controller.ts:370 (owner, manager)
+- `GET /owner/today` — apps/api/src/owner/owner.controller.ts:114 (owner, manager)
+- `POST /owner/trial/ask` — apps/api/src/owner/owner.controller.ts:282 (owner, manager)
 - `GET /owner/wifi` — apps/api/src/owner/owner-settings.controller.ts:87 (owner, manager)
 - `POST /owner/wifi` — apps/api/src/owner/owner-settings.controller.ts:98 (owner, manager)
 
 ### /shops
 
-- `GET /shops` — apps/api/src/business/shops.controller.ts:37
-- `GET /shops/:code` — apps/api/src/business/shops.controller.ts:54
-- `GET /shops/:code/cover` — apps/api/src/business/shops.controller.ts:118
-- `GET /shops/:code/details` — apps/api/src/business/shops.controller.ts:83
-- `GET /shops/:code/logo` — apps/api/src/business/shops.controller.ts:106
+- `GET /shops` — apps/api/src/business/shops.controller.ts:41
+- `GET /shops/:code` — apps/api/src/business/shops.controller.ts:84
+- `GET /shops/:code/cover` — apps/api/src/business/shops.controller.ts:148
+- `GET /shops/:code/details` — apps/api/src/business/shops.controller.ts:113
+- `GET /shops/:code/logo` — apps/api/src/business/shops.controller.ts:136
+- `GET /shops/map` — apps/api/src/business/shops.controller.ts:63
 
 ### /site
 
-- `GET /site` — apps/api/src/business/shops.controller.ts:140
+- `GET /site` — apps/api/src/business/shops.controller.ts:170
 
 ### /staff
 
@@ -282,61 +284,62 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 
 ### Owner screen names → component
 
-- `review` → Review — apps/owner/app/owner-app.tsx:129
-- `customers` → Customers — apps/owner/app/owner-app.tsx:131
-- `customer` → Customer — apps/owner/app/owner-app.tsx:133
-- `fix` → FixScreen — apps/owner/app/owner-app.tsx:135
-- `fixdone` → FixDone — apps/owner/app/owner-app.tsx:138
-- `team` → Team — apps/owner/app/owner-app.tsx:140
-- `person` → PersonScreen — apps/owner/app/owner-app.tsx:142
-- `addPerson` → StaffForm — apps/owner/app/owner-app.tsx:144
-- `staffpin` → StaffPin — apps/owner/app/owner-app.tsx:147
-- `shop` → ShopScreen — apps/owner/app/owner-app.tsx:149
-- `card` → CardEditor — apps/owner/app/owner-app.tsx:151
-- `rules` → TeamRules — apps/owner/app/owner-app.tsx:152
-- `rulescard` → CardRules — apps/owner/app/owner-app.tsx:153
-- `branches` → Branches — apps/owner/app/owner-app.tsx:154
-- `branch` → BranchForm — apps/owner/app/owner-app.tsx:155
-- `details` → Details — apps/owner/app/owner-app.tsx:156
-- `reports` → Reports — apps/owner/app/owner-app.tsx:157
-- `log` → Log — apps/owner/app/owner-app.tsx:158
-- `look` → Look — apps/owner/app/owner-app.tsx:159
-- `wifi` → Wifi — apps/owner/app/owner-app.tsx:160
-- `gifts` → GiftsEditor — apps/owner/app/owner-app.tsx:161
-- `menu` → MenuEditor — apps/owner/app/owner-app.tsx:162
-- `poster` → Poster — apps/owner/app/owner-app.tsx:163
-- `stands` → Stands — apps/owner/app/owner-app.tsx:164
-- `standcart` → StandCart — apps/owner/app/owner-app.tsx:165
-- `standplaced` → StandPlaced — apps/owner/app/owner-app.tsx:166
-- `standorders` → StandOrders — apps/owner/app/owner-app.tsx:167
-- `alert` → Unusual — apps/owner/app/owner-app.tsx:168
-- `alertset` → AlertSettings — apps/owner/app/owner-app.tsx:169
-- `standorder` → StandOrderScreen — apps/owner/app/owner-app.tsx:170
-- `security` → Security — apps/owner/app/owner-app.tsx:171
-- `changephone` → ChangePhone — apps/owner/app/owner-app.tsx:172
-- `closebiz` → CloseBiz — apps/owner/app/owner-app.tsx:173
-- `privacy` → Privacy — apps/owner/app/owner-app.tsx:174
-- `help` → Help — apps/owner/app/owner-app.tsx:175
-- `roles` → Roles — apps/owner/app/owner-app.tsx:176
-- `datetime` → DateTime — apps/owner/app/owner-app.tsx:177
-- `plan` → PlanScreen — apps/owner/app/owner-app.tsx:178
-- `invoice` → InvoiceScreen — apps/owner/app/owner-app.tsx:179
-- `pay` → Screen — apps/owner/app/owner-app.tsx:180
-- `inbox` → Inbox — apps/owner/app/owner-app.tsx:181
-- `msg` → MessageScreen — apps/owner/app/owner-app.tsx:182
-- `myreq` → MyRequests — apps/owner/app/owner-app.tsx:183
-- `news` → News — apps/owner/app/owner-app.tsx:184
-- `compose` → Compose — apps/owner/app/owner-app.tsx:185
+- `review` → Review — apps/owner/app/owner-app.tsx:130
+- `customers` → Customers — apps/owner/app/owner-app.tsx:132
+- `customer` → Customer — apps/owner/app/owner-app.tsx:134
+- `fix` → FixScreen — apps/owner/app/owner-app.tsx:136
+- `fixdone` → FixDone — apps/owner/app/owner-app.tsx:139
+- `team` → Team — apps/owner/app/owner-app.tsx:141
+- `person` → PersonScreen — apps/owner/app/owner-app.tsx:143
+- `addPerson` → StaffForm — apps/owner/app/owner-app.tsx:145
+- `staffpin` → StaffPin — apps/owner/app/owner-app.tsx:148
+- `shop` → ShopScreen — apps/owner/app/owner-app.tsx:150
+- `card` → CardEditor — apps/owner/app/owner-app.tsx:152
+- `rules` → TeamRules — apps/owner/app/owner-app.tsx:153
+- `rulescard` → CardRules — apps/owner/app/owner-app.tsx:154
+- `branches` → Branches — apps/owner/app/owner-app.tsx:155
+- `branch` → BranchForm — apps/owner/app/owner-app.tsx:156
+- `details` → Details — apps/owner/app/owner-app.tsx:157
+- `reports` → Reports — apps/owner/app/owner-app.tsx:158
+- `log` → Log — apps/owner/app/owner-app.tsx:159
+- `look` → Look — apps/owner/app/owner-app.tsx:160
+- `wifi` → Wifi — apps/owner/app/owner-app.tsx:161
+- `gifts` → GiftsEditor — apps/owner/app/owner-app.tsx:162
+- `menu` → MenuEditor — apps/owner/app/owner-app.tsx:163
+- `poster` → Poster — apps/owner/app/owner-app.tsx:164
+- `stands` → Stands — apps/owner/app/owner-app.tsx:165
+- `standcart` → StandCart — apps/owner/app/owner-app.tsx:166
+- `standplaced` → StandPlaced — apps/owner/app/owner-app.tsx:167
+- `standorders` → StandOrders — apps/owner/app/owner-app.tsx:168
+- `alert` → Unusual — apps/owner/app/owner-app.tsx:169
+- `alertset` → AlertSettings — apps/owner/app/owner-app.tsx:170
+- `standorder` → StandOrderScreen — apps/owner/app/owner-app.tsx:171
+- `security` → Security — apps/owner/app/owner-app.tsx:172
+- `changephone` → ChangePhone — apps/owner/app/owner-app.tsx:173
+- `closebiz` → CloseBiz — apps/owner/app/owner-app.tsx:174
+- `privacy` → Privacy — apps/owner/app/owner-app.tsx:175
+- `help` → Help — apps/owner/app/owner-app.tsx:176
+- `roles` → Roles — apps/owner/app/owner-app.tsx:177
+- `datetime` → DateTime — apps/owner/app/owner-app.tsx:178
+- `plan` → PlanScreen — apps/owner/app/owner-app.tsx:179
+- `invoice` → InvoiceScreen — apps/owner/app/owner-app.tsx:180
+- `pay` → Screen — apps/owner/app/owner-app.tsx:181
+- `inbox` → Inbox — apps/owner/app/owner-app.tsx:182
+- `msg` → MessageScreen — apps/owner/app/owner-app.tsx:183
+- `myreq` → MyRequests — apps/owner/app/owner-app.tsx:184
+- `news` → News — apps/owner/app/owner-app.tsx:185
+- `compose` → Compose — apps/owner/app/owner-app.tsx:186
 
 ### customer components
 
 - apps/customer/app/brand/site-nav.tsx (44 lines): LangChips:21, SiteNav:33
 - apps/customer/app/cards/gifts.tsx (119 lines): PageIcon:28, Claimed:36, Gifts:44
 - apps/customer/app/cards/live-qr.tsx (47 lines): QrSvg:8
-- apps/customer/app/cards/more.tsx (547 lines): Icon:27, CustomerMenu:31, Logo:79, History:85, Notifications:183, Switch:228, Settings:262, BusinessPage:428
+- apps/customer/app/cards/more.tsx (560 lines): Icon:27, CustomerMenu:31, Logo:79, History:85, Notifications:183, Switch:228, Settings:262, BusinessPage:441
+- apps/customer/app/cards/nearby.tsx (155 lines): Icon:33, Nearby:40
 - apps/customer/app/cards/page.tsx (7 lines): CardsPage:4
 - apps/customer/app/cards/scanner.tsx (107 lines): ShopScanner:42
-- apps/customer/app/cards/wallet.tsx (625 lines): Icon:47, ShopLogo:60, Wallet:75
+- apps/customer/app/cards/wallet.tsx (633 lines): Icon:48, ShopLogo:61, Wallet:76
 - apps/customer/app/get-started/business/business.tsx (139 lines): Icon:34, BusinessSteps:38
 - apps/customer/app/get-started/business/page.tsx (10 lines): Page:7
 - apps/customer/app/get-started/get-started.tsx (55 lines): Icon:19, GetStarted:23
@@ -360,24 +363,25 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/staff/app/scanner.tsx (465 lines): Icon:49, Scanner:75
 - apps/staff/app/shop-list.tsx (31 lines): ShopList:11
 - apps/staff/app/staff-auth.tsx (241 lines): StaffAuth:30
-- apps/staff/app/staff-menu.tsx (126 lines): StaffMenu:59
+- apps/staff/app/staff-menu.tsx (124 lines): StaffMenu:57
 
 ### owner components
 
 - apps/owner/app/layout.tsx (26 lines): RootLayout:14
 - apps/owner/app/owner-account.tsx (240 lines): Kv:18, Steps:21, PinField:33, AccountRows:53, ChangePhone:72, CloseBiz:124, Icon:188, Privacy:193
-- apps/owner/app/owner-app.tsx (357 lines): OwnerApp:39
+- apps/owner/app/owner-app.tsx (370 lines): OwnerApp:40
 - apps/owner/app/owner-auth.tsx (530 lines): Svg:59, Frame:68, OwnerAuth:93
 - apps/owner/app/owner-customers.tsx (353 lines): Customers:14, Customer:96, FixScreen:207, FixDone:324
 - apps/owner/app/owner-help.tsx (115 lines): Help:15, Roles:58, SetupCard:77, OfflineBanner:103
 - apps/owner/app/owner-landing.tsx (84 lines): OwnerLanding:25
 - apps/owner/app/owner-lang-wheel.tsx (249 lines): OwnerLangWheel:30
+- apps/owner/app/owner-location.tsx (90 lines): PinPicker:21, WhereIsShop:55
 - apps/owner/app/owner-messages.tsx (258 lines): PlanScreen:21, Inbox:67, MessageScreen:83, MyRequests:99, News:118, Compose:157
 - apps/owner/app/owner-more.tsx (712 lines): RadioCard:43, DateTime:62, Look:136, Switch:250, Wifi:266, MenuEditor:345, GiftsEditor:462, QrSvg:551, Poster:561, Security:635
 - apps/owner/app/owner-pay.tsx (107 lines): PayToCard:26, ClaimsList:43, PayForm:68
 - apps/owner/app/owner-reports.tsx (176 lines): Bars:24, Reports:43, Log:150
 - apps/owner/app/owner-safety.tsx (101 lines): Unusual:23, AlertSettings:68
-- apps/owner/app/owner-shop.tsx (507 lines): StampFace:20, CardEditor:48, Stepper:135, TeamRules:150, CardRules:214, CardEndSwitch:261, ShopScreen:277, Branches:351, HoursDay:382, BranchForm:419, Details:479
+- apps/owner/app/owner-shop.tsx (514 lines): StampFace:21, CardEditor:49, Stepper:136, TeamRules:151, CardRules:215, CardEndSwitch:262, ShopScreen:278, Branches:352, HoursDay:383, BranchForm:420, Details:486
 - apps/owner/app/owner-stands.tsx (301 lines): Kv:52, StandRows:61, Stands:75, StandCart:116, StandPlaced:166, StandOrders:185, StandOrderScreen:214
 - apps/owner/app/owner-team.tsx (357 lines): StatusPill:22, BoardRow:28, Team:42, PersonScreen:91, StaffForm:193, StaffPin:308
 - apps/owner/app/owner-today.tsx (170 lines): Kpis:14, Week:40, NearCard:70, Review:88
@@ -398,7 +402,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/admin/app/signin.tsx (214 lines): Qr:19, SignIn:34
 - apps/admin/app/stands.tsx (150 lines): StandsPage:27, StandRequest:95
 - apps/admin/app/support.tsx (114 lines): SupportTab:20, FollowUpsDue:105
-- apps/admin/app/ui.tsx (498 lines): Pill:36, Button:84, Page:89, Head:115, Stats:135, ChipRow:152, SearchIcon:162, Tool:166, Table:181, List:210, Kv:231, Timeline:240, Note:259, CheckMark:265, Check:269, Input:284, SetBlock:303, Bars:322, Cols:342, Modal:374, Steps:484
+- apps/admin/app/ui.tsx (516 lines): Pill:36, Button:84, Page:89, Head:115, Stats:135, ChipRow:153, Pick:164, SearchIcon:178, Tool:182, Table:197, List:226, Kv:247, Timeline:256, Note:275, CheckMark:281, Check:285, Input:300, SetBlock:319, Bars:338, Cols:358, Modal:390, Steps:502
 
 ## API tests (apps/api/test)
 
@@ -437,6 +441,7 @@ Run one: `npm run test:api -- <file-name-part>` (sets the test database from Doc
 - phase8.support.spec.ts — 4 tests — Phase 8e
 - rounds.spec.ts — 5 tests — New rounds
 - security.spec.ts — 9 tests — Findings from the Phase 1 security review
+- shop-location.spec.ts — 6 tests — Shop locations
 - shop-news.spec.ts — 2 tests — OwnNews
 - shop-not-ready.spec.ts — 3 tests — A shop that has not made its stamp card yet
 - shop-off.spec.ts — 3 tests — Prototype "shopOff" states
@@ -493,6 +498,7 @@ Never edit an applied one; add the next number.
 - 0039_category_other.sql — Owner sign-up: when the kind of business is "Other", the owner types what it is
 - 0040_trusted_device.sql — Owner and manager sign-in: the SMS code is asked only on a new phone or computer
 - 0041_trusted_device_grant.sql — 0040 made tc.trusted_device without letting the API role use it.
+- 0042_branch_location.sql — Where each branch is (DECISIONS 2026-12-10): the owner pins it on the map, so customers find
 
 ## Design boards (docs/prototype/project)
 
@@ -508,5 +514,5 @@ text in all three languages; `--list` the views.
 
 ## Text (packages/i18n/src/locales)
 
-3541 keys in en, am, om. By prefix: common 12, admin 1500, owner 1358, land 107, welcome 4, join 69, staff 130, main 270, sms 14, inbox 52, shop 15, menu 6, legal 4.
+3575 keys in en, am, om. By prefix: common 12, admin 1501, owner 1378, land 107, welcome 4, join 69, staff 130, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
 Find a key or its text with Grep on `en.json`; never read the whole file. `npm run i18n:check` checks all three.

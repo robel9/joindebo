@@ -201,7 +201,7 @@ describeDb('Phase 3 acceptance', () => {
   describe('shop and branches', () => {
     it('owner edits details and opening hours, adds a branch', async () => {
       await as(owner).post('/owner/shop', { name: 'Moka House', city: 'Addis Ababa', category: 'cafe' }).expect(201);
-      const b = await as(owner).post('/owner/branches', { name: 'Kazanchis', address: 'Near the stadium', hours: { mon: [['07:00', '20:00']] } }).expect(201);
+      const b = await as(owner).post('/owner/branches', { name: 'Kazanchis', address: 'Near the stadium', hours: { mon: [['07:00', '20:00']] }, lat: 9.0129, lng: 38.7652 }).expect(201);
       const list = (await as(owner).get('/owner/branches').expect(200)).body;
       expect(list.map((x: { name: string }) => x.name)).toEqual(expect.arrayContaining(['Piassa', 'Bole', 'Kazanchis']));
       await as(owner).post(`/owner/branches/${b.body.id}`, { hours: { mon: [['08:00', '18:00']] } }).expect(201);

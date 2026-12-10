@@ -7,6 +7,7 @@ import { ApiFailure, apiPost, authed, loadSession, saveSession, stampIconPath, a
 import { QrSvg, useCardCode } from './live-qr';
 import s from './wallet.module.css';
 import { BELL, BusinessPage, CustomerMenu, History, Notifications, Settings } from './more';
+import { Nearby } from './nearby';
 import { Gifts, type CardGifts } from './gifts';
 import { ShopScanner, qrFromPhoto, shopCodeFrom } from './scanner';
 
@@ -110,6 +111,8 @@ export function Wallet() {
   const [notifs, setNotifs] = useState(false);
   const [settings, setSettings] = useState(false);
   const [bizCode, setBizCode] = useState<string | null>(null);
+  // "Shops near you": the map of Join Debo shops (DECISIONS 2026-12-10).
+  const [nearby, setNearby] = useState(false);
   const [unread, setUnread] = useState(0);
   const prev = useRef<Map<string, Card>>(new Map());
 
@@ -371,6 +374,7 @@ export function Wallet() {
   // ---------------------------------------------------------------- detail
   // BusinessPage opens from a card, so it comes before the card detail.
   if (bizCode) return <BusinessPage L={L} shopCode={bizCode} onBack={() => setBizCode(null)} />;
+  if (nearby) return <Nearby L={L} onBack={() => setNearby(false)} onShop={setBizCode} />;
   if (sel) {
     const r = ready(sel);
     const cols = sel.total <= 8 ? 4 : 5;
@@ -564,6 +568,7 @@ export function Wallet() {
             </ol>
             <button type="button" className={s.cta} style={{ marginTop: 20 }} onClick={() => setScanOpen(true)}>{L('main.emptyScan')}</button>
             <button type="button" className={s.ctaOutline} style={{ marginTop: 10 }} onClick={() => setCodeSheet(true)}>{L('main.emptyCode')}</button>
+            <button type="button" className={s.ctaOutline} style={{ marginTop: 10 }} onClick={() => setNearby(true)}>{L('main.mapEmpty')}</button>
           </div>
         )}
 
@@ -601,6 +606,9 @@ export function Wallet() {
           <button type="button" className={s.pillScan} aria-label={L('main.scanQr')} onClick={() => setScanOpen(true)}>
             <svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" /><path d="M8 9v8M13 9v8M18 9v8" /></svg>
             <span>{L('main.scan')}</span>
+          </button>
+          <button type="button" className={s.pillMap} aria-label={L('main.mapTitle')} onClick={() => setNearby(true)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
           </button>
           <button type="button" className={s.pillSearch} aria-label={L('main.searchCoupons')} onClick={() => setSearchOpen(true)}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>

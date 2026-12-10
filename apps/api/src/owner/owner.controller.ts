@@ -16,6 +16,7 @@ import { openAlerts } from '../safety/owner-alerts.controller';
 import { TtlCache } from '../common/cache';
 import { claimsOf } from '../money/claims.controller';
 import { billKind, invoiceNo, openAsk, shopStats } from './trial';
+import { pinField } from './location';
 
 const REPORTS = new TtlCache(60_000);
 import { cardProgress, lockCard, notify, rewardState, unlockRewards } from '../stamps/cards';
@@ -159,6 +160,10 @@ export class OwnerController {
       },
       // OwnFresh: the new-shop setup card, until the four steps are done.
       setup: a.type === 'owner' ? await this.setup(a.businessId!) : null,
+      // Every branch must be pinned so customers find it on the map (DECISIONS 2026-12-10); the owner app asks until done.
+      needsLocation: a.type === 'owner'
+        ? await this.sql`select id, name from tc.branch where business_id = ${a.businessId!} and status = 'active' and lat is null order by created_at`
+        : [],
       today: { stamps: n.stamps_today, rewards: n.rewards_today, stampsWeekAgo: n.stamps_week_ago, newCustomers: n.new_today, working: { on: n.working, of: team.filter((p) => p.role === 'staff').length } },
       // AdminKillSwitch: owners see why stamping stopped.
       killSwitch: await this.safety.killSwitch(),
@@ -840,7 +845,7 @@ export class OwnerController {
   async branches(@CurrentActor() a: Actor) {
     const branch = await this.branchScope(a);
     return this.sql`
-      select id, name, address, phone, hours, status, closed_for_now as "closedForNow",
+      select id, name, address, phone, hours, status, closed_for_now as "closedForNow", lat, lng,
         -- OwnBranches "{address} · {n} people", OwnBranchForm "People at this branch".
         array(select p.name from tc.person_branch pb join tc.person p on p.id = pb.person_id
               where pb.branch_id = tc.branch.id and p.status = 'active' and p.role in ('staff', 'manager') order by p.name) as people
@@ -870,9 +875,12 @@ export class OwnerController {
     if (name.length < 2) throw badRequest('need_name');
     const hours = this.hours(b.hours);
     const phone = phoneField(b.phone) ?? null;
+    // A new branch is pinned on the map as it is added (DECISIONS 2026-12-10).
+    const pin = pinField(b);
+    if (!pin) throw badRequest('need_location');
     return this.sql.begin(async (tx) => {
-      const [br] = await tx<{ id: string }[]>`insert into tc.branch (business_id, name, address, phone, hours)
-        values (${a.businessId!}, ${name}, ${b.address ? String(b.address).slice(0, 200) : null}, ${phone}, ${tx.json(hours)}) returning id`;
+      const [br] = await tx<{ id: string }[]>`insert into tc.branch (business_id, name, address, phone, hours, lat, lng)
+        values (${a.businessId!}, ${name}, ${b.address ? String(b.address).slice(0, 200) : null}, ${phone}, ${tx.json(hours)}, ${pin.lat}, ${pin.lng}) returning id`;
       await this.audit(tx, a, req, 'branch.added', `Added branch ${name}`, { branchId: br.id });
       return { id: br.id };
     });
@@ -889,13 +897,31 @@ export class OwnerController {
     const hours = b.hours === undefined ? null : this.hours(b.hours);
     const phone = phoneField(b.phone);
     if (b.closedForNow !== undefined && typeof b.closedForNow !== 'boolean') throw badRequest('bad_closed');
+    const pin = pinField(b);
     await this.sql.begin(async (tx) => {
       if (phone !== undefined) await tx`update tc.branch set phone = ${phone} where id = ${id}`;
+      if (pin) await tx`update tc.branch set lat = ${pin.lat}, lng = ${pin.lng} where id = ${id}`;
       if (typeof b.closedForNow === 'boolean') await tx`update tc.branch set closed_for_now = ${b.closedForNow} where id = ${id}`;
       await tx`update tc.branch set name = coalesce(${name}, name),
                  address = coalesce(${b.address === undefined ? null : String(b.address).slice(0, 200)}, address),
                  hours = coalesce(${hours ? tx.json(hours) : null}, hours) where id = ${id}`;
       await this.audit(tx, a, req, 'branch.saved', 'Branch saved', { branchId: id });
+    });
+    return { ok: true };
+  }
+
+  /** "Where is your shop?": the owner pins a branch on the map (DECISIONS 2026-12-10). */
+  @Post('branches/:id/location')
+  async locateBranch(@Param('id') id: string, @Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    this.ownerOnly(a);
+    if (!UUID.test(id)) throw notFound();
+    const [br] = await this.sql`select id from tc.branch where id = ${id} and business_id = ${a.businessId!}`;
+    if (!br) throw forbidden();
+    const pin = pinField(b);
+    if (!pin) throw badRequest('bad_location');
+    await this.sql.begin(async (tx) => {
+      await tx`update tc.branch set lat = ${pin.lat}, lng = ${pin.lng} where id = ${id}`;
+      await this.audit(tx, a, req, 'branch.located', 'Branch pinned on the map', { branchId: id });
     });
     return { ok: true };
   }

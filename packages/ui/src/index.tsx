@@ -2,6 +2,7 @@ export * from './api';
 export * from './stamp-icons';
 export * from './menu-tags';
 export * from './clock';
+export * from './geo';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export const tokens = {

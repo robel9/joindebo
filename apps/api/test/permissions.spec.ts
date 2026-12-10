@@ -174,7 +174,7 @@ describeDb('permission matrix', () => {
     const routes: string[] = router.stack
       .filter((l: { route?: { methods: Record<string, boolean> } }) => l.route?.methods.get)
       .map((l: { route: { path: string } }) => l.route.path);
-    const open = ['/api/v1/admin/auth/rules', '/api/v1/health', '/api/v1/dev/sms', '/api/v1/shops', '/api/v1/shops/:code', '/api/v1/shops/:code/logo', '/api/v1/shops/:code/cover', '/api/v1/shops/:code/details', '/api/v1/site'];
+    const open = ['/api/v1/admin/auth/rules', '/api/v1/health', '/api/v1/dev/sms', '/api/v1/shops', '/api/v1/shops/map', '/api/v1/shops/:code', '/api/v1/shops/:code/logo', '/api/v1/shops/:code/cover', '/api/v1/shops/:code/details', '/api/v1/site'];
     const covered = ['/api/v1/me', '/api/v1/businesses/:id', '/api/v1/branches/:id', '/api/v1/staff/me', '/api/v1/staff/places', '/api/v1/staff/recent',
       '/api/v1/customer/cards', '/api/v1/customer/history', '/api/v1/customer/notifications', '/api/v1/customer/prefs', '/api/v1/customer/privacy', '/api/v1/customer/export',
       ...['today', 'approvals', 'to-check', 'customers', 'customers/counts', 'joins', 'security', 'reports/export', 'customers/:cardId', 'team/:id/activity', 'team', 'rules', 'shop', 'branches', 'reports', 'log', 'look', 'wifi', 'menu', 'gifts', 'lock', 'prefs', 'plan', 'inbox', 'inbox/:id', 'requests', 'news', 'stands', 'stands/orders', 'stands/orders/:id', 'alert-prefs', 'alerts/:id', 'privacy/requests', 'close', 'export', 'help'].map((p) => '/api/v1/owner/' + p),

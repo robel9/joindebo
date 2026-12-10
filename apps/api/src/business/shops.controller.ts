@@ -7,6 +7,10 @@ import { RateLimitGuard } from '../auth/rate-limit.guard';
 import { MoneyService } from '../money/money.service';
 import { SettingsService } from '../settings/settings.service';
 import { readMenu, type MenuSection } from '../owner/menu';
+import { TtlCache } from '../common/cache';
+
+// The map changes when a shop is approved or pinned; a minute's delay is fine and spares the database.
+const MAP = new TtlCache(60_000);
 
 export interface PublicShop {
   name: string;
@@ -51,6 +55,32 @@ export class ShopsController {
     }));
   }
 
+  /**
+   * The customers' map (DECISIONS 2026-12-10): every pinned branch of an open Join Debo shop, and only
+   * those. Public and the same for everyone, so the customer's own location never reaches the server:
+   * the app measures distances on the phone.
+   */
+  @Get('map')
+  async map() {
+    return MAP.get('all', async () => {
+      const rows = await this.sql<{ name: string; shop_code: string; category: string; category_other: string | null; brand_color: string; logo_version: number | null; stamps_needed: number | null; ladder: Array<{ at: number; reward: string }> | null; branch: string; address: string | null; lat: number; lng: number; hours: Record<string, string[][]>; closed_for_now: boolean }[]>`
+        select b.name, b.shop_code, b.category, b.category_other, b.brand_color, l.version as logo_version, r.stamps_needed, r.ladder,
+          br.name as branch, br.address, br.lat, br.lng, br.hours, br.closed_for_now
+        from tc.branch br
+        join tc.business b on b.id = br.business_id
+        left join tc.business_logo l on l.business_id = b.id
+        left join lateral (select stamps_needed, ladder from tc.rule_set where business_id = b.id order by version desc limit 1) r on true
+        where b.status in ('trial', 'active') and b.shop_code is not null and br.status = 'active' and br.lat is not null
+        order by b.name, br.created_at limit 5000`;
+      return rows.map((r) => ({
+        name: r.name, shopCode: r.shop_code, category: r.category, categoryOther: r.category_other, color: r.brand_color,
+        logoUrl: r.logo_version ? `/api/v1/shops/${r.shop_code}/logo?v=${r.logo_version}` : null,
+        stampsNeeded: r.stamps_needed, reward: r.ladder?.[0]?.reward ?? null,
+        branch: r.branch, address: r.address, lat: r.lat, lng: r.lng, hours: r.hours, closedForNow: r.closed_for_now,
+      }));
+    });
+  }
+
   @Get(':code')
   async shop(@Param('code') code: string): Promise<PublicShop> {
     const [s] = await this.sql<{ id: string; menu_on: boolean | null; name: string; shop_code: string; brand_color: string; tagline: string | null; logo_version: number | null; cover_version: string | null; stamps_needed: number | null; ladder: Array<{ at: number; reward: string }> | null; wifi_ssid: string | null; wifi_password: string; wifi_security: string; wifi_hidden: boolean }[]>`
@@ -89,8 +119,8 @@ export class ShopsController {
       left join lateral (select stamps_needed, ladder, reward_valid_days, terms from tc.rule_set where business_id = b.id order by version desc limit 1) r on true
       where b.shop_code = ${code.toUpperCase()} and b.status in ('trial', 'active', 'paused', 'closing')`;
     if (!b) throw notFound('no_shop');
-    const branches = await this.sql<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow: boolean }[]>`
-      select name, address, phone, hours, closed_for_now as "closedForNow" from tc.branch where business_id = ${b.id} and status = 'active' order by created_at`;
+    const branches = await this.sql<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow: boolean; lat: number | null; lng: number | null }[]>`
+      select name, address, phone, hours, closed_for_now as "closedForNow", lat, lng from tc.branch where business_id = ${b.id} and status = 'active' order by created_at`;
     return {
       name: b.name, category: b.category, categoryOther: b.category_other, city: b.city, phone: b.phone, shopCode: b.shop_code, color: b.brand_color,
       logoUrl: b.logo_version ? `/api/v1/shops/${b.shop_code}/logo?v=${b.logo_version}` : null,

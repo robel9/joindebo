@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { formatEthiopianDate, ethiopianDateOf, type Lang as CalLang } from '@temelash/ethiopian-calendar';
 import type { Lang } from '@temelash/i18n';
-import { authed, clockText, loadClockPrefs, saveClockPrefs, type ClockPrefs } from '@temelash/ui';
+import { authed, clockText, directionsUrl, loadClockPrefs, saveClockPrefs, type ClockPrefs } from '@temelash/ui';
 import s from './wallet.module.css';
 
 /**
@@ -384,12 +384,12 @@ export function Settings({ L, lang, onLang, onBack, onGone }: { L: Lfn; lang: La
 // ---------------------------------------------------------------- Business page (BusinessPage board)
 interface Biz {
   name: string; category: string; categoryOther?: string | null; city: string; phone: string | null; color: string; logoUrl: string | null; stampsNeeded: number | null; rewardValidDays: number | null;
-  rewards: Array<{ at: number; reward: string }>; terms?: string[]; branches: Array<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow?: boolean }>;
+  rewards: Array<{ at: number; reward: string }>; terms?: string[]; branches: Array<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow?: boolean; lat?: number | null; lng?: number | null }>;
 }
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const DAY_KEY = ['main.dayMon', 'main.dayTue', 'main.dayWed', 'main.dayThu', 'main.dayFri', 'main.daySat', 'main.daySun'];
 /** The board's category line (Main "tabFood" and friends). */
-const CAT_KEY: Record<string, string> = { cafe: 'main.tabFood', restaurant: 'main.tabFood', food: 'main.tabFood', bakery: 'main.tabFood', salon: 'main.tabSalon', barber: 'main.tabSalon', spa: 'main.tabSpa', car_wash: 'main.tabCar' };
+export const CAT_KEY: Record<string, string> = { cafe: 'main.tabFood', restaurant: 'main.tabFood', food: 'main.tabFood', bakery: 'main.tabFood', salon: 'main.tabSalon', barber: 'main.tabSalon', spa: 'main.tabSpa', car_wash: 'main.tabCar' };
 const BIZ_BACK = 'M15 5l-7 7 7 7';
 const PHONE_ICON = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z';
 const PIN_ICON = 'M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z';
@@ -424,6 +424,19 @@ function openState(L: Lfn, hours: Record<string, string[][]>, day: number, hm: s
   }
   return { open: false, text: L('main.closedNow') };
 }
+
+/** "Open now · Closes 21:00" for a branch, in the person's clock; null when it has no hours (the map uses it too). */
+export function openLine(L: Lfn, hours: Record<string, string[][]>, closedForNow?: boolean): { open: boolean; text: string } | null {
+  const prefs = loadClockPrefs();
+  clockFor = (hm) => clockText(hm, prefs, [L('common.per0'), L('common.per1'), L('common.per2'), L('common.per3')]);
+  if (closedForNow) return { open: false, text: L('main.closedNow') };
+  if (!Object.keys(hours).length) return null;
+  const now = eatNow();
+  return openState(L, hours, now.day, now.hm);
+}
+
+/** Directions to the exact pin when the owner set one (DECISIONS 2026-12-10), else a search for the address. */
+const way = (br: { lat?: number | null; lng?: number | null }, q: string) => (br.lat != null && br.lng != null ? directionsUrl({ lat: br.lat, lng: br.lng }) : maps(q));
 
 export function BusinessPage({ L, shopCode, onBack }: { L: Lfn; shopCode: string; onBack: () => void }) {
   const [b, setB] = useState<Biz | null>(null);
@@ -466,10 +479,10 @@ export function BusinessPage({ L, shopCode, onBack }: { L: Lfn; shopCode: string
             )}
           </div>
 
-          {(phone || main?.address) && (
+          {(phone || main?.address || main?.lat != null) && (
             <div style={{ marginTop: 14, display: 'flex', gap: 12 }}>
               {phone && <a href={`tel:${phone.replace(/\s/g, '')}`} style={ACTION}><Icon d={PHONE_ICON} size={20} width={1.8} /><span>{L('main.call')}</span></a>}
-              {main?.address && <a href={maps(`${b.name} ${main.address} ${b.city}`)} target="_blank" rel="noopener noreferrer" style={ACTION}><Icon d={PIN_ICON} size={20} width={1.8} /><span>{L('main.directions')}</span></a>}
+              {(main?.address || main?.lat != null) && <a href={way(main!, `${b.name} ${main?.address ?? ''} ${b.city}`)} target="_blank" rel="noopener noreferrer" style={ACTION}><Icon d={PIN_ICON} size={20} width={1.8} /><span>{L('main.directions')}</span></a>}
             </div>
           )}
 
@@ -517,8 +530,8 @@ export function BusinessPage({ L, shopCode, onBack }: { L: Lfn; shopCode: string
                         <div style={{ marginTop: 2, fontSize: 13, lineHeight: '17px', color: '#56625f' }}>{[br.address, b.city].filter(Boolean).join(', ')}</div>
                         {(br.closedForNow || Object.keys(br.hours).length > 0) && <div style={{ marginTop: 2, fontSize: 13, color: '#2f4a46', fontWeight: open ? 700 : 400 }}>{L(open ? 'main.openNow' : 'main.closedNow')}</div>}
                       </div>
-                      {br.address && (
-                        <a href={maps(`${b.name} ${br.name} ${br.address} ${b.city}`)} target="_blank" rel="noopener noreferrer" aria-label={`${L('main.directions')}: ${b.name} ${br.name}`}
+                      {(br.address || br.lat != null) && (
+                        <a href={way(br, `${b.name} ${br.name} ${br.address ?? ''} ${b.city}`)} target="_blank" rel="noopener noreferrer" aria-label={`${L('main.directions')}: ${b.name} ${br.name}`}
                           style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: '#fbf3ea', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <Icon d={ARROW_ICON} size={20} color="#2f4a46" width={1.8} />
                         </a>

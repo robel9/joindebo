@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { OROMO_WEEKDAYS } from '@temelash/ethiopian-calendar';
 import type { Lang } from '@temelash/i18n';
-import { ApiFailure, STAMP_ICON_IDS, authed, stampIconPath } from '@temelash/ui';
+import { ApiFailure, STAMP_ICON_IDS, authed, stampIconPath, type LatLng } from '@temelash/ui';
+import { PinPicker } from './owner-location';
 import { fgFor } from './owner-more';
 import { IC, Icon, Row, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import s from './app.module.css';
@@ -422,6 +423,8 @@ export function BranchForm({ L, lang, branch, onSaved }: { L: Lfn; lang: Lang; b
   const [phone, setPhone] = useState(branch?.phone ?? '');
   const [closed, setClosed] = useState(!!branch?.closedForNow);
   const [hours, setHours] = useState<Record<string, string[][]>>(branch?.hours ?? {});
+  // Its pin on the customers' map (DECISIONS 2026-12-10): required for a new branch.
+  const [pin, setPin] = useState<LatLng | null>(branch?.lat != null && branch?.lng != null ? { lat: branch.lat, lng: branch.lng } : null);
   const [err, setErr] = useState('');
   const [day, setDay] = useState<number | null>(null);
   const [note, setNote] = useState('');
@@ -430,12 +433,13 @@ export function BranchForm({ L, lang, branch, onSaved }: { L: Lfn; lang: Lang; b
   const save = async () => {
     if (name.trim().length < 2) return setErr(L('owner.snNeedName'));
     for (const d of DAYS) for (const [o, c] of hours[d] ?? []) if (c <= o) return setErr(L('owner.hrBad'));
+    if (!pin) return setErr(L('owner.locTap'));
     try {
-      if (branch) await authed('owner', 'POST', `/owner/branches/${branch.id}`, { name, address, phone, hours, closedForNow: closed });
-      else await authed('owner', 'POST', '/owner/branches', { name, address, phone, hours });
+      if (branch) await authed('owner', 'POST', `/owner/branches/${branch.id}`, { name, address, phone, hours, closedForNow: closed, ...pin });
+      else await authed('owner', 'POST', '/owner/branches', { name, address, phone, hours, ...pin });
       onSaved(branch ? L('owner.brSavedToast') : L('owner.brAddedToast'));
     } catch (e) {
-      setErr(e instanceof ApiFailure && e.code === 'bad_phone' ? L('owner.dtPhoneErr') : L('common.offline'));
+      setErr(e instanceof ApiFailure && e.code === 'bad_phone' ? L('owner.dtPhoneErr') : e instanceof ApiFailure && e.code === 'outside_ethiopia' ? L('owner.locOutside') : L('common.offline'));
     }
   };
   return (
@@ -446,6 +450,9 @@ export function BranchForm({ L, lang, branch, onSaved }: { L: Lfn; lang: Lang; b
       <input id="ba" className={s.input} value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} />
       <label htmlFor="bp" className={s.label}>{L('owner.phoneLbl')}</label>
       <PhoneInput id="bp" value={phone} placeholder="11 000 0000" onChange={setPhone} />
+      <div className={s.section}>{L('owner.locSection')}</div>
+      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('owner.locSectionHelp')}</p>
+      <PinPicker L={L} pin={pin} onPin={(p) => { setPin(p); setErr(''); }} height={220} />
       {branch ? (
         <>
           {/* OwnBranchForm "Closed for now": customers see it closed; nothing else changes. */}

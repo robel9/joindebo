@@ -17,6 +17,7 @@ import { Customer, Customers, FixDone, type FixDoneInfo, type FixKind, FixScreen
 import { Compose, Inbox, MessageScreen, MyRequests, News, PlanScreen } from './owner-messages';
 import { Log, Reports } from './owner-reports';
 import type { Branch } from './owner-shared';
+import { WhereIsShop } from './owner-location';
 import { BranchForm, Branches, CardEditor, CardRules, Details, ShopScreen, TeamRules } from './owner-shop';
 import { PersonScreen, StaffForm, StaffPin, type StaffPinInfo, Team } from './owner-team';
 import { Kpis, NearCard, Review, Week } from './owner-today';
@@ -61,7 +62,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
   const back = () => setStack(stack.length > 1 ? stack.slice(0, -1) : stack);
   const tab = (sc: Screen) => setStack([sc]);
   const q = branch ? `branchId=${branch}` : '';
-  const today = useLoad<{ attention: { pendingApprovals: number; toCheck: number; locked: Array<{ id: string; name: string }>; pinsExpiringSoon: Array<{ id: string; name: string; daysLeft: number }>; standsWaiting: Array<{ id: string; code: string }>; unusual: Array<{ id: string; kind: string; staff: string | null }>; closing: { state: 'pending' | 'approved'; closesOn: string | null } | null; trialOver?: { state: 'grace' | 'paused'; graceEndsOn: string | null } | null }; setup: Setup | null; today: { stamps: number; rewards: number; stampsWeekAgo?: number; newCustomers?: number; working?: { on: number; of: number } }; killSwitch?: { on: boolean; message: string } }>(`/owner/today?${q}`);
+  const today = useLoad<{ needsLocation?: Array<{ id: string; name: string }>; attention: { pendingApprovals: number; toCheck: number; locked: Array<{ id: string; name: string }>; pinsExpiringSoon: Array<{ id: string; name: string; daysLeft: number }>; standsWaiting: Array<{ id: string; code: string }>; unusual: Array<{ id: string; kind: string; staff: string | null }>; closing: { state: 'pending' | 'approved'; closesOn: string | null } | null; trialOver?: { state: 'grace' | 'paused'; graceEndsOn: string | null } | null }; setup: Setup | null; today: { stamps: number; rewards: number; stampsWeekAgo?: number; newCustomers?: number; working?: { on: number; of: number } }; killSwitch?: { on: boolean; message: string } }>(`/owner/today?${q}`);
   const attnCount = today.data ? today.data.attention.pendingApprovals + today.data.attention.toCheck + today.data.attention.locked.length + (today.data.attention.standsWaiting?.length ?? 0) + (today.data.attention.unusual?.length ?? 0) + (today.data.attention.closing ? 1 : 0) + (today.data.attention.trialOver ? 1 : 0) : 0;
   // Coming back to Today shows what changed meanwhile (a request sent, an order on the way).
   const atToday = stack.length === 1 && cur.name === 'today';
@@ -278,6 +279,18 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
   const toastEl = toast && <div className={`${s.toast} tc-fade`} role="status">{toast}</div>;
   // OwnTrialLocked / OwnTrialManager: while the shop is paused for an unpaid plan the lock screen covers
   // the app; the owner can still open the payment form from it.
+  // "Where is your shop?" (DECISIONS 2026-12-10): until every branch is pinned, customers cannot find it.
+  const unpinned = !isMgr ? today.data?.needsLocation ?? [] : [];
+  if (unpinned.length && !(lock.data?.locked && cur.name !== 'pay')) {
+    return (
+      <main className={s.screen}>
+        <OfflineBanner L={L} />
+        <WhereIsShop key={unpinned[0].id} L={L} branches={unpinned.map((u) => ({ ...u, address: branches.data?.find((b) => b.id === u.id)?.address }))} many={(branches.data?.length ?? 0) > 1}
+          onDone={() => { today.reload(); branches.reload(); setToast(L('owner.locSaved')); }} onSignOut={onSignOut} />
+        {toastEl}
+      </main>
+    );
+  }
   if (lock.data?.locked && cur.name !== 'pay') {
     return (
       <main className={s.screen}>

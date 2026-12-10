@@ -134,7 +134,7 @@ export class AdminController {
         b.shop_code as "shopCode", b.created_at as "createdAt", ag.name as agent, ag.phone as "agentPhone"
       from tc.business b left join tc.agent ag on ag.id = b.agent_id where b.id = ${id}`;
     if (!b) throw notFound();
-    const branches = await this.sql`select id, name, address, status from tc.branch where business_id = ${id} order by created_at`;
+    const branches = await this.sql`select id, name, address, status, lat, lng from tc.branch where business_id = ${id} order by created_at`;
     const people = await this.sql`
       select p.id, p.name, p.role, p.phone, p.status, (p.locked_until > now()) as locked, p.pin_set_at as "pinSetAt",
         (select max(s.created_at) from tc.session s where s.actor_id = p.id) as "lastSignIn",
