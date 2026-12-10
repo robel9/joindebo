@@ -23,8 +23,9 @@ background.
 - Every push to `main` redeploys the API; new migrations run as the new version starts.
 - Logs: Render dashboard → joindebo-api → Logs. Database: joindebo-db → Connect (use the external
   URL with `psql`; it never goes in the repo).
-- First admin: Render dashboard → joindebo-api → Shell, then
-  `node apps/api/dist/admin/create-admin.js you@example.com "Your Name" owner`.
+- First admin (free plan has no Shell): from this computer, run
+  `powershell -ExecutionPolicy Bypass -File deploy\create-live-admin.ps1` and paste joindebo-db's
+  External Database URL when asked. It prints a temporary password once.
 
 ## Notes
 
