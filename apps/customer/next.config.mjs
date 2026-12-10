@@ -16,14 +16,22 @@ const nextConfig = {
   // Production only: the dev server's hot reload needs eval, which this policy blocks.
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
+    const csp = (frames) => "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " + frames;
     return [{
       source: '/:path*',
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
-        { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org" },
+        { key: 'Content-Security-Policy', value: csp("'self' https://web.telegram.org") },
       ],
+    }, {
+      // The owner, staff and admin apps forwarded under this site may not be framed at all (as in Caddy).
+      source: '/:app(owner|staff|administrator)/:path*',
+      headers: [{ key: 'Content-Security-Policy', value: csp("'none'") }],
+    }, {
+      source: '/:app(owner|staff|administrator)',
+      headers: [{ key: 'Content-Security-Policy', value: csp("'none'") }],
     }];
   },
   async rewrites() {
