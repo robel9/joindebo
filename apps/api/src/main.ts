@@ -40,20 +40,10 @@ export function configureApp(app: INestApplication): void {
   const coverJson = json({ limit: '1mb' });
   app.use('/api/v1/owner/look/cover', (req: Parameters<typeof coverJson>[0], res: Parameters<typeof coverJson>[1], next: Parameters<typeof coverJson>[2]) => coverJson(req, res, next));
   // Trust the proxies in front so req.ip is the caller, for rate limits and the audit log:
-  // one hop behind Caddy (default), two on Render behind a Vercel rewrite (TRUST_PROXY_HOPS=2).
+  // one hop behind Caddy (default); four on Render behind a Vercel rewrite (TRUST_PROXY_HOPS=4:
+  // Render, Cloudflare and Vercel each add one, measured 2026-12-10).
   const hops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
   app.getHttpAdapter().getInstance().set('trust proxy', Number.isInteger(hops) && hops >= 0 && hops <= 5 ? hops : 1);
-  // One-off check of the proxy chain (counts and header names only, never addresses): ?trace=1 on /health.
-  let traces = 0;
-  app.use('/api/v1/health', (req: import('express').Request, _res: unknown, next: () => void) => {
-    if (req.query.trace === '1' && traces++ < 6) {
-      const xff = String(req.headers['x-forwarded-for'] ?? '');
-      console.log(JSON.stringify({ level: 'info', msg: 'proxy chain', xffEntries: xff ? xff.split(',').length : 0,
-        cf: 'cf-connecting-ip' in req.headers, vercel: 'x-vercel-forwarded-for' in req.headers || 'x-vercel-id' in req.headers,
-        realIp: 'x-real-ip' in req.headers, trueClient: 'true-client-ip' in req.headers }));
-    }
-    next();
-  });
   app.enableShutdownHooks();
 }
 

@@ -27,7 +27,7 @@ services:
       - key: APP_ENV
         value: staging
       - key: TRUST_PROXY_HOPS
-        value: "2"             # Vercel's rewrite, then Render's proxy
+        value: "4"             # visitor -> Vercel rewrite -> Cloudflare -> Render's proxy -> API
       - key: SEED_ALLOWED
         value: "false"
       - key: DEV_SMS

@@ -31,7 +31,9 @@ background.
 
 - The API connects as the database owner Render creates. Migration 0001 also creates the
   `tc_app` role; if a deploy stops with "permission denied to create role", tell the developer.
-- `TRUST_PROXY_HOPS=2` because requests come through Vercel's rewrite and Render's proxy.
+- `TRUST_PROXY_HOPS=4`: requests pass Vercel's rewrite, Cloudflare and Render's proxy (measured
+  2026-12-10), so the sign-in limits count each visitor. Someone calling the Render address directly
+  can fake one address; the PIN lockout and code try limits still hold. The VPS (Caddy) removes this.
 - `render.yaml` uses Render's **free** plans, for trying the app out (owner's choice, 2026-12-10).
   The API sleeps after 15 minutes without visits (the next visit waits about a minute, and SMS codes
   and notices only go out while it is awake), and **Render deletes the free database after 30
