@@ -17,8 +17,7 @@ services:
     dockerfilePath: ./deploy/render.Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
-    # Free instances have no pre-deploy step, so new migrations are applied as the API starts.
-    dockerCommand: sh -c "node packages/db/dist/migrate.js && exec node apps/api/dist/main.js"
+    # Free instances have no pre-deploy step: deploy/render-start.sh applies new migrations, then starts the API.
     autoDeploy: true
     envVars:
       - key: DATABASE_URL

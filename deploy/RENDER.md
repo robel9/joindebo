@@ -35,5 +35,5 @@ background.
   The API sleeps after 15 minutes without visits (the next visit waits about a minute, and SMS codes
   and notices only go out while it is awake), and **Render deletes the free database after 30
   days** with every card and stamp in it. Before real customers: change both `plan: free` lines to
-  `starter` and `basic-256mb` (a card on file in Render), and move `dockerCommand`'s migration to
-  `preDeployCommand: node packages/db/dist/migrate.js`.
+  `starter` and `basic-256mb` (a card on file in Render), and you may add
+  `preDeployCommand: node packages/db/dist/migrate.js` (the start script also runs it; it does nothing when up to date).

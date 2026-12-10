@@ -44,5 +44,7 @@ COPY --from=build --chown=node:node /repo/packages/ethiopian-calendar/package.js
 COPY --from=build --chown=node:node /repo/packages/ethiopian-calendar/dist ./packages/ethiopian-calendar/dist
 COPY --from=build --chown=node:node /repo/apps/api/package.json ./apps/api/package.json
 COPY --from=build --chown=node:node /repo/apps/api/dist ./apps/api/dist
+COPY --chown=node:node deploy/render-start.sh ./render-start.sh
+RUN chmod +x ./render-start.sh
 USER node
-CMD ["node", "apps/api/dist/main.js"]
+CMD ["./render-start.sh"]
