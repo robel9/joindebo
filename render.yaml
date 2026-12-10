@@ -1,0 +1,44 @@
+# Render blueprint: the API and its Postgres database (deploy/RENDER.md).
+# The four web apps stay on Vercel; each Vercel project sets API_ORIGIN to this service's URL.
+databases:
+  - name: joindebo-db
+    databaseName: temelash
+    user: joindebo
+    region: frankfurt          # nearest Render region to Ethiopia
+    plan: basic-256mb
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: joindebo-api
+    runtime: docker
+    region: frankfurt
+    plan: starter              # always on: the SMS, email and notice senders run in the background
+    dockerfilePath: ./deploy/render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    preDeployCommand: node packages/db/dist/migrate.js
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: joindebo-db, property: connectionString }
+      - key: API_PORT
+        value: "10000"
+      - key: APP_ENV
+        value: staging
+      - key: TRUST_PROXY_HOPS
+        value: "2"             # Vercel's rewrite, then Render's proxy
+      - key: SEED_ALLOWED
+        value: "false"
+      - key: DEV_SMS
+        value: "false"
+      - key: SMS_PROVIDER
+        value: smsethiopia
+      - key: SMSETHIOPIA_KEY
+        sync: false            # typed in the Render dashboard; use a NEW key
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: QR_SIGNING_SECRET
+        generateValue: true
+      - key: ADMIN_TOTP_KEY
+        generateValue: true    # 256-bit base64, as the API requires

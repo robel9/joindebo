@@ -39,8 +39,10 @@ export function configureApp(app: INestApplication): void {
   // A shop page cover (at most 500 kB, sent as base64).
   const coverJson = json({ limit: '1mb' });
   app.use('/api/v1/owner/look/cover', (req: Parameters<typeof coverJson>[0], res: Parameters<typeof coverJson>[1], next: Parameters<typeof coverJson>[2]) => coverJson(req, res, next));
-  // Behind Caddy: trust one proxy hop so req.ip is the caller, for rate limits and the audit log.
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  // Trust the proxies in front so req.ip is the caller, for rate limits and the audit log:
+  // one hop behind Caddy (default), two on Render behind a Vercel rewrite (TRUST_PROXY_HOPS=2).
+  const hops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
+  app.getHttpAdapter().getInstance().set('trust proxy', Number.isInteger(hops) && hops >= 0 && hops <= 5 ? hops : 1);
   app.enableShutdownHooks();
 }
 
