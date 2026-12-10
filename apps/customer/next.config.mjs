@@ -12,6 +12,20 @@ const nextConfig = {
   // set: API_ORIGIN, STAFF_ORIGIN, OWNER_ORIGIN, ADMIN_ORIGIN (on Vercel, each app is its own project).
   // In development the three apps default to their local dev servers. In Docker and on the VPS none
   // are set and Caddy does the routing.
+  // The same security headers Caddy adds on the VPS (deploy/Caddyfile), for hosts without it (Vercel).
+  // Production only: the dev server's hot reload needs eval, which this policy blocks.
+  async headers() {
+    if (process.env.NODE_ENV !== 'production') return [];
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org" },
+      ],
+    }];
+  },
   async rewrites() {
     const dev = process.env.NODE_ENV !== 'production';
     const apps = [

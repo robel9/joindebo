@@ -15,6 +15,20 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/', destination: '/staff', basePath: false, permanent: false }];
   },
+  // The same security headers Caddy adds on the VPS (deploy/Caddyfile), for hosts without it (Vercel).
+  // Production only: the dev server's hot reload needs eval, which this policy blocks.
+  async headers() {
+    if (process.env.NODE_ENV !== 'production') return [];
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
+      ],
+    }];
+  },
   async rewrites() {
     return process.env.API_ORIGIN
       ? [{ source: '/api/:path*', destination: process.env.API_ORIGIN + '/api/:path*', basePath: false }]
