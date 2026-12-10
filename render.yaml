@@ -5,7 +5,7 @@ databases:
     databaseName: temelash
     user: joindebo
     region: frankfurt          # nearest Render region to Ethiopia
-    plan: basic-256mb
+    plan: free                 # free: Render deletes it after 30 days (deploy/RENDER.md)
     postgresMajorVersion: "17"
 
 services:
@@ -13,11 +13,12 @@ services:
     name: joindebo-api
     runtime: docker
     region: frankfurt
-    plan: starter              # always on: the SMS, email and notice senders run in the background
+    plan: free                 # free: sleeps after 15 min idle; paid "starter" keeps the senders running
     dockerfilePath: ./deploy/render.Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
-    preDeployCommand: node packages/db/dist/migrate.js
+    # Free instances have no pre-deploy step, so new migrations are applied as the API starts.
+    dockerCommand: sh -c "node packages/db/dist/migrate.js && exec node apps/api/dist/main.js"
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
