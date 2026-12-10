@@ -53,8 +53,6 @@
 .btnDanger { background: #fff; color: #b3261e; border: 1.5px solid #b3261e }
 .btn:disabled { opacity: 0.4; cursor: default }
 .pill { display: inline-block; white-space: nowrap; padding: 2px 10px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; background: #fff }
-.chip { cursor: pointer; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #bdbdbd; background: #fff; color: #333 }
-.chip[aria-pressed='true'] { border-color: #333; background: #333; color: #fff }
 
 /* Blocks */
 .card { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.09)) }
@@ -77,6 +75,10 @@
 .toolInput { width: 100%; box-sizing: border-box; padding: 10px 14px 10px 38px; border-radius: 10px; border: 1.5px solid #bdbdbd; font-family: inherit; font-size: 14px; color: #333; background: #fff }
 .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .chipsLbl { width: 52px; flex: none; font-size: 12px; font-weight: 700; color: #666 }
+.pick { position: relative; flex: 1 1 200px; max-width: 360px }
+.pickSel { width: 100%; box-sizing: border-box; appearance: none; -webkit-appearance: none; padding: 9px 38px 9px 14px; border-radius: 10px; border: 1.5px solid #bdbdbd; background: #fff; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 700; color: #333; cursor: pointer }
+.pickSel:focus-visible { outline: 2px solid #333; outline-offset: 2px }
+.pickCaret { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none }
 .table { overflow: hidden }
 .blkTitle { font-size: 15px; font-weight: 700; color: #333 }
 .tableTitle { padding: 16px 18px 8px }

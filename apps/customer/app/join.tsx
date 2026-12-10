@@ -31,7 +31,7 @@ const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^0/, '').slice(
 const TICK = 'M5 12.5l4.5 4.5L19 7.5';
 const CUP = 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2.5 2.5 0 0 1 0 5h-2';
 
-function Icon({ d, size = 18, color = '#444', width = 1.9 }: { d: string; size?: number; color?: string; width?: number }) {
+function Icon({ d, size = 18, color = '#2f4a46', width = 1.9 }: { d: string; size?: number; color?: string; width?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -243,10 +243,11 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
                   <div className={s.welcomeBrand}>{shop.name}</div>
                   {reward && <div className={s.welcomeReward}>{L('join.rewardLine', { reward: reward.reward, n: reward.at }, reward.at)}</div>}
                 </div>
-                {needed > 0 && <div style={{ fontSize: 20, fontWeight: 700, color: '#444' }}>{onCard}/{needed}</div>}
+                {needed > 0 && <div style={{ fontSize: 20, fontWeight: 700, color: '#2f4a46' }}>{onCard}/{needed}</div>}
               </div>
               {needed > 0 && (
-                <ul className={s.miniStamps}>
+                // Rows of equal length (10 stamps: two rows of 5, not 8 and 2).
+                <ul className={s.miniStamps} style={{ gridTemplateColumns: `repeat(${Math.ceil(needed / Math.ceil(needed / 8))}, minmax(0, 1fr))` }}>
                   {Array.from({ length: needed }, (_, i) => (
                     <li key={i} className={`${s.miniStamp} ${i < onCard ? s.miniStampOn : ''}`} aria-label={L(i < onCard ? 'join.stampAriaOn' : 'join.stampAria', { n: i + 1 })}>
                       {i < onCard && <Icon d={TICK} size={14} color="#fff" width={3} />}
@@ -272,7 +273,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
       <main className={s.screen}>
         <div className={`${s.pageReset} tc-fade`}>
           <button type="button" className={s.back} onClick={() => { setView('form'); setMode('signin'); setError(''); }}>
-            <Icon d="M15 5l-7 7 7 7" color="#444" width={2} />
+            <Icon d="M15 5l-7 7 7 7" color="#2f4a46" width={2} />
             <span>{L('join.backSignin')}</span>
           </button>
           <div className={s.resetHead}>
@@ -419,6 +420,12 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
                   <span className={s.box} aria-hidden="true">{agree && <Icon d={TICK} size={14} color="#fff" width={3} />}</span>
                   <span>{L('join.consentLbl')}</span>
                 </button>
+                {/* /terms and /privacy in a new tab, so the join form is kept. */}
+                <p className={s.legalLinks}>
+                  <a href="/terms" target="_blank" rel="noopener noreferrer">{L('legal.terms')}</a>
+                  <span aria-hidden="true"> · </span>
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer">{L('legal.privacy')}</a>
+                </p>
                 <button type="button" className={s.storeLink} aria-expanded={showStore} onClick={() => setShowStore(!showStore)}>{L('join.storeBtn')}</button>
                 {showStore && (
                   <ul className={`${s.store} tc-fade`}>

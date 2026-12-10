@@ -7,6 +7,7 @@ import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } f
 import { OwnerApp } from './owner-app';
 import { OwnerLangWheel } from './owner-lang-wheel';
 import { OwnerLanding } from './owner-landing';
+import deboLogo from './brand/debo-logo.svg';
 import s from './owner.module.css';
 
 /**
@@ -17,15 +18,33 @@ import s from './owner.module.css';
  * The landing page has no board (see DECISIONS.md, 2026-11-06).
  */
 
-type View = 'landing' | 'lang' | 'signin' | 'otp' | 'forgot' | 'signup' | 'signupotp' | 'signuppin' | 'setpin' | 'in' | 'lost';
+type View = 'landing' | 'lang' | 'signin' | 'otp' | 'forgot' | 'signup' | 'signupotp' | 'signuppin' | 'setpin' | 'in' | 'already' | 'lost';
 type SetPinKind = 'expired' | 'first' | 'mgrFirst';
 interface Me { actorType: string; businessId: string | null; name?: string | null; phone?: string | null }
-type VerifyResult =
+type VerifyResult = (
   | (Session & { next?: undefined })
-  | { next: 'set_pin'; reason: 'first' | 'expired'; role: string; name: string; branchName: string | null; changeTicket: string };
+  | { next: 'set_pin'; reason: 'first' | 'expired'; role: string; name: string; branchName: string | null; changeTicket: string }
+) & { deviceToken?: string };
+
+/**
+ * Remembered devices (DECISIONS 2026-12-10): after an SMS code is confirmed here, the API gives
+ * this phone or computer a secret per account; sending it with the PIN skips the code next time.
+ */
+const DEVICE_KEY = 'tc_device_owner';
+const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-9);
+function deviceToken(phone: string): string | undefined {
+  try { return (JSON.parse(localStorage.getItem(DEVICE_KEY) ?? '{}') as Record<string, string>)[phoneKey(phone)]; } catch { return undefined; }
+}
+function rememberDevice(phone: string, token: string | undefined) {
+  if (!token) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? '{}') as Record<string, string>;
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({ ...all, [phoneKey(phone)]: token }));
+  } catch { /* private mode: the code is asked again next time */ }
+}
 
 const LANGS: Array<[Lang, string]> = [['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo']];
-const CATS: Array<[string, MessageKey]> = [['food', 'owner.catFood'], ['salon', 'owner.catSalon'], ['spa', 'owner.catSpa'], ['car', 'owner.catCar']];
+const CATS: Array<[string, MessageKey]> = [['food', 'owner.catFood'], ['salon', 'owner.catSalon'], ['spa', 'owner.catSpa'], ['bakery', 'owner.catBakery'], ['barber', 'owner.catBarber'], ['car', 'owner.catCar'], ['other', 'owner.catOther']];
 const ICON = {
   building: 'M4 21V9l8-5 8 5v12M9 21v-6h6v6',
   sms: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
@@ -48,26 +67,35 @@ function Svg({ d, size = 28, color = '#444', width = 1.9 }: { d: string; size?: 
 /** Language chips, round icon, title and help shared by every signed-out page. */
 function Frame({ lang, onLang, icon, title, help, children }: { lang: Lang; onLang: (l: Lang) => void; icon: string; title: string; help: string; children: ReactNode }) {
   return (
-    <main className={s.screen}>
-      <div className="tc-fade">
-        <div className={s.chips}>
-          {LANGS.map(([code, name]) => (
-            <button key={code} type="button" className={s.chip} aria-pressed={lang === code} onClick={() => onLang(code)}>{name}</button>
-          ))}
+    <div className={s.auth}>
+      <header className={s.authHead}>
+        <a href="/" className={s.authLogo} aria-label={t(lang, 'common.appName')}><img src={deboLogo.src} alt="" /></a>
+        <label className={s.authPick}>
+          <span className={s.authSr}>{t(lang, 'join.langAria')}</span>
+          <select className={s.authSelect} value={lang} onChange={(e) => isLang(e.target.value) && onLang(e.target.value)}>
+            {LANGS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+          <svg className={s.authCaret} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </label>
+      </header>
+      <main className={s.screen}>
+        <div className={`${s.authCard} tc-fade`}>
+          <div className={s.icon}><Svg d={icon} color="#0f3d3a" /></div>
+          <h1 className={s.title}>{title}</h1>
+          {help && <p className={s.help}>{help}</p>}
+          {children}
         </div>
-        <div className={s.icon}><Svg d={icon} /></div>
-        <h1 className={s.title}>{title}</h1>
-        {help && <p className={s.help}>{help}</p>}
-        {children}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
-export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
+export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromHome?: boolean; initialCat?: string; initialKind?: string }) {
   const [lang, setLang] = useState<Lang>('en');
   const L = (k: MessageKey, vars?: Record<string, string | number>) => t(lang, k, vars);
-  const [view, setView] = useState<View>(fromHome ? 'lang' : 'landing');
+  // Links from the front site skip the language wheel: its navbar already has the language dropdown.
+  // From the business questions (?cat=) the owner is creating an account, so open that form.
+  const [view, setView] = useState<View>(initialCat && fromHome ? 'signup' : fromHome ? 'signin' : 'landing');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [otp, setOtp] = useState('');
@@ -76,7 +104,12 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
   const [bname, setBname] = useState('');
   const [oname, setOname] = useState('');
   const [agphone, setAgphone] = useState('');
-  const [cat, setCat] = useState('');
+  // The business questions on the front site pass the kind of business on as ?cat=.
+  const [cat, setCat] = useState(() => (CATS.some(([v]) => v === initialCat) ? (initialCat as string) : ''));
+  // Kind already answered in the business questions: the form does not ask it again.
+  const catGiven = CATS.some(([v]) => v === initialCat) && (initialCat !== 'other' || (initialKind ?? '').trim().length >= 2);
+  // "Other": what the owner typed for their kind of business.
+  const [catOther, setCatOther] = useState(() => (initialKind ?? '').trim().slice(0, 40));
   const [agree, setAgree] = useState(false);
   const [suErr, setSuErr] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -98,7 +131,8 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
     if (m && isLang(m[1])) setLang(m[1]);
     if (loadSession('owner')) {
       // A real 401 clears the session inside authed(). A network or server blip must not sign anyone out.
-      authed<Me>('owner', 'GET', '/me').then((r) => { setMe(r); setView('in'); }).catch(() => {});
+      // From the front site the person may want another account: ask first instead of opening this one.
+      authed<Me>('owner', 'GET', '/me').then((r) => { setMe(r); setView(fromHome ? 'already' : 'in'); }).catch(() => {});
     }
   }, []);
   useEffect(() => {
@@ -169,25 +203,34 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
     if (locked) return;
     if (phone.replace(/\D/g, '').length < 9 || !pinOk(pin)) return setError(L('owner.siMissing'));
     run(async () => {
-      const r = await apiPost<{ ticket: string; maskedPhone: string }>('/auth/business/signin', { phone, pin });
-      setTicket(r.ticket);
-      setMasked(r.maskedPhone);
-      go('otp');
+      // On a remembered device the API answers like the code step; elsewhere it texts a code.
+      const r = await apiPost<{ ticket: string; maskedPhone: string } | VerifyResult>('/auth/business/signin', { phone, pin, deviceToken: deviceToken(phone) });
+      if ('ticket' in r) {
+        setTicket(r.ticket);
+        setMasked(r.maskedPhone);
+        go('otp');
+      } else {
+        await signedIn(r);
+      }
     });
+  };
+
+  const signedIn = async (r: VerifyResult) => {
+    rememberDevice(phone, r.deviceToken);
+    if (r.next === 'set_pin') {
+      setTicket(r.changeTicket);
+      setPinKind(r.reason === 'expired' ? 'expired' : r.role === 'manager' ? 'mgrFirst' : 'first');
+      setMgr({ name: r.name, branch: r.branchName ?? '' });
+      go('setpin');
+    } else {
+      await finish(r);
+    }
   };
 
   const doOtp = () => {
     if (!pinOk(otp)) return setError(L('owner.otpWrong'));
     run(async () => {
-      const r = await apiPost<VerifyResult>('/auth/business/signin/verify', { ticket, code: otp });
-      if (r.next === 'set_pin') {
-        setTicket(r.changeTicket);
-        setPinKind(r.reason === 'expired' ? 'expired' : r.role === 'manager' ? 'mgrFirst' : 'first');
-        setMgr({ name: r.name, branch: r.branchName ?? '' });
-        go('setpin');
-      } else {
-        await finish(r);
-      }
+      await signedIn(await apiPost<VerifyResult>('/auth/business/signin/verify', { ticket, code: otp }));
     });
   };
 
@@ -242,7 +285,7 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
     run(async () => {
       setSuErr([]);
       const r = await apiPost<{ ticket: string; maskedPhone: string }>('/auth/business/signup', {
-        businessName: bname, ownerName: oname, phone, agentPhone: agphone, category: cat, agree,
+        businessName: bname, ownerName: oname, phone, agentPhone: agphone, category: cat, categoryOther: cat === 'other' ? catOther : null, agree,
       });
       setTicket(r.ticket);
       setMasked(r.maskedPhone);
@@ -261,7 +304,12 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
   const doSignupPin = () => {
     const e = checkNewPin();
     if (e) return setError(e);
-    run(async () => finish(await apiPost<Session>('/auth/business/signup/pin', { ticket, pin: np1 })));
+    run(async () => {
+      // The phone was confirmed with a code during sign-up, so this device is remembered.
+      const r = await apiPost<Session & { deviceToken?: string }>('/auth/business/signup/pin', { ticket, pin: np1 });
+      rememberDevice(phone, r.deviceToken);
+      await finish(r);
+    });
   };
 
   const signOut = async () => {
@@ -297,11 +345,21 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
   );
 
   const phoneField = (id: string, value: string, set: (v: string) => void, onEnterFn?: () => void) => (
-    <PhoneInput id={id} value={value} onChange={set} onEnter={onEnterFn} />
+    <PhoneInput id={id} value={value} onChange={set} onEnter={onEnterFn} brand />
   );
 
   // ------------------------------------------------------------- views
   if (view === 'in' && me) return <OwnerApp lang={lang} me={me} onSignOut={signOut} onLang={pickLang} />;
+
+  if (view === 'already' && me) {
+    const who = me.name || me.phone || '';
+    return (
+      <Frame lang={lang} onLang={pickLang} icon={ICON.building} title={L('owner.alInTitle')} help={L('owner.alHelp', { a: who })}>
+        <button type="button" className={s.ctaSpaced} onClick={() => go('in')}>{L('owner.alGo', { a: who })}</button>
+        <button type="button" className={s.ghost} onClick={async () => { await signOut(); go(initialCat ? 'signup' : 'signin'); }}>{L('owner.alOther')}</button>
+      </Frame>
+    );
+  }
 
   if (view === 'landing') return <OwnerLanding lang={lang} onLang={pickLang} onStart={() => go('lang')} onSignIn={() => go('signin')} />;
   if (view === 'lang') return <OwnerLangWheel key={lang} initial={lang} onDone={(l) => { pickLang(l); go('signin'); }} onBack={() => (fromHome ? window.location.assign('/') : go('landing'))} />;
@@ -410,12 +468,25 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
         <label htmlFor="f_phone" className={s.labelTight}>{L('owner.phoneLbl')}</label>
         {phoneField('f_phone', phone, setPhone)}
         <p role="alert" className={s.fieldAlert}>{has('phone') ? L('owner.suNeedPhone') : ''}</p>
-        <div className={s.catLbl}>{L('owner.catLbl')}</div>
-        <div className={s.cats}>
-          {CATS.map(([v, k]) => (
-            <button key={v} type="button" className={s.catChip} aria-pressed={cat === v} onClick={() => setCat(v)}>{L(k)}</button>
-          ))}
+        {!catGiven && (
+        <>
+        <label htmlFor="f_cat" className={s.catLbl}>{L('owner.catLbl')}</label>
+        <div className={s.authPick}>
+          <select id="f_cat" className={`${s.input} ${s.catSelect}`} value={cat} onChange={(e) => setCat(e.target.value)}>
+            <option value="" disabled>{L('owner.catChoose')}</option>
+            {CATS.map(([v, k]) => <option key={v} value={v}>{L(k)}</option>)}
+          </select>
+          <svg className={s.authCaret} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </div>
+        {cat === 'other' && (
+          <>
+            <label htmlFor="f_catother" className={s.labelTight}>{L('owner.catOtherLbl')}</label>
+            <input id="f_catother" className={s.input} type="text" maxLength={40} autoComplete="off" placeholder={L('owner.catOtherPh')} value={catOther} onChange={(e) => setCatOther(e.target.value)} />
+            <p role="alert" className={s.fieldAlert}>{has('categoryOther') ? L('owner.catOtherNeed') : ''}</p>
+          </>
+        )}
+        </>
+        )}
         <label htmlFor="f_agphone" className={s.labelFirst}>{L('owner.agLbl')}</label>
         {phoneField('f_agphone', agphone, setAgphone)}
         <p role="alert" className={s.fieldAlert}>{has('agentPhone') ? L('owner.agBad') : ''}</p>
@@ -424,6 +495,12 @@ export function OwnerAuth({ fromHome = false }: { fromHome?: boolean }) {
           <span className={s.box} aria-hidden="true">{agree && <Svg d={ICON.tick} size={16} color="#fff" width={3} />}</span>
           <span>{L('owner.agreeText')}</span>
         </button>
+        {/* The front site's /terms and /privacy pages, in a new tab so the form is kept. */}
+        <p className={s.legalLinks}>
+          <a href="/terms" target="_blank" rel="noopener noreferrer">{L('legal.terms')}</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">{L('legal.privacy')}</a>
+        </p>
         <p role="alert" className={s.alert} style={{ marginTop: 4 }}>{has('agree') ? L('owner.suNeedAgree') : error}</p>
         <button type="button" className={s.cta} style={{ marginTop: 6 }} aria-busy={busy} onClick={doSignup}>{L('owner.suBtn')}</button>
         <button type="button" className={s.ghost} onClick={() => go('signin')}>{L('owner.suHave')}</button>

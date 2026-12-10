@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { t, type Lang, type MessageKey } from '@temelash/i18n';
+import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
 import { authed } from '@temelash/ui';
 import { DateTime, GiftsEditor, Look, MenuEditor, Poster, Security, Wifi, dateTimeSummary, formatDay, setPrefs, type Prefs } from './owner-more';
 import { IC, Icon, Row, useLoad } from './owner-ui';
@@ -11,6 +11,7 @@ import { Help, OfflineBanner, Roles, SetupCard, type Setup } from './owner-help'
 import { PayForm } from './owner-pay';
 import { AskSheet, InvoiceScreen, LockScreen, TrialBanner, type Lock } from './owner-trial';
 import { StandCart, StandOrderScreen, StandOrders, StandPlaced, StandRows, Stands, type Cart } from './owner-stands';
+import deboLogo from './brand/debo-logo.svg';
 import s from './app.module.css';
 import { Customer, Customers, FixDone, type FixDoneInfo, type FixKind, FixScreen } from './owner-customers';
 import { Compose, Inbox, MessageScreen, MyRequests, News, PlanScreen } from './owner-messages';
@@ -84,22 +85,17 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
   const screens: Record<Screen['name'], () => ReactNode> = {
     today: () => {
       const a = today.data?.attention;
-      const now = new Date();
-      const dateLine = formatDay(now, lang);
       return (
         <>
           <h1 className={s.h1}>{L('owner.todayTitle')}</h1>
-          <p className={s.muted}>{dateLine}</p>
           {today.data?.killSwitch?.on && <p className={s.killNote} role="alert">{today.data.killSwitch.message}</p>}
           {!isMgr && <TrialBanner key={billKey} L={L} lang={lang} onInvoice={() => go({ name: 'invoice' })} />}
-          {!isMgr ? (
-            <div className={s.chips}>
-              <button type="button" className={s.chip} aria-pressed={!branch} onClick={() => setBranch('')}>{L('owner.allBranches')}</button>
-              {(branches.data ?? []).map((b) => <button key={b.id} type="button" className={s.chip} aria-pressed={branch === b.id} onClick={() => setBranch(b.id)}>{b.name}</button>)}
-            </div>
-          ) : (
-            <div className={s.scope}><Icon d={IC.store} size={16} color="#444" /><span>{branches.data?.[0]?.name ?? ''}</span></div>
-          )}
+          {/* The branch is chosen in the menu (owners); a chosen branch shows here, and tapping it opens the menu. */}
+          {isMgr ? (
+            <div className={s.scope}><Icon d={IC.store} size={16} color="#2f4a46" /><span>{branches.data?.[0]?.name ?? ''}</span></div>
+          ) : branch ? (
+            <button type="button" className={`${s.scope} ${s.scopeBtn}`} onClick={() => setMenu(true)}><Icon d={IC.store} size={16} color="#2f4a46" /><span>{branches.data?.find((b) => b.id === branch)?.name ?? ''}</span></button>
+          ) : null}
           <Kpis L={L} t={today.data?.today} onOpen={(k) => go(k === 'stamps' ? { name: 'reports', period: 'today' } : k === 'new' ? { name: 'customers', filter: 'new' } : k === 'rewards' ? { name: 'log', kind: 'reward' } : { name: 'team' })} />
           {a && attnCount + a.pinsExpiringSoon.length > 0 && (
             <>
@@ -218,17 +214,43 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
     { k: 'help', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01', t: L('owner.mnHelp'), sub: L('owner.mnHelpSub') },
   ];
   const tabLabel = tabs.find(([k]) => k === cur.name)?.[1] ?? '';
+  const caret = <svg className={s.pickCaret} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+  // Which branch the numbers on Today are for (owners only; a manager sees their own branch).
+  const branchPick = (id: string) => !isMgr && (
+    <>
+      <label htmlFor={id} className={s.menuLang}>{L('owner.shBranches')}</label>
+      <div className={s.pick}>
+        <select id={id} className={s.pickSelect} value={branch} onChange={(e) => setBranch(e.target.value)}>
+          <option value="">{L('owner.allBranches')}</option>
+          {(branches.data ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        {caret}
+      </div>
+    </>
+  );
+  const langPick = (id: string) => (
+    <>
+      <label htmlFor={id} className={s.menuLang}>{L('owner.langLbl')}</label>
+      <div className={s.pick}>
+        <select id={id} className={s.pickSelect} value={lang} onChange={(e) => isLang(e.target.value) && onLang(e.target.value)}>
+          {(['en', 'am', 'om'] as Lang[]).map((l) => <option key={l} value={l}>{{ en: 'English', am: 'አማርኛ', om: 'Afaan Oromoo' }[l]}</option>)}
+        </select>
+        {caret}
+      </div>
+    </>
+  );
   // PC sidebar: the shop, the four tabs, the menu rows, then who is signed in and the language.
   const side = (
     <aside className={s.side} aria-label={L('owner.menuAria')}>
       <div className={s.sideBrand}>
+        <img src={deboLogo.src} alt={L('common.appName')} className={s.sideLogo} />
         <div className={s.kicker}>{isMgr ? L('owner.mgrTitle') : L('owner.ownerTitle')}</div>
         <div className={s.biz}>{shop.data?.name ?? ''}</div>
       </div>
       <nav aria-label={L('owner.tabsAria')}>
         {tabs.map(([k, label, icon]) => (
           <button key={k} type="button" className={s.sideItem} aria-current={stack[0].name === k ? 'page' : undefined} onClick={() => tab({ name: k } as Screen)}>
-            <Icon d={icon} size={20} color={stack[0].name === k ? '#222' : '#595959'} /><span className={s.sideText}>{label}</span>
+            <Icon d={icon} size={20} color={stack[0].name === k ? '#0f3d3a' : '#56625f'} /><span className={s.sideText}>{label}</span>
             {k === 'today' && attnCount > 0 && <span className={s.badge}>{attnCount}</span>}
           </button>
         ))}
@@ -237,7 +259,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
       <nav aria-label={L('owner.menuAria')}>
         {more.map((m) => (
           <button key={m.k} type="button" className={s.sideItem} aria-current={stack[0].name === m.k ? 'page' : undefined} onClick={() => setStack([{ name: m.k } as Screen])}>
-            <Icon d={m.icon} size={20} color={stack[0].name === m.k ? '#222' : '#595959'} /><span className={s.sideText}>{m.t}</span>
+            <Icon d={m.icon} size={20} color={stack[0].name === m.k ? '#0f3d3a' : '#56625f'} /><span className={s.sideText}>{m.t}</span>
             {m.badge && <span className={s.badge}>{m.badge}</span>}
           </button>
         ))}
@@ -245,10 +267,9 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
       <div className={s.sideMe}>
         <div className={s.menuName} style={{ fontSize: 14 }}>{me.name ?? ''}</div>
         <div className={s.menuSub}>{isMgr ? L('owner.roManager') : L('owner.roOwner')}</div>
-        <button type="button" className={s.menuOut} style={{ marginTop: 10 }} onClick={onSignOut}><Icon d={IC.out} size={16} color="#444" /><span>{L('owner.signOut')}</span></button>
-        <div className={s.chips} style={{ marginTop: 12 }}>
-          {(['en', 'am', 'om'] as Lang[]).map((l) => <button key={l} type="button" className={s.chip} style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }} aria-pressed={lang === l} onClick={() => onLang(l)}>{{ en: 'English', am: 'አማርኛ', om: 'Afaan Oromoo' }[l]}</button>)}
-        </div>
+        <button type="button" className={s.menuOut} style={{ marginTop: 10 }} onClick={onSignOut}><Icon d={IC.out} size={16} color="#2f4a46" /><span>{L('owner.signOut')}</span></button>
+        {branchPick('side_branch')}
+        {langPick('side_lang')}
       </div>
     </aside>
   );
@@ -276,6 +297,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
       {cur.name === 'customers' && <h1 className={s.deskTitle}>{tabLabel}</h1>}
       {isRoot ? (
         <div className={s.rootHdr}>
+          <img src={deboLogo.src} alt={L('common.appName')} className={s.hdrLogo} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className={s.kicker}>{isMgr ? L('owner.mgrTitle') : L('owner.ownerTitle')}</div>
             <div className={s.biz}>{shop.data?.name ?? ''}</div>
@@ -294,7 +316,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
         <nav className={s.tabs} aria-label={L('owner.tabsAria')}>
           {tabs.map(([k, label, icon]) => (
             <button key={k} type="button" className={s.tab} aria-current={cur.name === k ? 'page' : undefined} onClick={() => tab({ name: k } as Screen)}>
-              <Icon d={icon} color={cur.name === k ? '#222' : '#595959'} />{label}
+              <Icon d={icon} color={cur.name === k ? '#0f3d3a' : '#56625f'} />{label}
               {k === 'today' && attnCount > 0 && <span className={s.tabBadge}>{attnCount}</span>}
             </button>
           ))}
@@ -315,15 +337,13 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
                 <div className={s.menuSub}>{isMgr ? L('owner.roManager') : L('owner.roOwner')}</div>
                 <div className={s.menuSub} style={{ marginTop: 2 }}>{me.phone ?? ''}</div>
               </div>
-              <button type="button" className={s.menuOut} onClick={onSignOut}><Icon d={IC.out} size={16} color="#444" /><span>{L('owner.signOut')}</span></button>
+              <button type="button" className={s.menuOut} onClick={onSignOut}><Icon d={IC.out} size={16} color="#2f4a46" /><span>{L('owner.signOut')}</span></button>
             </div>
+            {branchPick('menu_branch')}
             <ul className={`${s.menuRows} ${s.rows}`}>
               {more.map((m) => <Row key={m.k} icon={m.icon} title={m.t} sub={m.sub} onClick={() => { setMenu(false); go({ name: m.k } as Screen); }} right={m.badge ? <span className={s.badge}>{m.badge}</span> : undefined} />)}
             </ul>
-            <div className={s.menuLang}>{L('owner.langLbl')}</div>
-            <div className={s.chips} style={{ marginTop: 0 }}>
-              {(['en', 'am', 'om'] as Lang[]).map((l) => <button key={l} type="button" className={s.chip} aria-pressed={lang === l} onClick={() => onLang(l)}>{{ en: 'English', am: 'አማርኛ', om: 'Afaan Oromoo' }[l]}</button>)}
-            </div>
+            {langPick('menu_lang')}
           </div>
         </div>
       )}

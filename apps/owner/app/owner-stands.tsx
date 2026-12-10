@@ -7,6 +7,7 @@ import { formatDay, formatWhen } from './owner-more';
 import { IC, Icon, Row, showPhone, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import { ClaimsList, PayToCard, type Claim, type PayTo } from './owner-pay';
 import s from './app.module.css';
+import { Choice } from './choice';
 
 /**
  * Owner board stands: OwnStands (the shop), OwnStandCart, OwnStandPlaced,
@@ -51,7 +52,7 @@ const itemsLine = (o: StandOrder, lang: Lang) => o.lines.map((l) => `${name(l.na
 function Kv({ rows }: { rows: Array<[string, string]> }) {
   return (
     <div className={s.kvCard}>
-      {rows.map(([k, v], i) => <div key={i} className={s.kvLine}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{v}</span></div>)}
+      {rows.map(([k, v], i) => <div key={i} className={s.kvLine}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{v}</span></div>)}
     </div>
   );
 }
@@ -84,27 +85,27 @@ export function Stands({ L, lang, cart, setCart, onReview, onToast }: { L: Lfn; 
       {items.map((it) => {
         const q = cart[it.id] ?? 0;
         return (
-          <div key={it.id} style={{ marginTop: 12, boxSizing: 'border-box', padding: 14, borderRadius: 10, background: '#fff', border: q > 0 ? '1.5px solid #333' : '1.5px solid transparent', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+          <div key={it.id} style={{ marginTop: 12, boxSizing: 'border-box', padding: 14, borderRadius: 20, background: '#fff', border: q > 0 ? '1.5px solid #0f3d3a' : '1.5px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <div style={{ flex: 'none', width: 52, height: 52, borderRadius: 8, background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={QR} size={26} color="#444" /></div>
+              <div style={{ flex: 'none', width: 52, height: 52, borderRadius: 8, background: '#fbf3ea', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={QR} size={26} color="#2f4a46" /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{name(it.name, lang)}</div>
-                <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{name(it.description, lang)}</div>
+                <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{name(it.name, lang)}</div>
+                <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{name(it.description, lang)}</div>
               </div>
             </div>
             <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: '#222' }}>{birr(L, it.price)}</span>
+              <span style={{ fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{birr(L, it.price)}</span>
               <span className={s.stepper}>
                 <button type="button" className={s.stepBtn} aria-label={`- ${name(it.name, lang)}`} onClick={() => set(it.id, q - 1)} disabled={q === 0}><Icon d={MINUS} size={20} /></button>
-                <span style={{ minWidth: 28, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#333' }} aria-live="polite">{q}</span>
+                <span style={{ minWidth: 28, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#0f3d3a' }} aria-live="polite">{q}</span>
                 <button type="button" className={s.stepBtn} aria-label={`+ ${name(it.name, lang)}`} onClick={() => set(it.id, q + 1)} disabled={q === 20}><Icon d={PLUS} size={20} /></button>
               </span>
             </div>
           </div>
         );
       })}
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.stNote')}</p>
-      <button type="button" className={s.cta} style={{ background: n ? '#333' : '#8a8a8a' }} onClick={() => (n ? onReview() : onToast(L('owner.stPickToast')))}>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.stNote')}</p>
+      <button type="button" className={s.cta} style={{ background: n ? '#0f3d3a' : '#8b958f' }} onClick={() => (n ? onReview() : onToast(L('owner.stPickToast')))}>
         {n ? L('owner.stReview', { a: n, b: birr(L, total) }, n) : L('owner.stPick')}
       </button>
     </>
@@ -140,26 +141,22 @@ export function StandCart({ L, lang, cart, onPlaced, onToast }: { L: Lfn; lang: 
       <div style={{ height: 10 }} />
       <Kv rows={[[L('owner.stSub'), birr(L, total)], [L('owner.stDelivery'), L('owner.stFree')], [L('owner.stTotal'), birr(L, total)]]} />
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.stLangLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {([['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo'], ['all', L('owner.stAll')]] as const).map(([v, l]) => <button key={v} type="button" className={s.chip} aria-pressed={plang === v} onClick={() => setPlang(v)}>{l}</button>)}
-      </div>
+      <Choice label={L('owner.stLangLbl')} value={plang} onChange={setPlang} options={[['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo'], ['all', L('owner.stAll')]] as const} />
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.stBrLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {shop.data.branches.map((b) => <button key={b.id} type="button" className={s.chip} aria-pressed={branch?.id === b.id} onClick={() => setBr(b.id)}>{b.name}</button>)}
-      </div>
-      {branch?.address && <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{branch.address}</p>}
+      <Choice label={L('owner.stBrLbl')} value={branch?.id} onChange={setBr} options={shop.data.branches.map((b) => [b.id, b.name] as const)} />
+      {branch?.address && <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{branch.address}</p>}
       <label htmlFor="f_stphone" className={s.label} style={{ marginTop: 18 }}>{L('owner.stPhoneLbl')}</label>
       <PhoneInput id="f_stphone" value={ph} onChange={setPhone} />
-      <div style={{ marginTop: 16, boxSizing: 'border-box', padding: 14, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+      <div style={{ marginTop: 16, boxSizing: 'border-box', padding: 14, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <Icon d={IC.card} size={22} color="#444" />
+          <Icon d={IC.card} size={22} color="#2f4a46" />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{L('owner.stPayT')}</div>
-            <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.stPayText')}</p>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.stPayT')}</div>
+            <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.stPayText')}</p>
           </div>
         </div>
       </div>
-      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.stEta')}</p>
+      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.stEta')}</p>
       <button type="button" className={s.cta} onClick={place} disabled={busy}>{L('owner.stPlace', { a: birr(L, total) })}</button>
     </>
   );
@@ -172,9 +169,9 @@ export function StandPlaced({ L, lang, id, onOrders, onPoster }: { L: Lfn; lang:
   return (
     <>
       <div style={{ marginTop: 14, textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', width: 72, height: 72, boxSizing: 'border-box', borderRadius: '50%', border: '3px solid #333', background: '#fff', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.check} size={36} /></div>
-        <h1 style={{ margin: '14px 0 0', fontSize: 20, fontWeight: 700, color: '#333' }}>{L('owner.stPlacedT', { a: o.data.code })}</h1>
-        <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#444' }}>{L('owner.stPlacedText', { a: showPhone(o.data.phone) })}</p>
+        <div style={{ display: 'inline-flex', width: 72, height: 72, boxSizing: 'border-box', borderRadius: '50%', border: '3px solid #0f3d3a', background: '#fff', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.check} size={36} /></div>
+        <h1 style={{ margin: '14px 0 0', fontSize: 20, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.stPlacedT', { a: o.data.code })}</h1>
+        <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{L('owner.stPlacedText', { a: showPhone(o.data.phone) })}</p>
       </div>
       <div style={{ height: 16 }} />
       <Kv rows={[...o.data.lines.map((l): [string, string] => [`${name(l.name, lang)} × ${l.qty}`, birr(L, l.price * l.qty)]), [L('owner.stTotal'), birr(L, o.data.total)]]} />
@@ -196,14 +193,14 @@ export function StandOrders({ L, lang, onOpen }: { L: Lfn; lang: Lang; onOpen: (
         <div className={s.kvCard} style={{ marginTop: 12 }}>
           {r.data.map((o, i) => {
             const st = shown(o);
-            const pill = st === 'done' || st === 'recv' || st === 'cancel' ? { c: '#555', b: '1.5px solid #bdbdbd' } : st === 'prob' ? { c: RED, b: `1.5px solid ${RED}` } : { c: '#222', b: '1.5px solid #444' };
+            const pill = st === 'done' || st === 'recv' || st === 'cancel' ? { c: '#56625f', b: '1.5px solid #d9c9b5' } : st === 'prob' ? { c: RED, b: `1.5px solid ${RED}` } : { c: '#0f3d3a', b: '1.5px solid #d9c9b5' };
             return (
-              <button key={o.id} type="button" className={s.rowBtn} onClick={() => onOpen(o.id)} style={{ display: 'block', width: '100%', padding: '12px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', textAlign: 'left' }}>
+              <button key={o.id} type="button" className={s.rowBtn} onClick={() => onOpen(o.id)} style={{ display: 'block', width: '100%', padding: '12px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf', textAlign: 'left' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                  <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{L('owner.stOrderLine', { a: o.code, b: formatWhen(o.createdAt, lang) })}</div>
+                  <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{L('owner.stOrderLine', { a: o.code, b: formatWhen(o.createdAt, lang) })}</div>
                   <span style={{ flex: 'none', display: 'inline-block', padding: '3px 10px', borderRadius: 12, border: pill.b, fontSize: 13, lineHeight: '18px', fontWeight: 700, color: pill.c }}>{L(SHOWN_KEY[st])}</span>
                 </div>
-                <div style={{ marginTop: 3, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.stOrderSub', { a: itemsLine(o, lang), b: birr(L, o.total) })}</div>
+                <div style={{ marginTop: 3, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.stOrderSub', { a: itemsLine(o, lang), b: birr(L, o.total) })}</div>
               </button>
             );
           })}
@@ -250,18 +247,16 @@ export function StandOrderScreen({ L, lang, id, onToast, onChanged, onPay }: { L
       ]} />
       <ClaimsList L={L} lang={lang} claims={o.claims ?? []} />
       {o.status === 'open' && !paid && !claimWaiting && plan.data && <PayToCard L={L} payTo={plan.data.payTo} onPay={() => onPay(o.id, Math.round(o.total))} />}
-      {st === 'cancel' && o.result && <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{o.result}</p>}
-      {(st === 'placed' || st === 'prep') && <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.soWait')}</p>}
+      {st === 'cancel' && o.result && <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{o.result}</p>}
+      {(st === 'placed' || st === 'prep') && <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.soWait')}</p>}
       {st === 'way' && (
         <>
-          <div style={{ marginTop: 12, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
-            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#333' }}>{L('owner.soDidT')}</h2>
-            <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.soDidSub')}</p>
+          <div style={{ marginTop: 12, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.soDidT')}</h2>
+            <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.soDidSub')}</p>
           </div>
           <div className={s.section} style={{ marginTop: 18 }}>{L('owner.soCondLbl')}</div>
-          <div className={s.chips} style={{ marginTop: 0 }}>
-            {([['ok', 'owner.soOk'], ['missing', 'owner.soMiss'], ['damaged', 'owner.soBad']] as const).map(([v, k]) => <button key={v} type="button" className={s.chip} aria-pressed={cond === v} onClick={() => setCond(v)}>{L(k)}</button>)}
-          </div>
+          <Choice label={L('owner.soCondLbl')} value={cond} onChange={setCond} options={([['ok', 'owner.soOk'], ['missing', 'owner.soMiss'], ['damaged', 'owner.soBad']] as const).map(([v, k]) => [v, L(k)] as const)} />
           {bad && (
             <>
               <label htmlFor="f_rcnote" className={s.label}>{L('owner.soNoteLbl')}</label>
@@ -271,33 +266,31 @@ export function StandOrderScreen({ L, lang, id, onToast, onChanged, onPay }: { L
           {cond === 'ok' && !prepaid && (
             <>
               <div className={s.section} style={{ marginTop: 18 }}>{L('owner.soPayLbl')}</div>
-              <div className={s.chips} style={{ marginTop: 0 }}>
-                {([['cash', 'owner.soCash']] as const).map(([v, k]) => <button key={v} type="button" className={s.chip} aria-pressed={pay === v} onClick={() => setPay(v)}>{L(k)}</button>)}
-              </div>
+              <Choice label={L('owner.soPayLbl')} value={pay} onChange={setPay} options={[['cash', L('owner.soCash')]] as const} />
             </>
           )}
-          <button type="button" className={s.cta} style={{ marginTop: 18, background: cond ? (cond === 'ok' ? '#333' : RED) : '#8a8a8a' }} onClick={submit} disabled={busy}>{bad ? L('owner.soBtnBad') : L('owner.soBtnOk')}</button>
+          <button type="button" className={s.cta} style={{ marginTop: 18, background: cond ? (cond === 'ok' ? '#0f3d3a' : RED) : '#8b958f' }} onClick={submit} disabled={busy}>{bad ? L('owner.soBtnBad') : L('owner.soBtnOk')}</button>
         </>
       )}
       {st === 'recv' && (
-        <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+        <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <Icon d={IC.check} size={22} />
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#333' }}>{L('owner.soDoneT')}</div>
-              <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.soDoneText', { a: o.receivedAt ? formatDay(new Date(o.receivedAt), lang) : '' })}</p>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.soDoneT')}</div>
+              <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.soDoneText', { a: o.receivedAt ? formatDay(new Date(o.receivedAt), lang) : '' })}</p>
             </div>
           </div>
         </div>
       )}
       {st === 'prob' && (
-        <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+        <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <Icon d={IC.info} size={22} color={RED} />
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: RED }}>{L('owner.soProbT')}</div>
-              <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.soProbText', { a: showPhone(o.phone) })}</p>
-              {o.receivedNote && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#333' }}>“{o.receivedNote}”</p>}
+              <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.soProbText', { a: showPhone(o.phone) })}</p>
+              {o.receivedNote && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#0f3d3a' }}>“{o.receivedNote}”</p>}
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { ApiFailure, authed } from '@temelash/ui';
 import { formatWhen } from './owner-more';
 import { IC, Icon, useLoad, type Lfn } from './owner-ui';
 import s from './app.module.css';
+import { Choice } from './choice';
 import { EAT, FX, FX_STEP, when } from './owner-shared';
 
 /** OwnCustomers, OwnCustomer and the card fixes (OwnFix, OwnFixDone). */
@@ -33,64 +34,54 @@ export function Customers({ L, q, lang, isMgr, branchName, onOpen, onPoster, sta
   };
   const tag = (r: Row) => (r.status === 'paused' ? L('owner.tagPaused') : r.reward === 'waiting' ? L('owner.tagReward') : r.reward === 'expired' ? L('owner.tagExpired') : r.stamps === r.total - 1 ? L('owner.tagOne') : '');
   const chips: Array<[typeof filter, string, number]> = [['all', L('owner.cfAll'), n?.all ?? 0], ...((n?.new ?? 0) > 0 || filter === 'new' ? [['new', L('owner.cfNew'), n?.new ?? 0] as [typeof filter, string, number]] : []), ['near', L('owner.cfNear'), n?.near ?? 0], ['reward', L('owner.cfReward'), n?.reward ?? 0], ['quiet', L('owner.cfQuiet'), n?.quiet ?? 0]];
-  const countLine = !list.data ? '' : fresh ? L('owner.custCountNone') : term || filter !== 'all' ? L('owner.custShowing', { a: rows.length }, rows.length) : L('owner.custCount', { a: n?.all ?? rows.length, b: rows.length }, n?.all ?? rows.length);
+  const countLine = !list.data ? '' : fresh ? '' : term || filter !== 'all' ? L('owner.custShowing', { a: rows.length }, rows.length) : L('owner.custCount', { a: n?.all ?? rows.length, b: rows.length }, n?.all ?? rows.length);
   return (
     <>
       <h1 className={s.h1}>{L('owner.tabCustomers')}</h1>
       <div style={{ position: 'relative', marginTop: 4 }}>
-        <span style={{ position: 'absolute', left: 14, top: 14 }}><Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={22} color="#595959" /></span>
+        <span style={{ position: 'absolute', left: 14, top: 14 }}><Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={22} color="#56625f" /></span>
         <input className={s.search} style={{ height: 52, paddingLeft: 44 }} type="search" autoComplete="off" placeholder={L('owner.searchPh')} aria-label={L('owner.searchPh')} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
-      {isMgr && <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.mgCust', { a: branchName })}</p>}
-      <div style={{ marginTop: 12, display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
-        {chips.map(([v, label, count]) => {
-          const on = filter === v;
-          return (
-            <button key={v} type="button" aria-pressed={on} onClick={() => setFilter(v)}
-              style={{ flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 22, border: on ? '1.5px solid #333' : '1.5px solid #bdbdbd', background: on ? '#333' : '#fff', color: on ? '#fff' : '#333', font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer', whiteSpace: 'nowrap' }}>
-              {label} · {count}
-            </button>
-          );
-        })}
-      </div>
-      <p style={{ margin: '12px 4px 0', fontSize: 13, color: '#595959' }}>{countLine}</p>
+      {isMgr && <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.mgCust', { a: branchName })}</p>}
+      <Choice style={{ marginTop: 12 }} label={L('owner.filterLbl')} value={filter} onChange={setFilter} options={chips.map(([v, label, count]) => [v, `${label} · ${count}`] as const)} />
+      <p style={{ margin: '12px 4px 0', fontSize: 13, color: '#56625f' }}>{countLine}</p>
       {rows.map((r) => {
         const t = tag(r);
         return (
           <button key={r.cardId} type="button" onClick={() => onOpen(r.cardId)}
-            style={{ width: '100%', marginTop: 8, boxSizing: 'border-box', padding: '12px 14px', border: 0, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+            style={{ width: '100%', marginTop: 8, boxSizing: 'border-box', padding: '12px 14px', borderRadius: 20, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
             {/* Customers have no name here, only a phone (privacy), so a person icon stands in for initials. */}
-            <span style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.users} size={20} color="#444" /></span>
+            <span style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', background: '#fbf3ea', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.users} size={20} color="#2f4a46" /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.phone ?? '—'}</span>
-              <span style={{ display: 'block', fontSize: 13, lineHeight: '18px', color: '#595959' }}>{last(r)}</span>
+              <span style={{ display: 'block', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{last(r)}</span>
             </span>
             <span style={{ flex: 'none', textAlign: 'right' }}>
               <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{L('owner.stampsShort', { a: r.stamps, b: r.total })}</span>
-              <span style={{ display: 'block', marginTop: 5, width: 56, height: 6, borderRadius: 3, background: '#e0e0e0' }}>
-                <span style={{ display: 'block', height: 6, borderRadius: 3, background: '#333', width: `${Math.min(100, Math.round((r.stamps / r.total) * 100))}%` }} />
+              <span style={{ display: 'block', marginTop: 5, width: 56, height: 6, borderRadius: 3, background: '#ecdfcf' }}>
+                <span style={{ display: 'block', height: 6, borderRadius: 3, background: '#0f3d3a', width: `${Math.min(100, Math.round((r.stamps / r.total) * 100))}%` }} />
               </span>
-              {t && <span style={{ display: 'block', marginTop: 3, fontSize: 13, lineHeight: '16px', fontWeight: 700, color: '#333' }}>{t}</span>}
+              {t && <span style={{ display: 'block', marginTop: 3, fontSize: 13, lineHeight: '16px', fontWeight: 700, color: '#0f3d3a' }}>{t}</span>}
             </span>
           </button>
         );
       })}
       {list.data && rows.length === 0 && (
-        <div style={{ marginTop: 12, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+        <div style={{ marginTop: 12, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
           <div style={{ textAlign: 'center', padding: '14px 0' }}>
-            <Icon d={IC.users} size={34} color="#595959" />
-            <div style={{ marginTop: 8, fontSize: 16, fontWeight: 700, color: '#333' }}>{fresh ? L('owner.custNoneT') : L('owner.custNotFoundT')}</div>
-            <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{fresh ? L('owner.custNoneS') : L('owner.custNotFoundS')}</p>
+            <Icon d={IC.users} size={34} color="#56625f" />
+            <div style={{ marginTop: 8, fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{fresh ? L('owner.custNoneT') : L('owner.custNotFoundT')}</div>
+            <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{fresh ? L('owner.custNoneS') : L('owner.custNotFoundS')}</p>
           </div>
           {fresh && !isMgr && <button type="button" className={s.outline} style={{ marginTop: 8, minHeight: 48 }} onClick={onPoster}>{L('owner.printPoster')}</button>}
         </div>
       )}
-      <p style={{ margin: '16px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.custPrivacy')}</p>
+      <p style={{ margin: '16px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.custPrivacy')}</p>
     </>
   );
 }
 
-const CARD_BOX = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
+const CARD_BOX = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' } as const;
 
 type CustDetail = {
   cardId: string; status: string; phone: string; joined: string; stamps: number; round?: number; total: number; visitsHidden?: boolean;
@@ -139,10 +130,10 @@ export function Customer({ L, lang, isMgr, cardId, onFix }: { L: Lfn; lang: Lang
     <>
       <div style={{ ...CARD_BOX, marginTop: 4, padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ flex: 'none', width: 56, height: 56, borderRadius: '50%', background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.users} size={24} color="#444" /></span>
+          <span style={{ flex: 'none', width: 56, height: 56, borderRadius: '50%', background: '#fbf3ea', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={IC.users} size={24} color="#2f4a46" /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#333' }}>{d.phone}</div>
-            <div style={{ marginTop: 2, fontSize: 13, color: '#595959' }}>{[L('owner.joinedOn', { a: when(d.joined, lang) }), d.joinedVia === 'qr' ? L('owner.viaQr') : d.joinedVia === 'code' ? L('owner.viaCode') : ''].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}>{d.phone}</div>
+            <div style={{ marginTop: 2, fontSize: 13, color: '#56625f' }}>{[L('owner.joinedOn', { a: when(d.joined, lang) }), d.joinedVia === 'qr' ? L('owner.viaQr') : d.joinedVia === 'code' ? L('owner.viaCode') : ''].filter(Boolean).join(' · ')}</div>
           </div>
         </div>
         {paused && (
@@ -150,23 +141,23 @@ export function Customer({ L, lang, isMgr, cardId, onFix }: { L: Lfn; lang: Lang
             <Icon d={IC.lock} size={20} color="#b3261e" />
             <div>
               <div style={{ fontSize: 14, fontWeight: 700, color: '#b3261e' }}>{L('owner.cuPausedT')}</div>
-              <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.cuPausedS')}</div>
+              <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.cuPausedS')}</div>
             </div>
           </div>
         )}
-        <div style={{ marginTop: 14, borderTop: '1.5px dashed #d0d0d0' }} />
+        <div style={{ marginTop: 14, borderTop: '1.5px dashed #e3d3c1' }} />
         <div style={{ marginTop: 14, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.cardLbl')}</span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{L('owner.stampsOf', { a: d.stamps, b: d.total })}{(d.round ?? 1) > 1 ? ` · ${L('common.roundN', { a: d.round ?? 1 })}` : ''}</span>
+          <span style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.cardLbl')}</span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.stampsOf', { a: d.stamps, b: d.total })}{(d.round ?? 1) > 1 ? ` · ${L('common.roundN', { a: d.round ?? 1 })}` : ''}</span>
         </div>
         <ul aria-hidden="true" style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {Array.from({ length: d.total }, (_, i) => <li key={i} style={{ width: 24, height: 24, boxSizing: 'border-box', borderRadius: '50%', border: i < d.stamps ? '1.5px solid #333' : '1.5px dashed #bdbdbd', background: i < d.stamps ? '#333' : '#fff' }} />)}
+          {Array.from({ length: d.total }, (_, i) => <li key={i} style={{ width: 24, height: 24, boxSizing: 'border-box', borderRadius: '50%', border: i < d.stamps ? '1.5px solid #0f3d3a' : '1.5px dashed #d9c9b5', background: i < d.stamps ? '#0f3d3a' : '#fff' }} />)}
         </ul>
-        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{d.reward?.state === 'waiting' ? L('owner.nextReady') : L('owner.nextLeft', { a: d.total - d.stamps })}</p>
+        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{d.reward?.state === 'waiting' ? L('owner.nextReady') : L('owner.nextLeft', { a: d.total - d.stamps })}</p>
         {d.reward && (
           <div style={{ marginTop: 12, padding: '10px 12px', border: '1.5px dashed #9a9a9a', borderRadius: 10, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <Icon d={FX.gift} size={22} color="#333" />
-            <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{d.reward.state === 'waiting' ? L('owner.rwWaiting', { a: d.reward.name, b: d.reward.days }) : L('owner.rwExpired', { a: d.reward.name, b: d.reward.days })}</div>
+            <Icon d={FX.gift} size={22} color="#0f3d3a" />
+            <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{d.reward.state === 'waiting' ? L('owner.rwWaiting', { a: d.reward.name, b: d.reward.days }) : L('owner.rwExpired', { a: d.reward.name, b: d.reward.days })}</div>
           </div>
         )}
       </div>
@@ -175,16 +166,16 @@ export function Customer({ L, lang, isMgr, cardId, onFix }: { L: Lfn; lang: Lang
       <div style={{ ...CARD_BOX, padding: '6px 16px' }}>
         {d.visitsHidden && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '2px 0 10px' }}>
-            <Icon d={FX.hidden} size={22} color="#595959" />
-            <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.hiddenNote')}</p>
+            <Icon d={FX.hidden} size={22} color="#56625f" />
+            <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.hiddenNote')}</p>
           </div>
         )}
         {evs.map((e, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '11px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0' }}>
-            <Icon d={e.ico} size={20} color="#444" />
+          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '11px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf' }}>
+            <Icon d={e.ico} size={20} color="#2f4a46" />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{e.t}</div>
-              <div style={{ marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#595959' }}>{e.s}</div>
+              <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{e.t}</div>
+              <div style={{ marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{e.s}</div>
             </div>
           </div>
         ))}
@@ -193,17 +184,17 @@ export function Customer({ L, lang, isMgr, cardId, onFix }: { L: Lfn; lang: Lang
       <div className={s.section} style={{ marginTop: 22 }}>{L('owner.fixLbl')}</div>
       <div style={{ ...CARD_BOX, marginTop: 12, padding: '0 16px' }}>
         {rows.map(([k, ico, t, sb], i) => (
-          <button key={k} type="button" onClick={() => setFix(k)} style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
-            <Icon d={ico} size={22} color="#444" />
+          <button key={k} type="button" onClick={() => setFix(k)} style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+            <Icon d={ico} size={22} color="#2f4a46" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{t}</span>
-              {sb && <span style={{ display: 'block', marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sb}</span>}
+              {sb && <span style={{ display: 'block', marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sb}</span>}
             </span>
-            <Icon d={IC.chev} size={18} color="#8a8a8a" />
+            <Icon d={IC.chev} size={18} color="#8b958f" />
           </button>
         ))}
       </div>
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.fixNote')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.fixNote')}</p>
     </>
   );
 }
@@ -211,8 +202,7 @@ export function Customer({ L, lang, isMgr, cardId, onFix }: { L: Lfn; lang: Lang
 export type FixKind = 'add' | 'remove' | 'undo' | 'extend' | 'pause' | 'resume';
 export type FixDoneInfo = { kind: FixKind; n: number; who: string; now: number; total: number; reward: string; days: number };
 const FD_IC = { bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0', log: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2' };
-const FX_CHIP = (on: boolean) => ({ minHeight: 44, padding: '0 16px', borderRadius: 22, border: on ? '1.5px solid #333' : '1.5px solid #bdbdbd', background: on ? '#333' : '#fff', color: on ? '#fff' : '#333', font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.3, cursor: 'pointer' }) as const;
-const FX_LBL = { margin: '16px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#595959' } as const;
+const FX_LBL = { margin: '16px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#56625f' } as const;
 /** OwnFix: one fix to a customer's card, with what changes, what the customer is told, a reason and the PIN. */
 export function FixScreen({ L, lang, cardId, kind, shopName, onDone }: { L: Lfn; lang: Lang; cardId: string; kind: FixKind; shopName: string; onDone: (info: FixDoneInfo) => void }) {
   const c = useLoad<CustDetail>(`/owner/customers/${cardId}`);
@@ -273,16 +263,16 @@ export function FixScreen({ L, lang, cardId, kind, shopName, onDone }: { L: Lfn;
   };
   return (
     <>
-      <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#333' }}>{L(`owner.fxTitle_${kind}`)}</h1>
-      <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L(`owner.fxHelp_${kind}`, { a: who })}</p>
+      <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}>{L(`owner.fxTitle_${kind}`)}</h1>
+      <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L(`owner.fxHelp_${kind}`, { a: who })}</p>
       {(kind === 'remove' || kind === 'add') && (
         <div style={{ ...CARD_BOX, marginTop: 14, padding: '4px 14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56 }}>
-            <span style={{ fontSize: 14, color: '#333', flex: 1 }}>{kind === 'remove' ? L('owner.fxHowMany') : L('owner.fxHowManyAdd')}</span>
+            <span style={{ fontSize: 14, color: '#0f3d3a', flex: 1 }}>{kind === 'remove' ? L('owner.fxHowMany') : L('owner.fxHowManyAdd')}</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button type="button" aria-label="-" style={FX_STEP} onClick={() => setN(Math.max(1, n - 1))}><Icon d={FX.minus} size={20} color="#333" /></button>
-              <span aria-live="polite" style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#333' }}>{n}</span>
-              <button type="button" aria-label="+" style={FX_STEP} onClick={() => setN(Math.min(maxN, n + 1))}><Icon d={FX.plus} size={20} color="#333" /></button>
+              <button type="button" aria-label="-" style={FX_STEP} onClick={() => setN(Math.max(1, n - 1))}><Icon d={FX.minus} size={20} color="#0f3d3a" /></button>
+              <span aria-live="polite" style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#0f3d3a' }}>{n}</span>
+              <button type="button" aria-label="+" style={FX_STEP} onClick={() => setN(Math.min(maxN, n + 1))}><Icon d={FX.plus} size={20} color="#0f3d3a" /></button>
             </span>
           </div>
         </div>
@@ -291,38 +281,38 @@ export function FixScreen({ L, lang, cardId, kind, shopName, onDone }: { L: Lfn;
         <>
           <div style={FX_LBL}>{L('owner.fxDaysLbl')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {[7, 14, 30].map((v) => <button key={v} type="button" aria-pressed={days === v} style={FX_CHIP(days === v)} onClick={() => setDays(v)}>{L('owner.plusDays', { a: v })}</button>)}
+            <Choice style={{ flex: 1 }} label={L('owner.fxDaysLbl')} value={days} onChange={setDays} options={[7, 14, 30].map((v) => [v, L('owner.plusDays', { a: v })] as const)} />
           </div>
         </>
       )}
       {(kind === 'undo' || kind === 'extend') && (
         <div style={{ ...CARD_BOX, marginTop: 14, padding: 16 }}>
-          <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.fxRewardLbl')}</div>
-          <div style={{ marginTop: 6, fontSize: 16, fontWeight: 700, color: '#333' }}>{reward}</div>
-          <div style={{ marginTop: 2, fontSize: 13, color: '#595959' }}>
+          <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.fxRewardLbl')}</div>
+          <div style={{ marginTop: 6, fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{reward}</div>
+          <div style={{ marginTop: 2, fontSize: 13, color: '#56625f' }}>
             {kind === 'undo' ? L('owner.fxRewardGiven', { a: d.lastReward ? when(d.lastReward, lang) : '' }) : d.reward?.state === 'expired' ? L('owner.rwExpired2', { a: d.reward.days }) : L('owner.rwLeft', { a: d.reward?.days ?? 0 })}
           </div>
         </div>
       )}
       <div style={{ ...CARD_BOX, marginTop: 14, padding: 14 }}>
-        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.fxAfter')}</div>
-        <div style={{ marginTop: 6, fontSize: 15, lineHeight: '21px', fontWeight: 700, color: '#333' }}>{impact}</div>
-        <div style={{ marginTop: 4, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.fxTold')}</div>
+        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.fxAfter')}</div>
+        <div style={{ marginTop: 6, fontSize: 15, lineHeight: '21px', fontWeight: 700, color: '#0f3d3a' }}>{impact}</div>
+        <div style={{ marginTop: 4, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.fxTold')}</div>
       </div>
       <div style={{ ...CARD_BOX, marginTop: 12, padding: 14 }}>
-        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.fxMsgLbl')}</div>
-        <div style={{ marginTop: 6, fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{msg[0]}</div>
-        <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#444' }}>{msg[1]}</div>
-        <div style={{ marginTop: 6, fontSize: 13, lineHeight: '18px', color: '#595959' }}>{L('owner.fxMsgNote')}</div>
+        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.fxMsgLbl')}</div>
+        <div style={{ marginTop: 6, fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{msg[0]}</div>
+        <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#2f4a46' }}>{msg[1]}</div>
+        <div style={{ marginTop: 6, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.fxMsgNote')}</div>
       </div>
       <div style={{ ...FX_LBL, marginTop: 18 }}>{L('owner.fxReasonLbl')}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {reasons.map(([k, l]) => <button key={k} type="button" aria-pressed={reason === k} style={FX_CHIP(reason === k)} onClick={() => { setReason(k); setErrR(false); }}>{l}</button>)}
+        <Choice style={{ flex: 1 }} label={L('owner.fxReasonLbl')} value={reason} onChange={(k) => { setReason(k); setErrR(false); }} options={reasons} />
       </div>
       <p role="alert" style={{ margin: '6px 4px 0', fontSize: 13, lineHeight: '18px', color: '#b3261e' }}>{errR ? L('owner.fxNeedReason') : ''}</p>
-      <label htmlFor="f_note" style={{ display: 'block', margin: '12px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{L('owner.fxNoteLbl')}</label>
+      <label htmlFor="f_note" style={{ display: 'block', margin: '12px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#56625f' }}>{L('owner.fxNoteLbl')}</label>
       <input id="f_note" className={s.input} type="text" maxLength={80} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
-      <label htmlFor="f_fxpin" style={{ display: 'block', margin: '14px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{L('owner.fxPinLbl')}</label>
+      <label htmlFor="f_fxpin" style={{ display: 'block', margin: '14px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#56625f' }}>{L('owner.fxPinLbl')}</label>
       <input id="f_fxpin" className={s.input} type="password" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="------" value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setErrP(''); }} />
       <p role="alert" style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#b3261e' }}>{errP === 'len' ? L('owner.fxPinLen') : errP === 'wrong' ? L('owner.fxPinWrong') : err}</p>
       <button type="button" className={s.cta} aria-busy={busy} disabled={busy} onClick={submit}>{cta}</button>
@@ -341,17 +331,17 @@ export function FixDone({ L, info, onDone, onLog }: { L: Lfn; info: FixDoneInfo;
   return (
     <>
       <div style={{ marginTop: 22, textAlign: 'center' }}>
-        <div className="tc-slam-work" style={{ display: 'inline-flex', width: 84, height: 84, borderRadius: '50%', background: '#333', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="tc-slam-work" style={{ display: 'inline-flex', width: 84, height: 84, borderRadius: '50%', background: '#0f3d3a', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </div>
-        <h1 role="status" style={{ margin: '18px 0 0', fontSize: 22, fontWeight: 700, color: '#333' }}>{counted ? L(`owner.fdTitle_${kind}`, {}, info.n) : L(`owner.fdTitle_${kind}`)}</h1>
-        <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '22px', color: '#444' }}>{sub}</p>
+        <h1 role="status" style={{ margin: '18px 0 0', fontSize: 22, fontWeight: 700, color: '#0f3d3a' }}>{counted ? L(`owner.fdTitle_${kind}`, {}, info.n) : L(`owner.fdTitle_${kind}`)}</h1>
+        <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '22px', color: '#2f4a46' }}>{sub}</p>
       </div>
       <div style={{ ...CARD_BOX, marginTop: 22, padding: '4px 16px' }}>
         {rows.map(([ico, t], i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0' }}>
-            <Icon d={ico} size={20} color="#444" />
-            <span style={{ fontSize: 14, lineHeight: '20px', color: '#444' }}>{t}</span>
+          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf' }}>
+            <Icon d={ico} size={20} color="#2f4a46" />
+            <span style={{ fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{t}</span>
           </div>
         ))}
       </div>

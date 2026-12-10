@@ -8,6 +8,7 @@ import { formatDay } from './owner-more';
 import type { Claim, PayTo } from './owner-pay';
 import { IC, Icon, useLoad, type Lfn } from './owner-ui';
 import s from './app.module.css';
+import { Choice } from './choice';
 
 /**
  * Owner trial, invoice, lock and renew screens from the refreshed prototype (DECISIONS 2026-11-23):
@@ -17,8 +18,8 @@ import s from './app.module.css';
  */
 
 const RED = '#b3261e';
-const CARD = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
-const DASH = '1.5px dashed #d0d0d0';
+const CARD = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' } as const;
+const DASH = '1.5px dashed #e3d3c1';
 const WARN = 'M12 8v5M12 16.5v.01M12 3l10 18H2z';
 const SHIELD = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z';
 const LOCK = 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z';
@@ -45,22 +46,22 @@ function KvCard({ rows, mt = 10 }: { rows: Array<[string, string, string?]>; mt?
     <div style={{ ...CARD, marginTop: mt, padding: '4px 16px' }}>
       {rows.map(([k, v, c], i) => (
         <div key={k} className={s.kvLine} style={{ borderTop: i ? DASH : 'none' }}>
-          <span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: c ?? '#333', textAlign: 'right' }}>{v}</span>
+          <span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: c ?? '#0f3d3a', textAlign: 'right' }}>{v}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function Note({ icon, color = '#333', border, title, text, sub }: { icon: string; color?: string; border?: string; title?: string; text: string; sub?: string }) {
+function Note({ icon, color = '#0f3d3a', border, title, text, sub }: { icon: string; color?: string; border?: string; title?: string; text: string; sub?: string }) {
   return (
     <div style={{ ...CARD, marginTop: 12, padding: 14, border }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
         <span style={{ flex: 'none' }}><Icon d={icon} size={22} color={color} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           {title && <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color }}>{title}</div>}
-          <p style={{ margin: title ? '4px 0 0' : 0, fontSize: 14, lineHeight: '20px', color: '#333', wordBreak: 'break-word' }}>{text}</p>
-          {sub && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</p>}
+          <p style={{ margin: title ? '4px 0 0' : 0, fontSize: 14, lineHeight: '20px', color: '#0f3d3a', wordBreak: 'break-word' }}>{text}</p>
+          {sub && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</p>}
         </div>
       </div>
     </div>
@@ -75,7 +76,7 @@ function statRows(L: Lfn, st: Stats): Array<[string, string]> {
 /** Payment sent and waiting, or the last one refused, as on the invoice and lock boards. */
 function ClaimNote({ L, lang, bill }: { L: Lfn; lang: Lang; bill: Bill }) {
   const w = waiting(bill);
-  if (w) return <Note icon={IC.check} border="1.5px solid #333" title={L('owner.spCardT')} text={`${birr(L, w.amount)} · ${dayOf(lang, w.paidOn)}`} sub={L('owner.spCardWait')} />;
+  if (w) return <Note icon={IC.check} border="1.5px solid #0f3d3a" title={L('owner.spCardT')} text={`${birr(L, w.amount)} · ${dayOf(lang, w.paidOn)}`} sub={L('owner.spCardWait')} />;
   const r = lastRejected(bill);
   if (r) return <Note icon={WARN} color={RED} border={`1.5px solid ${RED}`} title={L('owner.spRejT')} text={r.reason ?? ''} sub={`${birr(L, r.amount)} · ${dayOf(lang, r.paidOn)}`} />;
   return null;
@@ -98,14 +99,14 @@ export function TrialBanner({ L, lang, onInvoice }: { L: Lfn; lang: Lang; onInvo
     : left === 0 ? L('owner.trBanLast') : b.extended ? L('owner.trBanTExt', { a: left }, left) : L('owner.trBanT', { a: left }, left);
   const sub = sent ? L('owner.trBanWaitS') : renewOpen ? L('owner.rnAttnSub', { a: dayOf(lang, b.dueOn!) })
     : b.extended ? L('owner.trBanSExt', { a: ends }) : L('owner.trBanS', { a: ends, b: b.graceDays });
-  const color = soon && !sent ? RED : '#333';
+  const color = soon && !sent ? RED : '#0f3d3a';
   return (
     <div style={{ ...CARD, marginTop: 12, padding: 16, border: soon && !sent ? `1.5px dashed ${RED}` : '1.5px dashed #9a9a9a' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <span style={{ flex: 'none' }}><Icon d={IC.clock} size={24} color="#444" /></span>
+        <span style={{ flex: 'none' }}><Icon d={IC.clock} size={24} color="#2f4a46" /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color }}>{title}</div>
-          <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</p>
+          <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</p>
         </div>
       </div>
       <button type="button" className={s.outline} style={{ marginTop: 12, minHeight: 46 }} onClick={onInvoice}>{L('owner.trSeeInv')}</button>
@@ -130,9 +131,9 @@ function InvoiceBody({ L, lang, bill: b, onPay, onAsk, big }: { L: Lfn; lang: La
   return (
     <>
       <ClaimNote L={L} lang={lang} bill={b} />
-      <div style={{ ...CARD, marginTop: big ? 14 : 6, padding: 18, border: big ? '1.5px solid #333' : undefined }}>
-        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.invNoLbl')} {b.invoiceNo ?? ''}</div>
-        <div style={{ marginTop: big ? 4 : 6, fontSize: big ? 36 : 34, lineHeight: big ? '42px' : '40px', fontWeight: 700, color: '#333' }}>{birr(L, b.balance)}</div>
+      <div style={{ ...CARD, marginTop: big ? 14 : 6, padding: 18, border: big ? '1.5px solid #0f3d3a' : undefined }}>
+        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.invNoLbl')} {b.invoiceNo ?? ''}</div>
+        <div style={{ marginTop: big ? 4 : 6, fontSize: big ? 36 : 34, lineHeight: big ? '42px' : '40px', fontWeight: 700, color: '#0f3d3a' }}>{birr(L, b.balance)}</div>
         {b.dueOn && <div style={{ marginTop: big ? 2 : 4, fontSize: 14, lineHeight: '20px', fontWeight: 700, color: RED }}>{late ? L('owner.invDueLate', { a: dayOf(lang, b.dueOn) }) : L('owner.invDue', { a: dayOf(lang, b.dueOn) })}</div>}
       </div>
       <KvCard rows={[
@@ -145,7 +146,7 @@ function InvoiceBody({ L, lang, bill: b, onPay, onAsk, big }: { L: Lfn; lang: La
       {b.ask && <Note icon={IC.clock} text={L('owner.lkAskWait', { a: b.ask.days })} />}
       <div className={s.section}>{L('owner.invHowT')}</div>
       <KvCard mt={0} rows={[[L('owner.soCash'), b.payTo.cash || L('owner.payToNone')]]} />
-      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.invHowNote')}</p>
+      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.invHowNote')}</p>
       {!big && (
         <>
           <div className={s.section}>{trial ? L('owner.invGotLbl') : L('owner.rnGotLbl')}</div>
@@ -162,7 +163,7 @@ function PayButtons({ L, bill: b, onPay, onAsk }: { L: Lfn; bill: Bill; onPay: (
   const rejected = !sent && !!lastRejected(b);
   return (
     <>
-      <button type="button" className={s.cta} style={{ marginTop: 18, background: sent ? '#b8b8b8' : '#333' }} disabled={sent || b.balance <= 0} onClick={() => onPay(b.balance)}>
+      <button type="button" className={s.cta} style={{ marginTop: 18, background: sent ? '#d9c9b5' : '#0f3d3a' }} disabled={sent || b.balance <= 0} onClick={() => onPay(b.balance)}>
         {sent ? L('owner.spBanT') : rejected ? L('owner.spSubmitAgain') : L('owner.spSubmit')}
       </button>
       {b.kind === 'trial' && (
@@ -187,21 +188,21 @@ export function LockScreen({ L, lang, isMgr, lock, onPay, onAsk, reloadKey }: { 
   const st = lock.stats;
   const phone = help.data?.phone;
   return (
-    <div role="alertdialog" aria-modal="true" aria-labelledby="lkTitle" className="tc-fade" style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#f3f3f3' }}>
+    <div role="alertdialog" aria-modal="true" aria-labelledby="lkTitle" className="tc-fade" style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#fbf3ea' }}>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', boxSizing: 'border-box', padding: '22px 23px 18px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ flex: 'none', display: 'inline-flex', width: 48, height: 48, borderRadius: '50%', border: `2.5px solid ${RED}`, background: '#fff', alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={LOCK} size={24} color={RED} />
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 id="lkTitle" style={{ margin: 0, fontSize: 19, lineHeight: '24px', fontWeight: 700, color: '#333' }}>{title}</h1>
+            <h1 id="lkTitle" style={{ margin: 0, fontSize: 19, lineHeight: '24px', fontWeight: 700, color: '#0f3d3a' }}>{title}</h1>
           </div>
         </div>
-        <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', color: '#444' }}>{sub}</p>
+        <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{sub}</p>
 
         {isMgr && (
-          <div style={{ ...CARD, marginTop: 14, padding: 16, border: '1.5px solid #333' }}>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#333' }}>{L('owner.lkMgrText')}</p>
+          <div style={{ ...CARD, marginTop: 14, padding: 16, border: '1.5px solid #0f3d3a' }}>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#0f3d3a' }}>{L('owner.lkMgrText')}</p>
           </div>
         )}
         {!isMgr && bill.data && <InvoiceBody L={L} lang={lang} bill={bill.data} onPay={onPay} onAsk={onAsk} big />}
@@ -212,22 +213,22 @@ export function LockScreen({ L, lang, isMgr, lock, onPay, onAsk, reloadKey }: { 
             <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {statRows(L, st).map(([l, v]) => (
                 <div key={l} style={{ ...CARD, padding: '12px 14px' }}>
-                  <div style={{ fontSize: 24, lineHeight: '28px', fontWeight: 700, color: '#333' }}>{v}</div>
-                  <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#595959' }}>{l}</div>
+                  <div style={{ fontSize: 24, lineHeight: '28px', fontWeight: 700, color: '#0f3d3a' }}>{v}</div>
+                  <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{l}</div>
                 </div>
               ))}
             </div>
-            {st.best && <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.lkBest', { a: weekday(lang, st.best.weekday), b: st.best.stamps })}</p>}
+            {st.best && <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.lkBest', { a: weekday(lang, st.best.weekday), b: st.best.stamps })}</p>}
           </>
         )}
         <div style={{ ...CARD, marginTop: 14, padding: 14 }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-            <span style={{ flex: 'none' }}><Icon d={SHIELD} size={22} color="#444" /></span>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#444' }}>{L('owner.lkSafe')}</p>
+            <span style={{ flex: 'none' }}><Icon d={SHIELD} size={22} color="#2f4a46" /></span>
+            <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#2f4a46' }}>{L('owner.lkSafe')}</p>
           </div>
         </div>
         {phone && (
-          <a href={`tel:${phone.replace(/\s+/g, '')}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', minHeight: 44, marginTop: 6, padding: '6px 12px', fontSize: 14, lineHeight: '20px', color: '#444', textDecoration: 'underline' }}>
+          <a href={`tel:${phone.replace(/\s+/g, '')}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', minHeight: 44, marginTop: 6, padding: '6px 12px', fontSize: 14, lineHeight: '20px', color: '#2f4a46', textDecoration: 'underline' }}>
             {L('owner.trHelpCall', { a: phone })}
           </a>
         )}
@@ -261,9 +262,7 @@ export function AskSheet({ L, onClose, onSent }: { L: Lfn; onClose: () => void; 
         <h2 id="askTitle" className={s.h1} style={{ fontSize: 20 }}>{L('owner.shAskT')}</h2>
         <p className={s.help}>{L('owner.shAskSub')}</p>
         <div className={s.label}>{L('owner.shAskLbl')}</div>
-        <div className={s.chips} style={{ marginTop: 0 }}>
-          {[7, 14, 30].map((n) => <button key={n} type="button" className={s.chip} aria-pressed={days === n} onClick={() => { setDays(n); setErr(''); }}>{L('owner.shDays', { a: n })}</button>)}
-        </div>
+        <Choice label={L('owner.shAskLbl')} value={days} onChange={(n) => { setDays(n); setErr(''); }} options={[7, 14, 30].map((n) => [n, L('owner.shDays', { a: n })] as const)} />
         <label className={s.label} htmlFor="ask-why">{L('owner.shAskWhyLbl')}</label>
         <input id="ask-why" className={s.input} value={why} maxLength={200} autoComplete="off" placeholder={L('owner.shAskWhyPh')} onChange={(e) => setWhy(e.target.value)} />
         <p role="alert" className={s.alert}>{err}</p>

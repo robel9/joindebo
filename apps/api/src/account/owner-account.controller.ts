@@ -73,6 +73,8 @@ export class OwnerAccountController {
       const lang = await smsLanguage(tx, phone, 'person');
       await this.sms.send(tx, old.phone, 'phone_changed', smsText(lang, 'phoneChanged', { a: `•••${phone.slice(-4)}` }), { language: lang });
       await tx`update tc.session set revoked_at = now() where actor_id = ${a.id} and id <> ${a.sessionId ?? null} and revoked_at is null`;
+      // New number: remembered devices need a code again (DECISIONS 2026-12-10).
+      await tx`update tc.trusted_device set revoked_at = now() where person_id = ${a.id} and revoked_at is null`;
       await writeAudit(tx, { actorType: a.type, actorId: a.id, businessId: a.businessId!, ip: req.ip, type: 'owner.phone_changed', text: 'Phone number changed', detail: { to: `•••${phone.slice(-4)}` } });
       return { phone };
     });

@@ -21,7 +21,7 @@ export function ShopList({ L, shops, onPick }: { L: (k: MessageKey) => string; s
               <span className={s.shopBrand}>{sh.businessName}</span>
               <span className={s.shopBranch}>{sh.branchName}</span>
             </span>
-            {sh.current && <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: '#333' }}>{L('staff.shopNow')}</span>}
+            {sh.current && <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: '#0f3d3a' }}>{L('staff.shopNow')}</span>}
           </button>
         </li>
       ))}

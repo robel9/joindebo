@@ -7,6 +7,7 @@ import { ApiFailure, STAMP_ICON_IDS, authed, stampIconPath } from '@temelash/ui'
 import { fgFor } from './owner-more';
 import { IC, Icon, Row, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import s from './app.module.css';
+import { Choice } from './choice';
 import type { Screen } from './owner-app';
 import { BOX, type Branch, DAYS, FX, FX_STEP, type Person, type Rules } from './owner-shared';
 import { BoardRow } from './owner-team';
@@ -93,7 +94,7 @@ export function CardEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => voi
         <>
           <input className={s.input} aria-label={L('owner.cdEarlyName')} value={early.reward} maxLength={60} onChange={(e) => setEarly((x) => (x ? { ...x, reward: e.target.value } : x))} />
           <div className={s.label}>{L('owner.cdAt')}</div>
-          <div className={s.chips} style={{ marginTop: 0 }}>{Array.from({ length: Math.max(0, full - 2) }, (_, i) => i + 2).map((n) => <button key={n} type="button" className={s.chip} aria-pressed={early.at === n} onClick={() => setEarly((x) => (x ? { ...x, at: n } : x))}>{n}</button>)}</div>
+          <Choice label={L('owner.cdAt')} value={early.at} onChange={(n) => setEarly((x) => (x ? { ...x, at: n } : x))} options={Array.from({ length: Math.max(0, full - 2) }, (_, i) => [i + 2, String(i + 2)] as const)} />
           <button type="button" className={s.ghost} onClick={() => setEarly(null)}>{L('owner.cancel')}</button>
         </>
       ) : (
@@ -101,8 +102,8 @@ export function CardEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => voi
       )}
       {look.data && icon && <StampFace L={L} color={look.data.color} icon={icon} onPick={setIcon} />}
       <div style={{ ...BOX, marginTop: 12, padding: 14 }}>
-        <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{changed ? L('owner.cdChangeT') : L('owner.cdSameT')}</div>
-        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{changed ? L('owner.cdKeep') : L('owner.cdSame')}</p>
+        <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{changed ? L('owner.cdChangeT') : L('owner.cdSameT')}</div>
+        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{changed ? L('owner.cdKeep') : L('owner.cdSame')}</p>
       </div>
       <button type="button" className={s.cta} disabled={!main || (!!early && (!early.reward || early.at >= full))} onClick={() => (changed ? setAsk(true) : save())}>{L('owner.save')}</button>
       {ask && (
@@ -129,17 +130,17 @@ function useRules() {
   return { v, set, save };
 }
 
-const RBOX = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
+const RBOX = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' } as const;
 
 function Stepper({ label, value, unit, dec, inc }: { label: string; value: string; unit?: string; dec: () => void; inc: () => void }) {
-  const btn = { width: 44, height: 44, padding: 0, border: '1.5px solid #444', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
+  const btn = { width: 44, height: 44, padding: 0, border: '1.5px solid #d9c9b5', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56 }}>
-      <span style={{ fontSize: 14, color: '#333', flex: 1 }}>{label}</span>
+      <span style={{ fontSize: 14, color: '#0f3d3a', flex: 1 }}>{label}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <button type="button" aria-label="-" onClick={dec} style={btn}><Icon d="M5 12h14" size={20} color="#333" /></button>
-        <span style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#333' }}>{value} {unit && <span style={{ fontSize: 13, color: '#555', fontWeight: 400 }}>{unit}</span>}</span>
-        <button type="button" aria-label="+" onClick={inc} style={btn}><Icon d="M12 5v14M5 12h14" size={20} color="#333" /></button>
+        <button type="button" aria-label="-" onClick={dec} style={btn}><Icon d="M5 12h14" size={20} color="#0f3d3a" /></button>
+        <span style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#0f3d3a' }}>{value} {unit && <span style={{ fontSize: 13, color: '#56625f', fontWeight: 400 }}>{unit}</span>}</span>
+        <button type="button" aria-label="+" onClick={inc} style={btn}><Icon d="M12 5v14M5 12h14" size={20} color="#0f3d3a" /></button>
       </span>
     </div>
   );
@@ -162,45 +163,43 @@ export function TeamRules({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void
         <Stepper label={L('owner.ruPerHour')} value={String(limit)} dec={() => set({ hourlyLimit: Math.max(5, limit - 5) })} inc={() => set({ hourlyLimit: Math.min(200, limit + 5) })} />
         {peak > 0 && (
           <>
-            <div style={{ marginTop: 6, borderTop: '1.5px dashed #d0d0d0' }} />
+            <div style={{ marginTop: 6, borderTop: '1.5px dashed #e3d3c1' }} />
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <Icon d={IC.chart} size={22} color="#444" />
+              <Icon d={IC.chart} size={22} color="#2f4a46" />
               <div>
-                <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{L('owner.ruPeakTitle', { a: peak })}</div>
-                <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{limit < peak ? L('owner.ruPeakLow', { a: peak }) : limit > 80 ? L('owner.ruPeakHigh') : L('owner.ruPeakOk', { a: limit })}</p>
+                <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{L('owner.ruPeakTitle', { a: peak })}</div>
+                <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{limit < peak ? L('owner.ruPeakLow', { a: peak }) : limit > 80 ? L('owner.ruPeakHigh') : L('owner.ruPeakOk', { a: limit })}</p>
               </div>
             </div>
           </>
         )}
       </div>
-      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.ruOver')}</p>
+      <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.ruOver')}</p>
       {own.length > 0 && (
         <>
           <div className={s.section} style={{ marginTop: 18 }}>{L('owner.ruOwnLbl')}</div>
           <div style={{ ...RBOX, padding: '4px 16px' }}>
-            {own.map((p, i) => <div key={p.id} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}><span style={{ color: '#444' }}>{p.name}</span><span style={{ fontWeight: 700, color: '#333' }}>{L('owner.perHour', { a: p.hourlyLimit! })}</span></div>)}
+            {own.map((p, i) => <div key={p.id} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #ecdfcf' : 'none' }}><span style={{ color: '#2f4a46' }}>{p.name}</span><span style={{ fontWeight: 700, color: '#0f3d3a' }}>{L('owner.perHour', { a: p.hourlyLimit! })}</span></div>)}
           </div>
-          <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.ruOwnHelp')}</p>
+          <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.ruOwnHelp')}</p>
         </>
       )}
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.ruPinLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {[0, 60, 90, 180].map((n) => <button key={n} type="button" className={s.chip} aria-pressed={v.pinDays === n} onClick={() => set({ pinDays: n })}>{n ? L('owner.pxDays', { a: n }, n) : L('owner.pxNever')}</button>)}
-      </div>
-      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{v.pinDays ? L('owner.ruPinHelp') : L('owner.ruPinHelpNever')}</p>
+      <Choice label={L('owner.ruPinLbl')} value={v.pinDays} onChange={(n) => set({ pinDays: n })} options={[0, 60, 90, 180].map((n) => [n, n ? L('owner.pxDays', { a: n }, n) : L('owner.pxNever')] as const)} />
+      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{v.pinDays ? L('owner.ruPinHelp') : L('owner.ruPinHelpNever')}</p>
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.ruHandLbl')}</div>
       <div role="radiogroup" aria-label={L('owner.ruHandLbl')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {hand.map(([k, t, sub]) => {
           const on = v.handTyped === k;
           return (
             <button key={k} type="button" role="radio" aria-checked={on} onClick={() => set({ handTyped: k })}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10, border: on ? '1.5px solid #333' : '1.5px solid #e0e0e0', background: '#fff', display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
-              <span style={{ flex: 'none', marginTop: 2, width: 22, height: 22, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px solid #444', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ width: 12, height: 12, borderRadius: '50%', background: on ? '#333' : '#fff' }} />
+              style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10, border: on ? '1.5px solid #0f3d3a' : '1.5px solid #ecdfcf', background: '#fff', display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+              <span style={{ flex: 'none', marginTop: 2, width: 22, height: 22, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px solid #d9c9b5', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 12, height: 12, borderRadius: '50%', background: on ? '#0f3d3a' : '#fff' }} />
               </span>
               <span style={{ flex: 1 }}>
                 <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{t}</span>
-                <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</span>
               </span>
             </button>
           );
@@ -218,16 +217,15 @@ export function CardRules({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void
   const months = v.cardValidDays ? Math.round(v.cardValidDays / 30) : 12;
   const lines = [...(v.terms?.lines ?? []), '', '', ''].slice(0, 3);
   const setLine = (i: number, t: string) => { const next = [...lines]; next[i] = t; set({ terms: { lines: next } }); };
-  const chip = (on: boolean, label: string, go: () => void) => <button key={label} type="button" className={s.chip} aria-pressed={on} onClick={go}>{label}</button>;
   return (
     <>
       <p className={s.help}>{L('owner.crHelp')}</p>
       <div className={s.section} style={{ marginTop: 18 }}>{L('owner.crGapLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{[1, 2, 4, 8, 24].map((n) => chip(v.gapHours === n, L('owner.hoursN', { a: n }, n), () => set({ gapHours: n })))}</div>
-      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.crGapHelp')}</p>
+      <Choice label={L('owner.crGapLbl')} value={v.gapHours} onChange={(n) => set({ gapHours: n })} options={[1, 2, 4, 8, 24].map((n) => [n, L('owner.hoursN', { a: n }, n)] as const)} />
+      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.crGapHelp')}</p>
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.crValidLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{[7, 14, 30, 60, 90].map((n) => chip(v.rewardValidDays === n, L('owner.daysN', { a: n }, n), () => set({ rewardValidDays: n })))}</div>
-      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.crValidHelp')}</p>
+      <Choice label={L('owner.crValidLbl')} value={v.rewardValidDays} onChange={(n) => set({ rewardValidDays: n })} options={[7, 14, 30, 60, 90].map((n) => [n, L('owner.daysN', { a: n }, n)] as const)} />
+      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.crValidHelp')}</p>
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.crEndLbl')}</div>
       <div style={{ ...RBOX, marginTop: 12, padding: '0 16px' }}>
         <CardEndSwitch on={!!v.cardValidDays} title={L('owner.crEndT')} sub={L('owner.crEndS')} onToggle={() => set({ cardValidDays: v.cardValidDays ? null : 360 })} />
@@ -245,14 +243,14 @@ export function CardRules({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void
             <input id={`term${i}`} className={s.input} value={t} maxLength={90} autoComplete="off" onChange={(e) => setLine(i, e.target.value)} />
           </div>
         ))}
-        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.crTermsHelp')}</p>
+        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.crTermsHelp')}</p>
       </div>
       <div className={s.section} style={{ marginTop: 20 }}>{L('owner.crCostLbl')}</div>
       <div style={{ ...RBOX, marginTop: 10, padding: '4px 16px 16px' }}>
         <label htmlFor="cost" className={s.label} style={{ margin: '6px 0 6px' }}>{L('owner.crCost')}</label>
         <input id="cost" className={s.input} inputMode="numeric" maxLength={5} autoComplete="off" placeholder="45" value={v.rewardCostBirr ?? ''}
           onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); set({ rewardCostBirr: d ? Number(d) : null }); }} />
-        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.crCostHelp')}</p>
+        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.crCostHelp')}</p>
       </div>
       <button type="button" className={s.cta} disabled={!v.ladder.length} onClick={async () => { await save(); onSaved(L('owner.savedCardRules')); }}>{L('owner.save')}</button>
     </>
@@ -263,12 +261,12 @@ export function CardRules({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void
 function CardEndSwitch({ on, title, sub, onToggle }: { on: boolean; title: string; sub: string; onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onToggle}
-      style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, background: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+      style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, background: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{title}</span>
-        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</span>
+        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</span>
       </span>
-      <span style={{ flex: 'none', width: 46, height: 28, borderRadius: 14, background: on ? '#333' : '#cfcfcf', position: 'relative' }}>
+      <span style={{ flex: 'none', width: 46, height: 28, borderRadius: 14, background: on ? '#0f3d3a' : '#e3d3c1', position: 'relative' }}>
         <span className="tc-knob" style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff' }} />
       </span>
     </button>
@@ -281,7 +279,7 @@ export function ShopScreen({ L, isMgr, shop, branches, go }: { L: Lfn; isMgr: bo
   const look = useLoad<{ color: string; logoUrl: string | null }>('/owner/look');
   const gifts = useLoad<{ follow: { on: boolean }; review: { on: boolean } }>(isMgr ? null : '/owner/gifts');
   const r = rules.data;
-  const color = look.data?.color ?? '#333333';
+  const color = look.data?.color ?? '#0f3d3a';
   const fg = fgFor(color);
   const total = r?.stampsNeeded ?? 8;
   const ladder = r?.ladder ?? [];
@@ -297,7 +295,7 @@ export function ShopScreen({ L, isMgr, shop, branches, go }: { L: Lfn; isMgr: bo
   const group = (title: string, rows: R[]) => (
     <>
       <div className={s.section} style={{ marginTop: 22 }}>{title}</div>
-      <div style={{ boxSizing: 'border-box', marginTop: 12, padding: '0 16px', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+      <div style={{ boxSizing: 'border-box', marginTop: 12, padding: '0 16px', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
         {rows.map((x, i) => <BoardRow key={x.t} first={i === 0} ico={x.ico} t={x.t} sub={x.sub} onClick={() => go(x.to)} />)}
       </div>
     </>
@@ -307,24 +305,24 @@ export function ShopScreen({ L, isMgr, shop, branches, go }: { L: Lfn; isMgr: bo
     wifi: 'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01', menu: 'M4 5h16M4 10h16M4 15h10M4 20h7' };
   return (
     <>
-      <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#333' }}>{L('owner.shopTitle')}</h1>
-      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('owner.shopHelp')}</p>
+      <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.shopTitle')}</h1>
+      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('owner.shopHelp')}</p>
       <div className={s.section} style={{ margin: '14px 4px 0' }}>{L('owner.pvLbl')}</div>
-      <div role="img" aria-label={L('owner.pvAria')} style={{ marginTop: 12, borderRadius: 14, overflow: 'hidden', background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+      <div role="img" aria-label={L('owner.pvAria')} style={{ marginTop: 12, borderRadius: 14, overflow: 'hidden', background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
         <div style={{ background: color, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
           {look.data?.logoUrl ? <img src={look.data.logoUrl} alt="" width={40} height={40} style={{ borderRadius: '50%', background: '#fff', objectFit: 'cover' }} />
-            : <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: '50%', background: '#fff', color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>{(shop?.name ?? '').slice(0, 2).toUpperCase()}</span>}
+            : <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: '50%', background: '#fff', color: '#0f3d3a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>{(shop?.name ?? '').slice(0, 2).toUpperCase()}</span>}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: fg }}>{shop?.name ?? ''}</div>
             <div style={{ marginTop: 2, fontSize: 13, color: fg, opacity: 0.9 }}>{L('owner.pvSub')}</div>
           </div>
         </div>
         <div style={{ padding: '14px 16px 16px' }}>
-          <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.pvLoyal')}</div>
+          <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.pvLoyal')}</div>
           <ul aria-hidden="true" style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {Array.from({ length: total }, (_, k) => <li key={k} style={{ width: 26, height: 26, boxSizing: 'border-box', borderRadius: '50%', border: k < Math.min(5, total - 1) ? `1.5px solid ${color}` : '1.5px dashed #bdbdbd', background: k < Math.min(5, total - 1) ? color : '#fff' }} />)}
+            {Array.from({ length: total }, (_, k) => <li key={k} style={{ width: 26, height: 26, boxSizing: 'border-box', borderRadius: '50%', border: k < Math.min(5, total - 1) ? `1.5px solid ${color}` : '1.5px dashed #d9c9b5', background: k < Math.min(5, total - 1) ? color : '#fff' }} />)}
           </ul>
-          {foot && <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1.5px dashed #d0d0d0', fontSize: 13, lineHeight: '18px', color: '#444' }}>{foot}</div>}
+          {foot && <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1.5px dashed #e3d3c1', fontSize: 13, lineHeight: '18px', color: '#2f4a46' }}>{foot}</div>}
         </div>
       </div>
       {group(L('owner.grpCard'), [
@@ -355,22 +353,22 @@ export function Branches({ L, list, isMgr, onOpen }: { L: Lfn; list: Branch[]; i
   return (
     <>
       <p className={s.help}>{L('owner.brHelp')}</p>
-      <div style={{ boxSizing: 'border-box', marginTop: 12, padding: '0 16px', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
+      <div style={{ boxSizing: 'border-box', marginTop: 12, padding: '0 16px', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
         {list.map((b, i) => (
           <button key={b.id} type="button" disabled={isMgr} onClick={() => onOpen(b.id)}
-            style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: isMgr ? 'default' : 'pointer' }}>
-            <Icon d={PIN} size={22} color="#444" />
+            style={{ width: '100%', minHeight: 60, padding: '8px 0', border: 0, borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: isMgr ? 'default' : 'pointer' }}>
+            <Icon d={PIN} size={22} color="#2f4a46" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{b.name}</span>
-              <span style={{ display: 'block', marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.brSub', { a: b.address ?? '—', b: b.people?.length ?? 0 }, b.people?.length ?? 0)}</span>
+              <span style={{ display: 'block', marginTop: 1, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.brSub', { a: b.address ?? '—', b: b.people?.length ?? 0 }, b.people?.length ?? 0)}</span>
             </span>
-            <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: b.closedForNow ? '#b3261e' : '#333' }}>{b.closedForNow ? L('owner.brClosedTag') : L('owner.brOpenTag')}</span>
-            {!isMgr && <Icon d={IC.chev} size={18} color="#8a8a8a" />}
+            <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: b.closedForNow ? '#b3261e' : '#0f3d3a' }}>{b.closedForNow ? L('owner.brClosedTag') : L('owner.brOpenTag')}</span>
+            {!isMgr && <Icon d={IC.chev} size={18} color="#8b958f" />}
           </button>
         ))}
       </div>
       {!isMgr && <button type="button" className={s.outline} style={{ marginTop: 14, minHeight: 48 }} onClick={() => onOpen(null)}>{L('owner.brAddCta')}</button>}
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.brNote')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.brNote')}</p>
     </>
   );
 }
@@ -389,11 +387,11 @@ function HoursDay({ L, title, span, onSave, onAll, onClose }: { L: Lfn; title: s
   const out = closed ? null : [fromMin(open), close >= 1440 ? '23:59' : fromMin(close)];
   const step = (label: string, v: number, dec: () => void, inc: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56 }}>
-      <span style={{ fontSize: 14, color: '#333', flex: 1 }}>{label}</span>
+      <span style={{ fontSize: 14, color: '#0f3d3a', flex: 1 }}>{label}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <button type="button" aria-label="-" style={FX_STEP} onClick={dec}><Icon d={FX.minus} size={20} color="#333" /></button>
-        <span aria-live="polite" style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#333' }}>{v >= 1440 ? '24:00' : fromMin(v)}</span>
-        <button type="button" aria-label="+" style={FX_STEP} onClick={inc}><Icon d={FX.plus} size={20} color="#333" /></button>
+        <button type="button" aria-label="-" style={FX_STEP} onClick={dec}><Icon d={FX.minus} size={20} color="#0f3d3a" /></button>
+        <span aria-live="polite" style={{ minWidth: 62, textAlign: 'center', fontSize: 17, fontWeight: 700, color: '#0f3d3a' }}>{v >= 1440 ? '24:00' : fromMin(v)}</span>
+        <button type="button" aria-label="+" style={FX_STEP} onClick={inc}><Icon d={FX.plus} size={20} color="#0f3d3a" /></button>
       </span>
     </div>
   );
@@ -403,7 +401,7 @@ function HoursDay({ L, title, span, onSave, onAll, onClose }: { L: Lfn; title: s
         <h2 className={s.h1} style={{ fontSize: 20 }}>{title}</h2>
         <div style={{ ...BOX, marginTop: 4, padding: '4px 16px', opacity: closed ? 0.5 : 1 }}>
           {step(L('owner.hrOpen'), open, () => setOpen(Math.max(0, open - 30)), () => setOpen(Math.min(1410, open + 30)))}
-          <div style={{ marginTop: 4, borderTop: '1.5px dashed #d0d0d0' }} />
+          <div style={{ marginTop: 4, borderTop: '1.5px dashed #e3d3c1' }} />
           {step(L('owner.hrClose'), close, () => setClose(Math.max(30, close - 30)), () => setClose(Math.min(1440, close + 30)))}
         </div>
         <div style={{ ...BOX, marginTop: 12, padding: '0 16px' }}>
@@ -456,18 +454,18 @@ export function BranchForm({ L, lang, branch, onSaved }: { L: Lfn; lang: Lang; b
           </div>
           <p className={s.muted} style={{ margin: '8px 4px 0' }}>{L('owner.brClosedHelp')}</p>
           <div className={s.section}>{L('owner.brStaffLbl')}</div>
-          <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#444' }}>{branch.people?.length ? branch.people.join(', ') : L('owner.brNoStaff')}</p>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{branch.people?.length ? branch.people.join(', ') : L('owner.brNoStaff')}</p>
         </>
       ) : <p className={s.muted} style={{ margin: '8px 4px 0' }}>{L('owner.brAddNote')}</p>}
       <div className={s.section}>{L('owner.shHours')}</div>
-      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('owner.hrHelp')}</p>
+      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('owner.hrHelp')}</p>
       {/* OwnHours: a row per day with its hours and the Today tag; tapping opens OwnHoursDay. */}
       <div style={{ ...BOX, marginTop: 12, padding: '0 16px' }}>
         {DAYS.map((d, i) => <BoardRow key={d} first={i === 0} ico={IC.clock} t={dayName(i)} sub={hoursText(hours[d])} v={i === todayIndex() ? L('owner.todayTag') : undefined} onClick={() => setDay(i)} />)}
       </div>
       <button type="button" className={s.outline} style={{ marginTop: 14, minHeight: 48 }} onClick={() => { setHours(Object.fromEntries(DAYS.map((d) => [d, hours.mon ?? []])).valueOf() as Record<string, string[][]>); setNote(L('owner.hrAllToast', { a: dayName(0) })); }}>{L('owner.hrAll')}</button>
       {note && <p role="status" className={s.muted} style={{ margin: '6px 4px 0' }}>{note}</p>}
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.hrNote')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.hrNote')}</p>
       {day !== null && <HoursDay L={L} title={dayName(day)} span={hours[DAYS[day]]?.[0] ?? null}
         onSave={(span) => { const n = { ...hours }; if (span) n[DAYS[day]] = [span]; else delete n[DAYS[day]]; setHours(n); setDay(null); }}
         onAll={(span) => { setHours(Object.fromEntries(DAYS.filter(() => !!span).map((d) => [d, [span!]]))); setNote(L('owner.hrApplyToast')); setDay(null); }}

@@ -23,7 +23,8 @@ async function act(fn: () => Promise<unknown>) {
 }
 
 const CAT: Record<string, string> = { cafe: 'catCafe', salon: 'catSalon', spa: 'catSpa', restaurant: 'catRestaurant', car_wash: 'catCarWash', barber: 'catBarber', bakery: 'catBakery', food: 'catFood', other: 'catOther' };
-const cat = (c: string) => A(CAT[c] ?? 'catOther');
+// "Other" shows what the owner typed at sign-up (DECISIONS 2026-12-10).
+const cat = (c: string, other?: string | null) => (c === 'other' && other ? `${A('catOther')} · ${other}` : A(CAT[c] ?? 'catOther'));
 const TYPES: Array<[string, string, string]> = [['signup', 'tSignup', 'lSignup'], ['closing', 'tClosing', 'lClosing'], ['lost_phone', 'tLost', 'lLost'], ['deletion', 'tDeletion', 'lDeletion'], ['stand_order', 'tStand', 'lStand'], ['flag', 'tFlag', 'lFlag'], ['help', 'tHelp', 'lHelp'], ['trial_ext', 'tTrialExt', 'lTrialExt']];
 const typeL = (t: string) => A(TYPES.find((x) => x[0] === t)?.[2] ?? 'lPrivacy');
 const roleL = (r: string) => A(r === 'owner' ? 'roleOwner' : r === 'finance' ? 'roleFinance' : 'roleSupport');
@@ -81,7 +82,7 @@ export function OverviewPage({ ctx }: { ctx: Ctx }) {
 }
 
 // ---------------------------------------------------------------- Businesses
-interface BizRow { id: string; name: string; category: string; city: string; status: string; plan: string | null; createdAt: string; owner: string | null; ownerPhone: string | null; agent: string | null; customers: number; stamps30d: number; lastActive: string | null }
+interface BizRow { id: string; name: string; category: string; categoryOther?: string | null; city: string; status: string; plan: string | null; createdAt: string; owner: string | null; ownerPhone: string | null; agent: string | null; customers: number; stamps30d: number; lastActive: string | null }
 export function BusinessesPage({ ctx }: { ctx: Ctx }) {
   const list = useLoad<BizRow[]>('/admin/businesses');
   const [q, setQ] = useState('');
@@ -109,7 +110,7 @@ export function BusinessesPage({ ctx }: { ctx: Ctx }) {
         <Table cols="2.1fr 1.35fr 1.15fr 1.3fr .8fr .95fr 1fr .8fr"
           heads={[{ h: A('hBusiness') }, { h: A('hStatus') }, { h: A('hPayment') }, { h: A('hAgent') }, { h: A('hCustomers'), right: true }, { h: A('hStamps30'), right: true }, { h: A('hLast') }, { h: A('hJoined') }]}
           rows={L.slice(0, lim).map((b) => ({ go: () => ctx.nav({ v: 'business', id: b.id }), cells: [
-            { t: b.name, s: `${cat(b.category)}${b.city ? ' · ' + b.city : ''}`, b: true }, { pill: b.status }, { pill: payPill(b) }, { t: b.agent ?? '—' },
+            { t: b.name, s: `${cat(b.category, b.categoryOther)}${b.city ? ' · ' + b.city : ''}`, b: true }, { pill: b.status }, { pill: payPill(b) }, { t: b.agent ?? '—' },
             { t: String(b.customers), right: true }, { t: String(b.stamps30d), right: true }, { t: rel(b.lastActive) }, { t: fd(b.createdAt) },
           ] }))}
           empty={A('bzEmpty')} more={L.length > lim ? { t: A('more12', { a: L.length - lim }), go: () => setLim(lim + 12) } : null} foot={A('showing', { a: Math.min(lim, L.length), b: L.length })} />
@@ -121,7 +122,7 @@ export function BusinessesPage({ ctx }: { ctx: Ctx }) {
 // ---------------------------------------------------------------- One business
 interface Person { id: string; name: string; role: string; phone: string; status: string; locked: boolean; pinSetAt: string | null; lastSignIn: string | null; branches: string[] }
 interface Biz {
-  id: string; name: string; category: string; city: string; status: string; plan: string | null; shopCode: string; createdAt: string; agent: string | null;
+  id: string; name: string; category: string; categoryOther?: string | null; city: string; status: string; plan: string | null; shopCode: string; createdAt: string; agent: string | null;
   branches: Array<{ id: string; name: string; address: string | null; status?: string }>; people: Person[];
   counts: { customers: number; branches: number; staff: number; stamps30d: number; lastActive: string | null };
   requests: Req[];
@@ -182,7 +183,7 @@ export function BusinessPage({ ctx, view }: { ctx: Ctx; view: Extract<View, { v:
         <Cols lw="1fr" rw="1fr"
           left={<>
             <Kv title={A('kvBusiness')} rows={[
-              { k: A('kCategory'), v: cat(z.category) }, { k: A('kCity'), v: z.city || '—' }, { k: A('kJoined'), v: fdy(z.createdAt) },
+              { k: A('kCategory'), v: cat(z.category, z.categoryOther) }, { k: A('kCity'), v: z.city || '—' }, { k: A('kJoined'), v: fdy(z.createdAt) },
               { k: A('kPlan'), v: planL(z.plan) }, { k: A('kAgent'), v: z.agent ?? A('none') }, { k: A('kBizId'), v: z.shopCode },
             ]} />
             <List title={A('openReqs')} empty={A('noneOpen')} rows={z.requests.filter((r) => r.stage !== 'done').map((r) => ({ t: typeL(r.type), s: A('asked', { a: fd(r.createdAt) }), pill: reqPill(r), go: () => ctx.nav({ v: 'requests', id: r.id, type: r.type }) }))} />
@@ -299,7 +300,7 @@ function BizHistory({ ctx, biz }: { ctx: Ctx; biz: Biz }) {
 }
 
 // ---------------------------------------------------------------- Requests
-interface ReqDetail extends Req { trial?: { endsOn: string | null; stats: { stamps: number; customers: number; cameBack: number } }; ownerDismissedAt?: string | null; ownerName: string | null; ownerPhone: string | null; category: string | null; businessStatus: string | null; agent: string | null; notes: Array<{ text: string; at: string; by: string }> }
+interface ReqDetail extends Req { trial?: { endsOn: string | null; stats: { stamps: number; customers: number; cameBack: number } }; ownerDismissedAt?: string | null; ownerName: string | null; ownerPhone: string | null; category: string | null; categoryOther?: string | null; businessStatus: string | null; agent: string | null; notes: Array<{ text: string; at: string; by: string }> }
 export function RequestsPage({ ctx, view }: { ctx: Ctx; view: Extract<View, { v: 'requests' }> }) {
   const [rt, setRt] = useState(view.type ?? 'all');
   const [rs, setRs] = useState(view.id ? 'all' : 'open');
@@ -360,7 +361,7 @@ function RequestDetail({ ctx, id, onChange }: { ctx: Ctx; id: string; onChange: 
   if (q.type === 'signup') {
     const typed = typeof p.agentPhone === 'string' ? p.agentPhone : '';
     out.push(<Kv key="kv" title={A('kvTheBiz')} rows={[
-      { k: A('hBusiness'), v: q.business ?? '—' }, { k: A('kType'), v: q.category ? cat(q.category) : '—' }, { k: A('kOwnerName'), v: String(p.ownerName ?? q.ownerName ?? '—') },
+      { k: A('hBusiness'), v: q.business ?? '—' }, { k: A('kType'), v: q.category ? cat(q.category, q.categoryOther) : '—' }, { k: A('kOwnerName'), v: String(p.ownerName ?? q.ownerName ?? '—') },
       { k: A('kPhone'), v: String(p.phone ?? q.ownerPhone ?? '—') }, { k: A('kAgentTyped'), v: typed || A('nothingTyped') },
       { k: A('kAgentMatched'), v: q.agent ?? (typed ? A('noAgentNumber') : A('none')) },
     ]} />);

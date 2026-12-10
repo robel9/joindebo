@@ -44,7 +44,7 @@ const CACHE = 'tc_cards';
 const GIFT = 'M4 10h16v10H4zM3 10h18M12 10v10M12 10C9.5 5.5 6 6.5 7.5 9M12 10c2.5-4.5 6-3.5 4.5-1';
 const TICK = 'M5 12.5l4.5 4.5L19 7.5';
 
-function Icon({ d, size = 24, color = '#333', width = 1.6 }: { d: string; size?: number; color?: string; width?: number }) {
+function Icon({ d, size = 24, color = '#0f3d3a', width = 1.6 }: { d: string; size?: number; color?: string; width?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -52,10 +52,10 @@ function Icon({ d, size = 24, color = '#333', width = 1.6 }: { d: string; size?:
   );
 }
 /** Shop colour as CSS variables, with white or dark text chosen for contrast (OwnLook). */
-function brand(color = '#333333'): React.CSSProperties {
+function brand(color = '#0f3d3a'): React.CSSProperties {
   const lum = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   const l = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2];
-  return { '--brand': color, '--brand-fg': 1.05 / (l + 0.05) >= 4.5 ? '#fff' : '#222' } as React.CSSProperties;
+  return { '--brand': color, '--brand-fg': 1.05 / (l + 0.05) >= 4.5 ? '#fff' : '#0f3d3a' } as React.CSSProperties;
 }
 function ShopLogo({ shop, className }: { shop: Card['shop']; className: string }) {
   return shop.logoUrl
@@ -267,8 +267,8 @@ export function Wallet() {
             <h2 className={s.fullTitle}>{L('main.rdTitle')}</h2>
             <div style={{ width: 44, height: 44 }} />
           </div>
-          <div style={{ marginTop: 4, maxWidth: 300, textAlign: 'center', fontSize: 18, lineHeight: '24px', fontWeight: 700, color: '#333' }}>{redeem.reward.reward}</div>
-          <div style={{ marginTop: 2, fontSize: 13, letterSpacing: 0.7, color: '#595959', textTransform: 'uppercase' }}>{redeem.shop}</div>
+          <div style={{ marginTop: 4, maxWidth: 300, textAlign: 'center', fontSize: 18, lineHeight: '24px', fontWeight: 700, color: '#0f3d3a' }}>{redeem.reward.reward}</div>
+          <div style={{ marginTop: 2, fontSize: 13, letterSpacing: 0.7, color: '#56625f', textTransform: 'uppercase' }}>{redeem.shop}</div>
           <div style={{ marginTop: 22 }}><QrSvg text={`TCR:${redeem.reward.code}`} size={236} label={L('main.rdTitle')} /></div>
           <div className={s.code}>{redeem.reward.code}</div>
           <p className={s.help} style={{ margin: '14px 40px 0' }}>{L('main.rdHelp')}</p>
@@ -282,7 +282,7 @@ export function Wallet() {
             <div className={`${s.tick} tc-slam`}><Icon d={TICK} size={34} color="#fff" width={2.6} /></div>
             <h2 className={s.sheetTitle} style={{ marginTop: 18, fontSize: 22 }}>{L('main.rdDoneTitle')}</h2>
             <div className={s.used}>
-              <div style={{ fontSize: 16, lineHeight: '22px', fontWeight: 700, color: '#333' }}>{redeem.reward.reward}</div>
+              <div style={{ fontSize: 16, lineHeight: '22px', fontWeight: 700, color: '#0f3d3a' }}>{redeem.reward.reward}</div>
               <div className={s.muted} style={{ marginTop: 4 }}>{redeem.shop} · {redeem.at?.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' })}</div>
             </div>
             <button type="button" className={s.cta} onClick={() => setRedeem(null)}>{L('main.done')}</button>
@@ -303,7 +303,7 @@ export function Wallet() {
             <ul className={s.dots} aria-hidden="true">
               {Array.from({ length: earned.card.total }, (_, i) => <li key={i} data-on={i < earned.card.count} />)}
             </ul>
-            {ready(earned.card) && <p style={{ margin: '14px 0 0', fontSize: 13, lineHeight: '18px', fontWeight: 700, color: '#444' }}>{L('main.unlockedReady', { a: ready(earned.card)!.reward })}</p>}
+            {ready(earned.card) && <p style={{ margin: '14px 0 0', fontSize: 13, lineHeight: '18px', fontWeight: 700, color: '#2f4a46' }}>{L('main.unlockedReady', { a: ready(earned.card)!.reward })}</p>}
             <button type="button" className={s.cta} style={{ marginTop: 22 }} onClick={() => setEarned(null)}>{L('main.done')}</button>
           </div>
         </div>
@@ -318,22 +318,22 @@ export function Wallet() {
       {codeSheet && (
         <div className={`${s.dim} tc-fade`} style={{ zIndex: 26 }}>
           <div className={`${s.sheetLeft} tc-sheet`} role="dialog" aria-modal="true" aria-label={L('main.findTitle')}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#333' }}>{L('main.findTitle')}</h2>
-            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('main.findHelp')}</p>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}>{L('main.findTitle')}</h2>
+            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('main.findHelp')}</p>
             <label htmlFor="shopcode" className={s.fieldLabel}>{L('main.findLbl')}</label>
             <input id="shopcode" className={s.field} type="search" enterKeyHint="search" value={shopCode} maxLength={40} autoComplete="off" placeholder="MOKA24"
               onChange={(e) => { setShopCode(e.target.value); setFound(null); setCodeErr(''); }} onKeyDown={(e) => e.key === 'Enter' && findShop()} />
             <p role="alert" className={s.alert}>{codeErr}</p>
             {found && found.length > 0 && (
-              <ul aria-label={L('main.findResults')} style={{ margin: '4px 0 0', padding: '0 14px', listStyle: 'none', borderRadius: 10, background: '#fff', border: '1.5px solid #e0e0e0', maxHeight: 260, overflowY: 'auto' }}>
+              <ul aria-label={L('main.findResults')} style={{ margin: '4px 0 0', padding: '0 14px', listStyle: 'none', borderRadius: 10, background: '#fff', border: '1.5px solid #ecdfcf', maxHeight: 260, overflowY: 'auto' }}>
                 {found.map((x, i) => (
                   <li key={x.shopCode}>
-                    <button type="button" onClick={() => openShop(x.shopCode)} style={{ width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderTop: i ? '1.5px dashed #e0e0e0' : 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+                    <button type="button" onClick={() => openShop(x.shopCode)} style={{ width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderTop: i ? '1.5px dashed #ecdfcf' : 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
                       {x.logoUrl ? <img src={x.logoUrl} alt="" width={36} height={36} style={{ flex: 'none', borderRadius: '50%', objectFit: 'cover' }} />
-                        : <span aria-hidden="true" style={{ flex: 'none', width: 36, height: 36, borderRadius: '50%', background: '#f3f3f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: '#444' }}>{x.name.charAt(0).toUpperCase()}</span>}
+                        : <span aria-hidden="true" style={{ flex: 'none', width: 36, height: 36, borderRadius: '50%', background: '#fbf3ea', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: '#2f4a46' }}>{x.name.charAt(0).toUpperCase()}</span>}
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{x.name}</span>
-                        <span style={{ display: 'block', marginTop: 1, fontSize: 13, color: '#595959' }}>{[x.tagline, x.shopCode].filter(Boolean).join(' · ')}</span>
+                        <span style={{ display: 'block', marginTop: 1, fontSize: 13, color: '#56625f' }}>{[x.tagline, x.shopCode].filter(Boolean).join(' · ')}</span>
                       </span>
                     </button>
                   </li>
@@ -342,12 +342,12 @@ export function Wallet() {
             )}
             <button type="button" className={s.cta} style={{ marginTop: 8 }} aria-busy={finding} disabled={finding} onClick={() => findShop()}>{L('main.findBtn')}</button>
             <button type="button" onClick={() => { setCodeErr(''); setScanFromSheet(true); setCodeSheet(false); setScanOpen(true); }}
-              style={{ marginTop: 8, width: '100%', minHeight: 52, padding: '6px 12px', boxSizing: 'border-box', border: '1.5px solid #444', borderRadius: 10, background: 'none', color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6" /></svg>
+              style={{ marginTop: 8, width: '100%', minHeight: 52, padding: '6px 12px', boxSizing: 'border-box', border: '1.5px solid #2f4a46', borderRadius: 10, background: 'none', color: '#0f3d3a', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f3d3a" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6" /></svg>
               <span>{L('main.scanQr')}</span>
             </button>
             {(
-              <label style={{ marginTop: 4, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#444', font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+              <label style={{ marginTop: 4, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2f4a46', font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
                 <input type="file" accept="image/*" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} onChange={(e) => { void photoQr(e.target.files?.[0]); e.target.value = ''; }} />
                 {L('main.scanPhoto')}
               </label>
@@ -363,7 +363,7 @@ export function Wallet() {
 
   const offlineBanner = offline && (
     <div role="status" className={s.banner}>
-      <Icon d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.8M19 13a10 10 0 0 0-3-2.2M2 9a15 15 0 0 1 6-3M22 9a15 15 0 0 0-9-3.9" size={18} color="#444" width={1.8} />
+      <Icon d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.8M19 13a10 10 0 0 0-3-2.2M2 9a15 15 0 0 1 6-3M22 9a15 15 0 0 0-9-3.9" size={18} color="#2f4a46" width={1.8} />
       <span>{L('main.offlineBanner')}</span>
     </div>
   );
@@ -414,8 +414,8 @@ export function Wallet() {
                         aria-label={on ? L('main.stampAria', { a: i + 1 }) : L('join.stampAria', { n: i + 1 })}>
                         {/* OwnCard "Stamp face": the shop's icon instead of the numbers (and the tick), when it picked one. */}
                         {on ? <Icon d={face ?? TICK} size={20} color={face ? 'currentColor' : '#fff'} width={face ? 2 : 2.4} />
-                          : ats.has(i + 1) ? <Icon d={GIFT} size={20} color="#595959" />
-                          : face ? <Icon d={face} size={20} color="#a6a6a6" width={1.8} /> : <span className={s.stampN}>{i + 1}</span>}
+                          : ats.has(i + 1) ? <Icon d={GIFT} size={20} color="#56625f" />
+                          : face ? <Icon d={face} size={20} color="#8b958f" width={1.8} /> : <span className={s.stampN}>{i + 1}</span>}
                       </li>
                     );
                   })}
@@ -440,9 +440,9 @@ export function Wallet() {
                       <li key={tier.tier} className={s.tier}>
                         <div className={s.tierHead}>
                           <span>{L('main.rewardAt', { a: tier.at }, tier.at)}</span>
-                          <span style={{ color: '#444', fontWeight: left === 0 ? 700 : 400 }}>{left > 0 ? L('main.stampsLeft', { a: left }, left) : L('main.readyPill')}</span>
+                          <span style={{ color: '#2f4a46', fontWeight: left === 0 ? 700 : 400 }}>{left > 0 ? L('main.stampsLeft', { a: left }, left) : L('main.readyPill')}</span>
                         </div>
-                        <div className={s.tierName}><Icon d={GIFT} size={18} color="#444" /><span>{tier.reward}</span></div>
+                        <div className={s.tierName}><Icon d={GIFT} size={18} color="#2f4a46" /><span>{tier.reward}</span></div>
                         <div className={s.tierBar}><div className={s.barFill} style={{ width: `${pctT}%` }} /></div>
                         <div className={s.muted} style={{ marginTop: 6 }}>{L('main.progress', { a: Math.min(sel.count, tier.at), b: tier.at })}</div>
                       </li>
@@ -467,7 +467,7 @@ export function Wallet() {
                 </>
               ) : (
                 <div className={s.block}>
-                  <Icon d={sel.shopOff && !sel.shopClosed ? 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6' : sel.status === 'paused' ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : TICK} size={30} color="#444" />
+                  <Icon d={sel.shopOff && !sel.shopClosed ? 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6' : sel.status === 'paused' ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : TICK} size={30} color="#2f4a46" />
                   <div className={s.blockTitle}>{sel.shopClosed ? L('main.shopClosedT') : sel.shopOff ? L('main.shopoffTitle') : sel.status === 'paused' ? L('main.pausedTitle') : sel.status === 'redeemed' ? L('main.redeemedTitle') : L('main.expiredTitle')}</div>
                   <div className={s.blockText}>{sel.shopClosed ? L('main.shopClosedB', { a: sel.shop.name }) : sel.shopOff ? L('main.shopoffText', { a: sel.shop.name }) : sel.status === 'paused' ? L('main.pausedText', { a: sel.shop.name }) : sel.status === 'redeemed' ? L('main.redeemedText') : ''}</div>
                 </div>
@@ -513,7 +513,7 @@ export function Wallet() {
             return (
               <span key={k} style={{ display: 'contents' }}>
                 {i > 0 && <span aria-hidden="true" className={s.tabSep} />}
-                <button type="button" aria-pressed={on} className={s.tab} style={{ fontWeight: on ? 700 : 400, color: on ? '#333' : '#595959' }} onClick={() => setTab(k)}>{L(label)}</button>
+                <button type="button" aria-pressed={on} className={s.tab} style={{ fontWeight: on ? 700 : 400, color: on ? '#0f3d3a' : '#56625f' }} onClick={() => setTab(k)}>{L(label)}</button>
               </span>
             );
           })}
@@ -528,7 +528,7 @@ export function Wallet() {
         )}
         {cards && cards.length > 0 && shown.length === 0 && !loadingSearch && (
           <div className={s.noCards}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#444' }}>{L('main.noCoupons')}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#2f4a46' }}>{L('main.noCoupons')}</div>
             <div style={{ marginTop: 6 }}>{L('main.noCouponsHint')}</div>
           </div>
         )}
@@ -554,7 +554,7 @@ export function Wallet() {
         )}
         {cards?.length === 0 && !failed && (
           <div className={`${s.empty} tc-fade`}>
-            <div className={s.emptyIcon}><Icon d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" size={40} color="#444" /></div>
+            <div className={s.emptyIcon}><Icon d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" size={40} color="#2f4a46" /></div>
             <h2 className={s.emptyTitle}>{L('main.emptyTitle')}</h2>
             <p className={s.emptyText}>{L('main.emptyText')}</p>
             <ol className={s.steps}>
@@ -599,21 +599,21 @@ export function Wallet() {
       {cards && cards.length > 0 && !searchOpen && (
         <div className={s.pillBar}>
           <button type="button" className={s.pillScan} aria-label={L('main.scanQr')} onClick={() => setScanOpen(true)}>
-            <svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" /><path d="M8 9v8M13 9v8M18 9v8" /></svg>
+            <svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8V3h5M19 3h5v5M24 18v5h-5M7 23H2v-5" /><path d="M8 9v8M13 9v8M18 9v8" /></svg>
             <span>{L('main.scan')}</span>
           </button>
           <button type="button" className={s.pillSearch} aria-label={L('main.searchCoupons')} onClick={() => setSearchOpen(true)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
           </button>
         </div>
       )}
       {searchOpen && (
         <div className={s.searchBar}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none' }}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f4a46" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none' }}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
           <input className={s.searchInput} type="text" value={query} autoFocus placeholder={L('main.searchCoupons')} aria-label={L('main.searchCoupons')} onChange={(e) => setQuery(e.target.value)} />
           {loadingSearch && <span className={`${s.spin} tc-spin`} style={{ width: 16, height: 16 }} />}
           <button type="button" className={s.iconBtn} aria-label={L('main.closeSearch')} onClick={() => { setSearchOpen(false); setQuery(''); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#56625f" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
           </button>
         </div>
       )}

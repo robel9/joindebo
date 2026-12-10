@@ -82,8 +82,8 @@ export class ShopsController {
   /** BusinessPage: category, city, branches with address and hours, and the card. Public, like the join page. */
   @Get(':code/details')
   async details(@Param('code') code: string) {
-    const [b] = await this.sql<{ id: string; name: string; category: string; city: string; phone: string | null; shop_code: string; brand_color: string; logo_version: number | null; stamps_needed: number | null; ladder: Array<{ at: number; reward: string }> | null; reward_valid_days: number | null; terms: { lines?: string[] } | null }[]>`
-      select b.id, b.name, b.category, b.city, b.phone, b.shop_code, b.brand_color, l.version as logo_version, r.stamps_needed, r.ladder, r.reward_valid_days, r.terms
+    const [b] = await this.sql<{ id: string; name: string; category: string; category_other: string | null; city: string; phone: string | null; shop_code: string; brand_color: string; logo_version: number | null; stamps_needed: number | null; ladder: Array<{ at: number; reward: string }> | null; reward_valid_days: number | null; terms: { lines?: string[] } | null }[]>`
+      select b.id, b.name, b.category, b.category_other, b.city, b.phone, b.shop_code, b.brand_color, l.version as logo_version, r.stamps_needed, r.ladder, r.reward_valid_days, r.terms
       from tc.business b
       left join tc.business_logo l on l.business_id = b.id
       left join lateral (select stamps_needed, ladder, reward_valid_days, terms from tc.rule_set where business_id = b.id order by version desc limit 1) r on true
@@ -92,7 +92,7 @@ export class ShopsController {
     const branches = await this.sql<{ name: string; address: string | null; phone: string | null; hours: Record<string, string[][]>; closedForNow: boolean }[]>`
       select name, address, phone, hours, closed_for_now as "closedForNow" from tc.branch where business_id = ${b.id} and status = 'active' order by created_at`;
     return {
-      name: b.name, category: b.category, city: b.city, phone: b.phone, shopCode: b.shop_code, color: b.brand_color,
+      name: b.name, category: b.category, categoryOther: b.category_other, city: b.city, phone: b.phone, shopCode: b.shop_code, color: b.brand_color,
       logoUrl: b.logo_version ? `/api/v1/shops/${b.shop_code}/logo?v=${b.logo_version}` : null,
       stampsNeeded: b.stamps_needed, rewardValidDays: b.reward_valid_days,
       // OwnCardRules "Terms customers see".

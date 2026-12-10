@@ -24,7 +24,6 @@
   cursor: pointer;
 }
 .chip[aria-pressed='true'] { border-color: #333; background: #333; color: #fff }
-.catChip { composes: chip; padding: 0 16px; letter-spacing: 0.3px }
 
 .icon {
   margin-top: 6px;
@@ -131,3 +130,68 @@
 .check[aria-checked='true'] .box { background: #333 }
 
 .chip:focus-visible, .cta:focus-visible, .ghost:focus-visible, .check:focus-visible, .input:focus-visible { outline: 2px solid #333; outline-offset: 2px }
+
+/* Signed-out pages in the Join Debo look: deep green #0f3d3a, cream #f5dabf, logo header, white card. */
+.auth {
+  min-height: 100dvh; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #fff 0, #fbf3ea 420px);
+  font-family: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #0f3d3a;
+}
+.authHead {
+  width: calc(100% - 48px); max-width: 1200px; margin: 14px auto 0; padding: 8px 10px 8px 18px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border: 1px solid #ecdfcf; border-radius: 999px; background: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, .06);
+}
+.authLogo { display: flex; border-radius: 10px }
+.authLogo img { display: block; height: 40px; width: auto; border-radius: 10px }
+.auth .screen { max-width: 520px; min-height: 0; padding: 40px 20px 64px; background: none; color: #0f3d3a }
+.authCard { padding: 36px 36px 30px; border: 1px solid #ecdfcf; border-radius: 28px; background: #fff; box-shadow: 0 24px 60px rgba(15, 61, 58, .08) }
+.auth .chip { min-height: 40px; padding: 0 14px; border: 1.5px solid #ecdfcf; border-radius: 999px; background: #fff; color: #0f3d3a }
+.auth .chip:hover { background: #fbf3ea }
+.auth .chip[aria-pressed='true'] { border-color: #0f3d3a; background: #0f3d3a; color: #fff }
+.auth .icon { margin-top: 0; width: 60px; height: 60px; background: #fbf3ea; filter: none }
+.auth .title { margin-top: 18px; font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -0.02em; color: #0f3d3a }
+.auth .help { margin-top: 10px; font-size: 16px; line-height: 1.5; color: #56625f }
+.auth .label, .auth .catLbl { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: #56625f }
+.auth .input { height: 54px; border: 1.5px solid #d9c9b5; border-radius: 14px; color: #0f3d3a }
+.auth .input:focus { border-color: #0f3d3a }
+.auth .input::placeholder { color: #8b958f }
+.auth .cta { min-height: 56px; border-radius: 999px; background: #0f3d3a; font-size: 16px; letter-spacing: 0 }
+.auth .cta:hover { background: #1a5550 }
+.auth .outline { background: #fff; color: #0f3d3a; border: 1.5px solid #0f3d3a }
+.auth .outline:hover { background: #fbf3ea }
+.auth .ghost { color: #0f3d3a; font-size: 15px; letter-spacing: 0 }
+.auth .ghost:hover { text-decoration: underline }
+.auth .divider { margin-top: 14px; border-top: 1px solid #ecdfcf }
+.auth .lead { font-size: 15px; font-weight: 700; color: #0f3d3a }
+.auth .note { font-size: 14px; line-height: 1.5; color: #56625f }
+.auth .check { color: #0f3d3a }
+.auth .box { border-color: #d9c9b5 }
+.auth .check[aria-checked='true'] .box { border-color: #0f3d3a; background: #0f3d3a }
+.auth .chip:focus-visible, .auth .cta:focus-visible, .auth .ghost:focus-visible, .auth .check:focus-visible, .auth .input:focus-visible, .authLogo:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
+.authPick { position: relative; flex: none; display: flex; align-items: center; color: #0f3d3a }
+.authSelect {
+  appearance: none; min-height: 44px; padding: 0 40px 0 18px; border: 1.5px solid #ecdfcf; border-radius: 999px; background: #fff; color: #0f3d3a;
+  font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer;
+}
+.authSelect:hover { background: #fbf3ea; border-color: #d9c9b5 }
+.authCaret { position: absolute; right: 16px; pointer-events: none }
+.authSr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.auth .catLbl { display: block; margin: 14px 0 6px }
+.auth .catSelect { appearance: none; padding-right: 44px; cursor: pointer }
+.authSelect:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
+@media (max-width: 560px) {
+  .authSelect { min-height: 40px; padding: 0 34px 0 14px; font-size: 13px }
+  .authHead .authCaret { right: 12px }
+  .authHead { width: calc(100% - 24px); margin-top: 10px; padding: 6px 6px 6px 10px; flex-wrap: nowrap; gap: 6px }
+  .authLogo img { height: 30px }
+  .auth .chips { flex-wrap: nowrap; gap: 4px }
+  .auth .chip { min-height: 36px; padding: 0 8px; font-size: 12px; white-space: nowrap }
+  .auth .screen { padding: 20px 12px 40px }
+  .authCard { padding: 26px 18px 22px; border-radius: 24px }
+  .auth .title { font-size: 25px }
+}
+
+/* Terms and privacy links under the agree tick box. */
+.legalLinks { margin: 2px 0 0; padding-left: 40px; font-size: 14px; line-height: 20px; color: #8b958f }
+.legalLinks a { color: #0f3d3a; font-weight: 700; text-decoration: underline; text-underline-offset: 3px }

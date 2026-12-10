@@ -23,15 +23,17 @@ export const nationalDigits = (v: string) => {
  * A phone number field with a fixed +251 in front, as on the customer and staff sign-in: people type only
  * the nine digits (a leading 0 is dropped). onChange gets "+251" and the digits, or "" when empty.
  */
-export function PhoneInput({ id, value, onChange, onEnter, readOnly, placeholder = '9XX XXX XXX' }: { id: string; value: string; onChange: (v: string) => void; onEnter?: () => void; readOnly?: boolean; placeholder?: string }) {
+export function PhoneInput({ id, value, onChange, onEnter, readOnly, placeholder = '9XX XXX XXX', brand = false }: { id: string; value: string; onChange: (v: string) => void; onEnter?: () => void; readOnly?: boolean; placeholder?: string; brand?: boolean }) {
+  // brand: the green-and-cream look of the signed-out pages; its border turns green while typing.
+  const [focus, setFocus] = useState(false);
   return (
-    <div style={{ height: 52, boxSizing: 'border-box', border: '1.5px solid #444', borderRadius: 10, background: readOnly ? '#f3f3f3' : '#fff', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', display: 'flex', alignItems: 'center', padding: '0 12px', borderRight: '1px solid #d0d0d0', fontSize: 15, fontWeight: 700, color: '#444', userSelect: 'none' }}>+251</span>
+    <div onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} style={{ height: brand ? 54 : 52, boxSizing: 'border-box', border: brand ? `1.5px solid ${focus ? '#0f3d3a' : '#d9c9b5'}` : '1.5px solid #d9c9b5', borderRadius: brand ? 14 : 10, background: readOnly ? '#fbf3ea' : '#fff', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', display: 'flex', alignItems: 'center', padding: '0 12px', borderRight: brand ? '1px solid #ecdfcf' : '1px solid #e3d3c1', fontSize: 15, fontWeight: 700, color: brand ? '#0f3d3a' : '#2f4a46', userSelect: 'none' }}>+251</span>
       <input id={id} type="text" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder={placeholder} readOnly={readOnly}
         value={nationalDigits(value)}
         onChange={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.startsWith('0')) d = d.slice(1); d = d.slice(0, 9); onChange(d ? `+251${d}` : ''); }}
         onKeyDown={onEnter ? (e) => { if (e.key === 'Enter') onEnter(); } : undefined}
-        style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 14px', border: 0, outline: 'none', background: 'transparent', color: '#333', font: "400 16px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.5 }} />
+        style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 14px', border: 0, outline: 'none', background: 'transparent', color: '#0f3d3a', font: "400 16px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.5 }} />
     </div>
   );
 }
@@ -44,7 +46,7 @@ export const IC = {
   out: 'M15 4h4v16h-4M10 16l4-4-4-4M14 12H4', card: 'M3 6h18v12H3zM3 10h18M7 15h4', mega: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2', log: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
 };
 
-export function Icon({ d, size = 22, color = '#333' }: { d: string; size?: number; color?: string }) {
+export function Icon({ d, size = 22, color = '#0f3d3a' }: { d: string; size?: number; color?: string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
@@ -63,9 +65,9 @@ export function useLoad<T>(path: string | null) {
 export function Row({ icon, title, sub, onClick, right }: { icon?: string; title: string; sub?: string; onClick?: () => void; right?: ReactNode }) {
   const inner = (
     <span className={s.row}>
-      {icon && <span className={s.rowIcon}><Icon d={icon} size={20} color="#444" /></span>}
+      {icon && <span className={s.rowIcon}><Icon d={icon} size={20} color="#2f4a46" /></span>}
       <span className={s.rowMain}><span className={s.rowTitle}>{title}</span>{sub && <span className={s.rowSub}>{sub}</span>}</span>
-      {right ?? (onClick && <Icon d={IC.chev} size={18} color="#595959" />)}
+      {right ?? (onClick && <Icon d={IC.chev} size={18} color="#56625f" />)}
     </span>
   );
   return <li>{onClick ? <button type="button" className={s.rowBtn} onClick={onClick}>{inner}</button> : inner}</li>;

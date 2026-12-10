@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState, type ReactNode, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useId, useState, type ReactNode, type CSSProperties } from 'react';
 import { t, type MessageKey } from '@temelash/i18n';
 import { ApiFailure, authed } from '@temelash/ui';
 import s from './admin.module.css';
@@ -149,11 +149,27 @@ export function Stats({ cols, items }: { cols: number; items: Stat[] }) {
 }
 
 export interface Chips { label?: string; opts: Array<{ v: string; l: string }>; cur: string; pick: (v: string) => void }
+/** One filter as a dropdown (DECISIONS 2026-12-10: dropdowns instead of option rows, on every page). */
 export function ChipRow({ c }: { c: Chips }) {
+  const id = useId();
   return (
     <div className={s.chips}>
-      {c.label && <span className={s.chipsLbl}>{c.label}</span>}
-      {c.opts.map((o) => <button key={o.v} type="button" className={s.chip} aria-pressed={c.cur === o.v} onClick={() => c.pick(o.v)}>{o.l}</button>)}
+      {c.label && <label htmlFor={id} className={s.chipsLbl}>{c.label}</label>}
+      <Pick id={id} label={c.label ?? ''} value={c.cur} opts={c.opts} onPick={c.pick} />
+    </div>
+  );
+}
+
+/** The dropdown itself; shows the label greyed out until something is chosen. */
+export function Pick({ id, label, value, opts, onPick }: { id: string; label: string; value: string | undefined; opts: Array<{ v: string; l: string }>; onPick: (v: string) => void }) {
+  const known = opts.some((o) => o.v === value);
+  return (
+    <div className={s.pick}>
+      <select id={id} className={s.pickSel} aria-label={label || undefined} value={known ? value : ''} onChange={(e) => onPick(e.target.value)}>
+        {!known && <option value="" disabled>{label}</option>}
+        {opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+      </select>
+      <svg className={s.pickCaret} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </div>
   );
 }
@@ -404,8 +420,10 @@ export function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void 
         ))}
         {(spec.groups ?? []).filter((g) => !g.when || g.when(f)).map((g) => (
           <div key={g.key} className={s.mGroup}>
-            <div className={s.mLabel}>{g.label}</div>
-            <div className={s.chips}>{g.opts.filter((o) => !g.filterBy || !f[g.filterBy] || o.l.toLowerCase().includes(f[g.filterBy].toLowerCase())).slice(0, 12).map((o) => <button key={o.v} type="button" className={s.chip} aria-pressed={f[g.key] === o.v} onClick={() => { set(g.key, o.v); const fill = g.fills?.[o.v]; if (fill) setF((x) => ({ ...x, ...fill })); }}>{o.l}</button>)}</div>
+            <label className={s.mLabel} style={{ marginBottom: 6 }} htmlFor={`m_${g.key}`}>{g.label}</label>
+            <Pick id={`m_${g.key}`} label={g.label} value={f[g.key]}
+              opts={g.opts.filter((o) => !g.filterBy || !f[g.filterBy] || o.l.toLowerCase().includes(f[g.filterBy].toLowerCase()) || o.v === f[g.key])}
+              onPick={(v) => { set(g.key, v); const fill = g.fills?.[v]; if (fill) setF((x) => ({ ...x, ...fill })); }} />
           </div>
         ))}
         {(spec.inputs ?? []).filter((i) => !i.when || i.when(f)).map((i) => (

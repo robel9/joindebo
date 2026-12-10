@@ -6,6 +6,7 @@ import { ApiFailure, authed } from '@temelash/ui';
 import { formatDay, formatWhen } from './owner-more';
 import { IC, Row, showPhone, useLoad, type Lfn, PhoneInput } from './owner-ui';
 import s from './app.module.css';
+import { Choice } from './choice';
 
 /** Owner board: Security → YOUR ACCOUNT, OwnChangePhone*, OwnCloseBiz* and OwnPrivacy*. */
 
@@ -15,15 +16,15 @@ interface CloseState { state: 'none' | 'pending' | 'approved'; answerDays: numbe
 const day = (iso: string, lang: Lang) => formatDay(new Date(`${iso}T12:00:00+03:00`), lang);
 
 function Kv({ rows }: { rows: Array<[string, string]> }) {
-  return <div className={s.kvCard}>{rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{v}</span></div>)}</div>;
+  return <div className={s.kvCard}>{rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{v}</span></div>)}</div>;
 }
 function Steps({ items }: { items: string[] }) {
   return (
     <div className={s.kvCard}>
       {items.map((t, i) => (
         <div key={t} className={s.kvLine} style={{ justifyContent: 'flex-start', gap: 12 }}>
-          <span style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', background: '#333', color: '#fff', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
-          <span style={{ color: '#333', lineHeight: '20px' }}>{t}</span>
+          <span style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', background: '#0f3d3a', color: '#fff', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
+          <span style={{ color: '#0f3d3a', lineHeight: '20px' }}>{t}</span>
         </div>
       ))}
     </div>
@@ -98,7 +99,7 @@ export function ChangePhone({ L, phone, onDone }: { L: Lfn; phone: string; onDon
       {!ticket ? (
         <>
           <div className={s.label}>{L('owner.cpCurLbl')}</div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#333' }}>{phone}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{phone}</div>
           <label htmlFor="f_cpnew" className={s.label}>{L('owner.cpNewLbl')}</label>
           <PhoneInput id="f_cpnew" value={next} onChange={setNext} />
           <PinField id="f_cppin" label={L('owner.cpPinLbl')} v={pin} set={setPin} />
@@ -141,7 +142,7 @@ export function CloseBiz({ L, lang, onToast, onChanged }: { L: Lfn; lang: Lang; 
       <>
         <div className={`${s.card} ${s.pad}`}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Icon d={IC.clock} /><div style={{ fontSize: 16, fontWeight: 700 }}>{L('owner.cbPendT')}</div></div>
-          <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#444' }}>{L('owner.cbPendText', { a: c.answerBy ? day(c.answerBy, lang) : '' })}</p>
+          <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{L('owner.cbPendText', { a: c.answerBy ? day(c.answerBy, lang) : '' })}</p>
         </div>
         <div style={{ height: 12 }} />
         <Kv rows={[[L('owner.cbReqLbl'), c.ref ?? ''], [L('owner.cbSentLbl'), c.sentAt ? formatWhen(c.sentAt, lang) : ''], [L('owner.cbAnsLbl'), c.answerBy ? day(c.answerBy, lang) : '']]} />
@@ -156,12 +157,12 @@ export function CloseBiz({ L, lang, onToast, onChanged }: { L: Lfn; lang: Lang; 
       <>
         <div className={`${s.card} ${s.pad}`}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Icon d={WARN} color={RED} /><div style={{ fontSize: 16, fontWeight: 700, color: RED }}>{L('owner.cbOkT')}</div></div>
-          <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#444' }}>{L('owner.cbOkText', { a: c.closesOn ? day(c.closesOn, lang) : '' })}</p>
+          <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{L('owner.cbOkText', { a: c.closesOn ? day(c.closesOn, lang) : '' })}</p>
         </div>
         <div style={{ height: 12 }} />
         <Kv rows={[[L('owner.cbApprLbl'), c.approvedAt ? formatDay(new Date(c.approvedAt), lang) : ''], [L('owner.cbCloseOnLbl'), c.closesOn ? day(c.closesOn, lang) : ''], [L('owner.cbDaysLbl'), L('owner.cbDaysV', { a: c.daysLeft ?? 0 }, c.daysLeft ?? 0)]]} />
         <div className={s.section}>{L('owner.cbDelLbl')}</div>
-        <div className={s.kvCard}>{['owner.cbD1', 'owner.cbD2', 'owner.cbD3', 'owner.cbD4'].map((k) => <div key={k} className={s.kvLine}><span style={{ color: '#333' }}>{L(k)}</span></div>)}</div>
+        <div className={s.kvCard}>{['owner.cbD1', 'owner.cbD2', 'owner.cbD3', 'owner.cbD4'].map((k) => <div key={k} className={s.kvLine}><span style={{ color: '#0f3d3a' }}>{L(k)}</span></div>)}</div>
         <p className={s.muted} style={{ marginTop: 10 }}>{L('owner.cbCustNote')}</p>
         <button type="button" className={s.cta} onClick={() => cancel(L('owner.cbKeptToast'))}>{L('owner.cbKeep')}</button>
         <button type="button" className={s.ghost} onClick={() => download(L, onToast)}>{L('owner.cbSaveData')}</button>
@@ -176,9 +177,7 @@ export function CloseBiz({ L, lang, onToast, onChanged }: { L: Lfn; lang: Lang; 
       <div className={s.section}>{L('owner.cbBefore')}</div>
       <button type="button" className={s.outline} style={{ marginTop: 0, width: '100%' }} onClick={() => download(L, onToast)}>{L('owner.cbDownload')}</button>
       <div className={s.section}>{L('owner.cbWhy')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {reasons.map((k) => <button key={k} type="button" className={s.chip} aria-pressed={reason === k} onClick={() => setReason(k)}>{L(k)}</button>)}
-      </div>
+      <Choice label={L('owner.cbWhy')} value={reason} onChange={setReason} options={reasons.map((k) => [k, L(k)] as const)} />
       <PinField id="f_cbpin" label={L('owner.cbPinLbl')} v={pin} set={setPin} />
       <p role="alert" className={s.alert}>{err}</p>
       <button type="button" className={s.cta} style={{ background: RED }} onClick={send}>{L('owner.cbSend')}</button>
@@ -186,7 +185,7 @@ export function CloseBiz({ L, lang, onToast, onChanged }: { L: Lfn; lang: Lang; 
   );
 }
 
-function Icon({ d, color = '#333' }: { d: string; color?: string }) {
+function Icon({ d, color = '#0f3d3a' }: { d: string; color?: string }) {
   return <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
@@ -195,7 +194,7 @@ export function Privacy({ L, lang, onToast }: { L: Lfn; lang: Lang; onToast: (m:
   const list = useLoad<Array<{ last4: string; status: 'waiting' | 'done' | 'rejected'; doneAt: string | null }>>('/owner/privacy/requests');
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState(false);
-  const bullets = (keys: string[]) => <div className={s.kvCard}>{keys.map((k) => <div key={k} className={s.kvLine}><span style={{ color: '#333', lineHeight: '20px' }}>{L(k)}</span></div>)}</div>;
+  const bullets = (keys: string[]) => <div className={s.kvCard}>{keys.map((k) => <div key={k} className={s.kvLine}><span style={{ color: '#0f3d3a', lineHeight: '20px' }}>{L(k)}</span></div>)}</div>;
   const send = async () => {
     if (phone.replace(/\D/g, '').length < 9) return onToast(L('owner.siMissing'));
     try {
@@ -219,7 +218,7 @@ export function Privacy({ L, lang, onToast }: { L: Lfn; lang: Lang; onToast: (m:
       {sent ? (
         <div className={`${s.card} ${s.pad}`} style={{ marginTop: 12 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>{L('owner.prSentT')}</div>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#555' }}>{L('owner.prSentText')}</p>
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#56625f' }}>{L('owner.prSentText')}</p>
         </div>
       ) : (
         <>

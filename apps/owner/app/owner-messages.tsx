@@ -8,6 +8,7 @@ import { formatDay, formatWhen } from './owner-more';
 import { IC, Icon, Row, useLoad, type Lfn } from './owner-ui';
 import { ClaimsList, PayToCard, type Claim, type PayTo } from './owner-pay';
 import s from './app.module.css';
+import { Choice } from './choice';
 
 /** OwnPlan, messages from Join Debo, my requests, and shop news (OwnNews, OwnCompose). */
 
@@ -37,23 +38,23 @@ export function PlanScreen({ L, lang, onPay, onInvoice }: { L: Lfn; lang: Lang; 
   return (
     <>
       <div style={{ marginTop: 14, textAlign: 'center' }}>
-        <div className={s.planIcon}><Icon d={paid ? IC.check : IC.clock} size={36} color={d.pausedUnpaid || d.graceEndsOn ? '#b3261e' : '#333'} /></div>
+        <div className={s.planIcon}><Icon d={paid ? IC.check : IC.clock} size={36} color={d.pausedUnpaid || d.graceEndsOn ? '#b3261e' : '#0f3d3a'} /></div>
         <h1 className={s.planTitle}>{title}</h1>
         <p className={s.help}>{text}</p>
       </div>
-      <div className={s.kvCard} style={{ marginTop: 16 }}>{rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{v}</span></div>)}</div>
+      <div className={s.kvCard} style={{ marginTop: 16 }}>{rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{v}</span></div>)}</div>
       {paid && d.plan !== 'pilot' && (
         <>
           <div className={s.section}>{L('owner.plNextLbl')}</div>
           <div className={`${s.card} ${s.pad}`} style={{ marginTop: 0 }}>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#333' }}>{L('owner.plNextText', { a: eth(d.financeYear, 9, 1), b: eth(d.financeYear, 11, 1), c: eth(d.financeYear + 1, 10, 30) })}</p>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: '#0f3d3a' }}>{L('owner.plNextText', { a: eth(d.financeYear, 9, 1), b: eth(d.financeYear, 11, 1), c: eth(d.financeYear + 1, 10, 30) })}</p>
           </div>
         </>
       )}
       <div className={s.section}>{L('owner.plHistLbl')}</div>
       {d.payments.length ? (
-        <div className={s.kvCard}>{d.payments.map((x) => <div key={x.receiptNo} className={s.kvLine}><span style={{ color: '#444' }}>{day(x.at)} · {method(x.method)}</span><span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{birr(x.amount)}</span></div>)}</div>
-      ) : <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.plNoPay')}</p>}
+        <div className={s.kvCard}>{d.payments.map((x) => <div key={x.receiptNo} className={s.kvLine}><span style={{ color: '#2f4a46' }}>{day(x.at)} · {method(x.method)}</span><span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{birr(x.amount)}</span></div>)}</div>
+      ) : <p style={{ margin: 0, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.plNoPay')}</p>}
       <ClaimsList L={L} lang={lang} claims={d.claims} />
       {d.balance > 0 && d.plan !== 'pilot' && <PayToCard L={L} payTo={d.payTo} onPay={() => onPay(d.balance)} />}
       {d.balance > 0 && d.plan !== 'pilot' && <button type="button" className={s.outline} onClick={onInvoice}>{L('owner.trSeeInv')}</button>}
@@ -85,9 +86,9 @@ export function MessageScreen({ L, lang, id, onPlan, onOrder, onRead }: { L: Lfn
   if (!r.data) return null;
   return (
     <>
-      <div style={{ marginTop: 6, fontSize: 13, color: '#595959' }}>{formatDay(new Date(r.data.at), lang)}</div>
+      <div style={{ marginTop: 6, fontSize: 13, color: '#56625f' }}>{formatDay(new Date(r.data.at), lang)}</div>
       <h1 className={s.msgTitle}>{r.data.title}</h1>
-      <div className={`${s.card} ${s.pad}`}><p style={{ margin: 0, fontSize: 15, lineHeight: '22px', color: '#333', whiteSpace: 'pre-wrap' }}>{r.data.body}</p></div>
+      <div className={`${s.card} ${s.pad}`}><p style={{ margin: 0, fontSize: 15, lineHeight: '22px', color: '#0f3d3a', whiteSpace: 'pre-wrap' }}>{r.data.body}</p></div>
       {r.data.action === 'plan' && <button type="button" className={s.cta} style={{ marginTop: 18 }} onClick={onPlan}>{L('owner.mnPlan')}</button>}
       {r.data.action === 'standorder' && r.data.actionRef && <button type="button" className={s.cta} style={{ marginTop: 18 }} onClick={() => onOrder(r.data!.actionRef!)}>{L('owner.soSeeOrder')}</button>}
     </>
@@ -124,26 +125,26 @@ export function News({ L, lang, onWrite }: { L: Lfn; lang: Lang; onWrite: () => 
     <>
       <p className={s.help}>{L('owner.nwHelp')}</p>
       <div className={`${s.card} ${s.pad}`} style={{ marginTop: 14 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: '#333' }}>{n.left > 0 ? L('owner.nwLeft', { a: n.left }) : L('owner.nwNone')}</div>
-        <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{n.left > 0 ? L('owner.nwLeftS') : L('owner.nwNoneS')}</div>
-        <button type="button" className={s.cta} style={{ marginTop: 12, background: n.left > 0 ? '#333' : '#c9c9c9', color: n.left > 0 ? '#fff' : '#444' }} onClick={() => (n.left > 0 ? onWrite() : setToast(L('owner.nwNoneToast')))}>{L('owner.nwWrite')}</button>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{n.left > 0 ? L('owner.nwLeft', { a: n.left }) : L('owner.nwNone')}</div>
+        <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{n.left > 0 ? L('owner.nwLeftS') : L('owner.nwNoneS')}</div>
+        <button type="button" className={s.cta} style={{ marginTop: 12, background: n.left > 0 ? '#0f3d3a' : '#e3d3c1', color: n.left > 0 ? '#fff' : '#2f4a46' }} onClick={() => (n.left > 0 ? onWrite() : setToast(L('owner.nwNoneToast')))}>{L('owner.nwWrite')}</button>
         {toast && <p className={s.muted} role="status" style={{ marginTop: 8 }}>{toast}</p>}
       </div>
       <div className={s.section}>{L('owner.nwPast')}</div>
       {n.past.length === 0 && <p className={s.muted} style={{ marginTop: 8 }}>{L('owner.nwPastEmpty')}</p>}
       {n.past.map((x) => (
         <div key={x.id} className={s.card} style={{ marginTop: 8, padding: 14 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: '#333' }}>{pick(x).title}</div>
-          <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#444' }}>{pick(x).body}</div>
-          <div style={{ marginTop: 6, fontSize: 13, color: '#595959' }}>{L('owner.nwSentLine', { a: formatWhen(new Date(x.at), lang), b: x.recipients })}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{pick(x).title}</div>
+          <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{pick(x).body}</div>
+          <div style={{ marginTop: 6, fontSize: 13, color: '#56625f' }}>{L('owner.nwSentLine', { a: formatWhen(new Date(x.at), lang), b: x.recipients })}</div>
         </div>
       ))}
       <div className={s.section} style={{ marginTop: 22 }}>{L('owner.nwAuto')}</div>
       <div className={s.kvCard}>
         {(['am1', 'am2', 'am3'] as const).map((k) => (
           <div key={k} className={s.kvLine} style={{ display: 'block' }}>
-            <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{L(`owner.${k}`)}</div>
-            <div style={{ fontSize: 13, lineHeight: '18px', color: '#555' }}>{L(`owner.${k}s`)}</div>
+            <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{L(`owner.${k}`)}</div>
+            <div style={{ fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L(`owner.${k}s`)}</div>
           </div>
         ))}
       </div>
@@ -179,7 +180,7 @@ export function Compose({ L, shopName, onDone, startAud = 'all' }: { L: Lfn; sho
         <div style={{ marginTop: 22, textAlign: 'center' }}>
           <div className={`${s.sentIcon} tc-slam-work`}><Icon d={IC.check} size={40} color="#fff" /></div>
           <h1 className={s.sentTitle}>{L('owner.nsTitle')}</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '22px', color: '#444' }}>{L('owner.nsSub', { a: sentN })}</p>
+          <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '22px', color: '#2f4a46' }}>{L('owner.nsSub', { a: sentN })}</p>
         </div>
         <button type="button" className={s.cta} style={{ marginTop: 24 }} onClick={onDone}>{L('owner.done')}</button>
       </>
@@ -204,18 +205,18 @@ export function Compose({ L, shopName, onDone, startAud = 'all' }: { L: Lfn; sho
     const rows: Array<[string, string]> = [[L('owner.npTo'), L(AUD_KEY[aud])], [L('owner.npCount'), String(count)], [L('owner.npLeft'), L('owner.npLeftV', { a: Math.max(0, n.left - 1) })]];
     return (
       <>
-        <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#333' }}>{L('owner.npTitle')}</h1>
+        <h1 style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.npTitle')}</h1>
         <p className={s.help}>{L('owner.npHelp')}</p>
         <div className={s.kvCard} style={{ marginTop: 12 }}>
-          {rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{v}</span></div>)}
+          {rows.map(([k, v]) => <div key={k} className={s.kvLine}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{v}</span></div>)}
         </div>
         <div className={s.section}>{L('owner.nwPreview')}</div>
         {(['en', 'am', 'om'] as Lang[]).map((l) => (
           <div key={l} className={s.card} style={{ marginTop: 8, padding: 14, borderRadius: 12 }}>
-            <div style={{ fontSize: 13, letterSpacing: 0.6, color: '#595959' }}>{names[l]}</div>
-            <div style={{ marginTop: 4, fontSize: 15, fontWeight: 700, color: '#333' }}>{shown(l).title}</div>
-            <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#444' }}>{shown(l).body}</div>
-            <div style={{ marginTop: 6, fontSize: 13, color: '#555' }}>{own(l) ? L('owner.npOwn') : L('owner.npFallbackAny', { a: base ? names[base] : '' })}</div>
+            <div style={{ fontSize: 13, letterSpacing: 0.6, color: '#56625f' }}>{names[l]}</div>
+            <div style={{ marginTop: 4, fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{shown(l).title}</div>
+            <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{shown(l).body}</div>
+            <div style={{ marginTop: 6, fontSize: 13, color: '#56625f' }}>{own(l) ? L('owner.npOwn') : L('owner.npFallbackAny', { a: base ? names[base] : '' })}</div>
           </div>
         ))}
         <p className={s.muted} style={{ margin: '14px 0 0' }}>{L('owner.npCannotUndo')}</p>
@@ -232,23 +233,23 @@ export function Compose({ L, shopName, onDone, startAud = 'all' }: { L: Lfn; sho
   return (
     <>
       <div className={s.section} style={{ marginTop: 6 }}>{L('owner.nwAudience')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{(['all', 'near', 'quiet'] as const).map((a) => <button key={a} type="button" className={s.chip} aria-pressed={aud === a} onClick={() => setAud(a)}>{L(AUD_KEY[a])}</button>)}</div>
-      <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', color: '#444' }}>{aud === 'quiet' ? L('owner.audCountQuiet', { a: count }) : L('owner.audCount', { a: count })}</p>
+      <Choice label={L('owner.nwAudience')} value={aud} onChange={setAud} options={(['all', 'near', 'quiet'] as const).map((a) => [a, L(AUD_KEY[a])] as const)} />
+      <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{aud === 'quiet' ? L('owner.audCountQuiet', { a: count }) : L('owner.audCount', { a: count })}</p>
       <div className={s.section} style={{ marginTop: 18 }}>{L('owner.cdLangLbl')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>{(['en', 'am', 'om'] as Lang[]).map((l) => <button key={l} type="button" className={s.chip} aria-pressed={wl === l} onClick={() => setWl(l)}>{names[l]}</button>)}</div>
+      <Choice label={L('owner.cdLangLbl')} value={wl} onChange={setWl} options={(['en', 'am', 'om'] as Lang[]).map((l) => [l, names[l]] as const)} />
       <p className={s.muted} style={{ margin: '8px 0 0' }}>{!own(wl) && base ? L('owner.fallbackNoteAny', { a: names[wl], b: names[base] }) : L('owner.fallbackOk')}</p>
       <label htmlFor="f_ntitle" className={s.fieldLbl}>{L('owner.nwTitleLbl')}</label>
       <input id="f_ntitle" type="text" className={s.input} maxLength={40} autoComplete="off" value={cur.title} onChange={(e) => set('title', e.target.value)} />
       {err.t && <p role="alert" className={s.alert}>{L('owner.ncNeedTitleAny')}</p>}
       <label htmlFor="f_nbody" className={s.fieldLbl}>{L('owner.nwBodyLbl')}</label>
       <textarea id="f_nbody" rows={4} maxLength={140} className={s.textarea} value={cur.body} onChange={(e) => set('body', e.target.value)} />
-      <p style={{ margin: '4px 4px 0', textAlign: 'right', fontSize: 13, color: '#595959' }}>{cur.body.length} / 140</p>
+      <p style={{ margin: '4px 4px 0', textAlign: 'right', fontSize: 13, color: '#56625f' }}>{cur.body.length} / 140</p>
       {err.b && <p role="alert" className={s.alert}>{L('owner.ncNeedBodyAny')}</p>}
       <div className={s.section} style={{ marginTop: 12 }}>{L('owner.nwPreview')}</div>
       <div className={s.card} style={{ marginTop: 0, padding: 14, borderRadius: 12 }}>
-        <div style={{ fontSize: 13, color: '#595959' }}>{L('owner.nwFrom', { a: shopName })}</div>
-        <div style={{ marginTop: 2, fontSize: 15, fontWeight: 700, color: '#333' }}>{cur.title.trim() || (base ? texts[base].title : '') || L('owner.nwNoTitle')}</div>
-        <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#444' }}>{cur.body.trim() || (base ? texts[base].body : '') || L('owner.nwNoBody')}</div>
+        <div style={{ fontSize: 13, color: '#56625f' }}>{L('owner.nwFrom', { a: shopName })}</div>
+        <div style={{ marginTop: 2, fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{cur.title.trim() || (base ? texts[base].title : '') || L('owner.nwNoTitle')}</div>
+        <div style={{ marginTop: 2, fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{cur.body.trim() || (base ? texts[base].body : '') || L('owner.nwNoBody')}</div>
       </div>
       <button type="button" className={s.cta} style={{ marginTop: 18 }} onClick={review}>{L('owner.nwReview')}</button>
     </>

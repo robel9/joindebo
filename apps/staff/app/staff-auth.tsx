@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
 import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } from '@temelash/ui';
 import { Scanner } from './scanner';
+import deboLogo from './brand/debo-logo.svg';
 import s from './staff.module.css';
 import { ShopList, type PickShop } from './shop-list';
 
@@ -151,8 +152,25 @@ export function StaffAuth() {
 
   if (view === 'in' && me) return <Scanner lang={lang} me={me} onSignOut={signOut} onLang={pickLang} />;
 
+  // Signed-out pages: the site navbar (logo, language dropdown) over a white card, in the logo's colours.
+  const shell = (body: React.ReactNode) => (
+    <div className={s.auth}>
+      <header className={s.authHead}>
+        <a href="/" className={s.authLogo} aria-label={L('common.appName')}><img src={deboLogo.src} alt="" /></a>
+        <label className={s.authPick}>
+          <span className={s.authSr}>{L('join.langAria')}</span>
+          <select className={s.authSelect} value={lang} onChange={(e) => isLang(e.target.value) && pickLang(e.target.value)}>
+            {LANGS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+          <svg className={s.authCaret} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </label>
+      </header>
+      {body}
+    </div>
+  );
+
   if (view === 'pick') {
-    return (
+    return shell(
       <main className={s.screen}>
         <div className={`${s.inner} tc-fade`}>
           <h1 className={s.titleTop}>{L('staff.shopTitle')}</h1>
@@ -165,11 +183,11 @@ export function StaffAuth() {
   }
 
   if (view === 'setpin') {
-    return (
+    return shell(
       <main className={s.screen}>
         <div className={`${s.inner} tc-fade`}>
           <div className={s.badge}>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f3d3a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
           </div>
@@ -192,11 +210,11 @@ export function StaffAuth() {
     );
   }
 
-  return (
+  return shell(
     <main className={s.screen}>
       <div className={`${s.inner} tc-fade`}>
         <div className={s.badge}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f3d3a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="3" /><path d="M8.5 12.2l2.5 2.5 4.5-4.7" />
           </svg>
         </div>
@@ -216,11 +234,6 @@ export function StaffAuth() {
         <p role="alert" className={s.alert}>{error}</p>
         <button type="button" className={s.cta} aria-disabled={locked} aria-busy={busy} onClick={signIn}>{L('staff.siBtn')}</button>
         <p className={s.note}>{L('staff.siForgot')}</p>
-        <div className={s.chips}>
-          {LANGS.map(([code, name]) => (
-            <button key={code} type="button" className={s.chip} aria-pressed={lang === code} onClick={() => pickLang(code)}>{name}</button>
-          ))}
-        </div>
       </div>
     </main>
   );

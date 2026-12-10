@@ -27,11 +27,11 @@ export function PayToCard({ L, payTo, onPay }: { L: Lfn; payTo: PayTo; onPay?: (
   return (
     <div className={s.card} style={{ marginTop: 18, padding: 14 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        <Icon d={IC.info} size={22} color="#444" />
+        <Icon d={IC.info} size={22} color="#2f4a46" />
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{L('owner.plHowT')}</div>
-          <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{payTo.cash ? L('owner.payToText') : L('owner.payToNone')}</p>
-          {payTo.cash && <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#333', overflowWrap: 'anywhere' }}>{payTo.cash}</p>}
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.plHowT')}</div>
+          <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{payTo.cash ? L('owner.payToText') : L('owner.payToNone')}</p>
+          {payTo.cash && <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a', overflowWrap: 'anywhere' }}>{payTo.cash}</p>}
         </div>
       </div>
       {onPay && <button type="button" className={s.cta} style={{ marginTop: 14 }} onClick={onPay}>{L('owner.payBtn')}</button>}
@@ -50,10 +50,10 @@ export function ClaimsList({ L, lang, claims }: { L: Lfn; lang: Lang; claims: Cl
         {claims.map((c) => (
           <div key={c.id} className={s.kvLine} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-              <span style={{ color: '#444' }}>{day(c.paidOn)} · {L(METHOD_KEY[c.method])}</span>
-              <span style={{ fontWeight: 700, color: '#333' }}>{birr(L, c.amount)}</span>
+              <span style={{ color: '#2f4a46' }}>{day(c.paidOn)} · {L(METHOD_KEY[c.method])}</span>
+              <span style={{ fontWeight: 700, color: '#0f3d3a' }}>{birr(L, c.amount)}</span>
             </div>
-            <span style={{ fontSize: 13, color: c.status === 'rejected' ? RED : '#555' }}>
+            <span style={{ fontSize: 13, color: c.status === 'rejected' ? RED : '#56625f' }}>
               {c.status === 'waiting' ? L('owner.payWaiting') : c.status === 'approved' ? L('owner.payApproved') : L('owner.payRejected', { a: c.reason ?? '' })}
               {' · '}{c.receivedBy ?? c.transactionId}
             </span>

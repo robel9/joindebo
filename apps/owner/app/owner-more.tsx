@@ -6,6 +6,7 @@ import { ethiopianDateOf, formatEthiopianDate, formatOromoDate, formatTimeWithLo
 import { t, type Lang, type MessageKey } from '@temelash/i18n';
 import { ApiFailure, MENU_TAG_COLORS, MENU_TAG_IDS, authed, menuTagKey, saveSession, type MenuTag, type Session } from '@temelash/ui';
 import s from './app.module.css';
+import { Choice } from './choice';
 
 /** OwnLook, OwnPoster, OwnSecurity and OwnDateTime, plus the shared date formatting they set. */
 
@@ -41,13 +42,13 @@ export function formatDay(d: Date, lang: Lang): string {
 /** OwnDateTime radio card: a dot, the option and an example under it. */
 function RadioCard({ on, t, sub, pick }: { on: boolean; t: string; sub: string; pick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={pick} style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10, border: on ? '1.5px solid #333' : '1.5px solid #e0e0e0', background: '#fff', display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', color: '#333', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
-      <span style={{ flex: 'none', marginTop: 2, width: 22, height: 22, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px solid #444', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ width: 12, height: 12, borderRadius: '50%', background: on ? '#333' : '#fff' }} />
+    <button type="button" role="radio" aria-checked={on} onClick={pick} style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10, border: on ? '1.5px solid #0f3d3a' : '1.5px solid #ecdfcf', background: '#fff', display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', color: '#0f3d3a', font: "400 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>
+      <span style={{ flex: 'none', marginTop: 2, width: 22, height: 22, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px solid #d9c9b5', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: 12, height: 12, borderRadius: '50%', background: on ? '#0f3d3a' : '#fff' }} />
       </span>
       <span style={{ flex: 1 }}>
         <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{t}</span>
-        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</span>
+        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</span>
       </span>
     </button>
   );
@@ -62,14 +63,14 @@ export function DateTime({ L, lang, onSaved }: { L: Lfn; lang: Lang; onSaved: (m
   const [p, setP] = useState<Prefs>({ ...prefs, lt: prefs.lt !== false });
   const now = new Date();
   const preview = (() => { const was = prefs; prefs = p; const out = formatDay(now, lang) + ' · ' + formatWhen(now, lang, false); prefs = was; return out; })();
-  const sec = { margin: '20px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#595959' } as const;
+  const sec = { margin: '20px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#56625f' } as const;
   const group = { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 } as const;
   return (
     <>
-      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('owner.dtHelp')}</p>
-      <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' }}>
-        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.dtPreview')}</div>
-        <div aria-live="polite" style={{ marginTop: 6, fontSize: 16, lineHeight: '22px', fontWeight: 700, color: '#333' }}>{preview}</div>
+      <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('owner.dtHelp')}</p>
+      <div style={{ marginTop: 14, boxSizing: 'border-box', padding: 16, borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' }}>
+        <div style={{ fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.dtPreview')}</div>
+        <div aria-live="polite" style={{ marginTop: 6, fontSize: 16, lineHeight: '22px', fontWeight: 700, color: '#0f3d3a' }}>{preview}</div>
       </div>
       <div style={sec}>{L('owner.calLbl')}</div>
       <div role="radiogroup" aria-label={L('owner.calLbl')} style={group}>
@@ -87,7 +88,7 @@ export function DateTime({ L, lang, onSaved }: { L: Lfn; lang: Lang; onSaved: (m
         <RadioCard on={p.lt !== false} t={L('owner.ltShow')} sub={L('owner.ltShowS')} pick={() => setP({ ...p, lt: true })} />
         <RadioCard on={p.lt === false} t={L('owner.ltHide')} sub={L('owner.ltHideS')} pick={() => setP({ ...p, lt: false })} />
       </div>
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.dtNote')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.dtNote')}</p>
       <button type="button" className={s.cta} onClick={async () => { await authed('owner', 'POST', '/owner/prefs', p); setPrefs(p); onSaved(L('owner.snSavedToast')); }}>{L('owner.save')}</button>
     </>
   );
@@ -99,7 +100,7 @@ const lum = (hex: string) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 /** Text on a colour: white when it reads at 4.5:1, dark otherwise (the board's fgFor). */
-export const fgFor = (hex: string) => (1.05 / (lum(hex) + 0.05) >= 4.5 ? '#ffffff' : '#222222');
+export const fgFor = (hex: string) => (1.05 / (lum(hex) + 0.05) >= 4.5 ? '#ffffff' : '#0f3d3a');
 
 /** Crop to a centred square and scale to 400 x 400; PNG unless JPEG is needed to stay small. */
 async function squareLogo(file: File): Promise<string> {
@@ -181,7 +182,7 @@ export function Look({ L, shopName, onSaved }: { L: Lfn; shopName: string; onSav
       <div role="radiogroup" aria-label={L('owner.lkColor')} style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 48px)', gap: 10 }}>
         {look.swatches.map((c, i) => (
           <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={L('owner.colorN', { a: i + 1 })} onClick={() => setColor(c)}
-            style={{ width: 48, height: 48, borderRadius: '50%', background: c, cursor: 'pointer', border: color === c ? '2.5px solid #333' : '1.5px solid rgba(0,0,0,0.25)', boxShadow: color === c ? 'inset 0 0 0 2.5px #fff' : 'none' }} />
+            style={{ width: 48, height: 48, borderRadius: '50%', background: c, cursor: 'pointer', border: color === c ? '2.5px solid #0f3d3a' : '1.5px solid rgba(0,0,0,0.25)', boxShadow: color === c ? 'inset 0 0 0 2.5px #fff' : 'none' }} />
         ))}
       </div>
       <p className={s.muted}>{fg === '#ffffff' ? L('owner.lkContrastW') : L('owner.lkContrastD')}</p>
@@ -249,12 +250,12 @@ type WifiData = { enabled: boolean; ssid: string; password: string; security: 'W
 function Switch({ on, title, sub, onToggle }: { on: boolean; title: string; sub: string; onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={s.rowBtn} onClick={onToggle}
-      style={{ width: '100%', minHeight: 60, padding: '8px 0', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#333' }}>
+      style={{ width: '100%', minHeight: 60, padding: '8px 0', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#0f3d3a' }}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 15, lineHeight: '20px', fontWeight: 700 }}>{title}</span>
-        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{sub}</span>
+        <span style={{ display: 'block', marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{sub}</span>
       </span>
-      <span style={{ flex: 'none', width: 46, height: 28, borderRadius: 14, background: on ? '#333' : '#cfcfcf', position: 'relative' }}>
+      <span style={{ flex: 'none', width: 46, height: 28, borderRadius: 14, background: on ? '#0f3d3a' : '#e3d3c1', position: 'relative' }}>
         <span className="tc-knob" style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff' }} />
       </span>
     </button>
@@ -298,11 +299,7 @@ export function Wifi({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void }) {
       <input id="wifi-ssid" className={s.input} value={w.ssid} maxLength={32} autoComplete="off" placeholder={L('owner.wfNamePh')} onChange={(e) => set({ ssid: e.target.value })} />
 
       <div className={s.label}>{L('owner.wfSecurity')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {([['WPA', 'owner.wfWpa'], ['WEP', 'owner.wfWep'], ['nopass', 'owner.wfOpen']] as const).map(([v, k]) => (
-          <button key={v} type="button" className={s.chip} aria-pressed={w.security === v} onClick={() => set({ security: v })}>{L(k)}</button>
-        ))}
-      </div>
+      <Choice label={L('owner.wfSecurity')} value={w.security} onChange={(v) => set({ security: v })} options={([['WPA', 'owner.wfWpa'], ['WEP', 'owner.wfWep'], ['nopass', 'owner.wfOpen']] as const).map(([v, k]) => [v, L(k)] as const)} />
 
       {w.security !== 'nopass' && (
         <>
@@ -412,7 +409,7 @@ export function MenuEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => voi
           </div>
 
           {sec.items.map((it, j) => (
-            <div key={it.key} style={{ marginTop: 16, paddingTop: 4, borderTop: '1.5px dashed #d0d0d0' }}>
+            <div key={it.key} style={{ marginTop: 16, paddingTop: 4, borderTop: '1.5px dashed #e3d3c1' }}>
               <label className={s.label} htmlFor={`name-${it.key}`}>{L('owner.mnItemName')}</label>
               <input id={`name-${it.key}`} className={s.input} value={it.name} maxLength={60} autoComplete="off" placeholder={L('owner.mnItemNamePh')} onChange={(e) => putItem(i, j, { name: e.target.value })} />
               <label className={s.label} htmlFor={`price-${it.key}`}>{L('owner.mnPrice')}</label>
@@ -506,10 +503,10 @@ export function GiftsEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => vo
         <div className={s.kvCard} style={{ marginTop: 10, padding: '4px 16px 16px' }}>
           <label htmlFor="f_gift1" className={s.label} style={{ margin: '6px 0 6px' }}>{L('owner.gfGiftName')}</label>
           <input id="f_gift1" className={s.input} value={g.follow.gift} maxLength={40} autoComplete="off" onChange={(e) => setF({ gift: e.target.value })} />
-          <div style={{ marginTop: 14, fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{L('owner.gfPages')}</div>
+          <div style={{ marginTop: 14, fontSize: 13, letterSpacing: 0.7, color: '#56625f' }}>{L('owner.gfPages')}</div>
           <div style={{ marginTop: 4 }}>
             {GIFT_PAGES.map(([p, name], i) => (
-              <div key={p} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}>
+              <div key={p} style={{ borderTop: i ? '1.5px dashed #ecdfcf' : 'none' }}>
                 <Switch on={on[p]} title={name} sub="" onToggle={() => { setOn({ ...on, [p]: !on[p] }); setErr(''); }} />
               </div>
             ))}
@@ -533,17 +530,17 @@ export function GiftsEditor({ L, onSaved }: { L: Lfn; onSaved: (m: string) => vo
           <input id="f_gift2" className={s.input} value={g.review.gift} maxLength={40} autoComplete="off" onChange={(e) => setR({ gift: e.target.value })} />
           <label htmlFor="f_glink" className={s.label} style={{ margin: '12px 0 6px' }}>{L('owner.gfGoogleLink')}</label>
           <input id="f_glink" className={s.input} inputMode="url" value={g.review.link} maxLength={80} autoComplete="off" placeholder="g.page/…" onChange={(e) => setR({ link: e.target.value })} />
-          <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.gfReviewHelp')}</p>
+          <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.gfReviewHelp')}</p>
         </div>
       )}
 
       <div className={s.section} style={{ marginTop: 22 }}>{L('owner.gfStats')}</div>
       <div className={s.kvCard}>
         {statRows.map(([k, v], i) => (
-          <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333' }}>{v}</span></div>
+          <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #ecdfcf' : 'none' }}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a' }}>{v}</span></div>
         ))}
       </div>
-      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.gfOnce')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.gfOnce')}</p>
       <p role="alert" className={s.alert}>{err}</p>
       <button type="button" className={s.cta} disabled={busy} onClick={save}>{L('owner.save')}</button>
     </>
@@ -578,13 +575,13 @@ export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: st
   const fg = fgFor(look.color);
   const size = { poster: 220, tent: 170, sticker: 140 }[format];
   const sheet = (
-    <div className="tc-poster" style={{ marginTop: 16, padding: format === 'sticker' ? 16 : 24, borderRadius: 14, background: '#fff', textAlign: 'center', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))', borderTop: `10px solid ${look.color}` }}>
+    <div className="tc-poster" style={{ marginTop: 16, padding: format === 'sticker' ? 16 : 24, borderRadius: 14, background: '#fff', textAlign: 'center', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)', borderTop: `10px solid ${look.color}` }}>
       {look.logoUrl ? <img src={look.logoUrl} alt="" width={64} height={64} style={{ borderRadius: '50%' }} /> : <div style={{ margin: '0 auto', width: 64, height: 64, borderRadius: '50%', background: look.color, color: fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 22 }}>{shop.name.slice(0, 2).toUpperCase()}</div>}
-      <div style={{ marginTop: 10, fontSize: format === 'sticker' ? 16 : 22, fontWeight: 700, letterSpacing: 1, color: '#222', textTransform: 'uppercase' }}>{shop.name}</div>
-      {format !== 'sticker' && langs.map((l) => <div key={l} style={{ marginTop: 6, fontSize: 15, color: '#333' }}>{t(l, 'main.emptyS2')}</div>)}
+      <div style={{ marginTop: 10, fontSize: format === 'sticker' ? 16 : 22, fontWeight: 700, letterSpacing: 1, color: '#0f3d3a', textTransform: 'uppercase' }}>{shop.name}</div>
+      {format !== 'sticker' && langs.map((l) => <div key={l} style={{ marginTop: 6, fontSize: 15, color: '#0f3d3a' }}>{t(l, 'main.emptyS2')}</div>)}
       <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center' }}><QrSvg text={url} size={size} /></div>
-      <div style={{ marginTop: 10, fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{langs.map((l) => t(l, 'main.codeLbl')).join(' · ')}</div>
-      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 3, color: '#222' }}>{shop.shopCode}</div>
+      <div style={{ marginTop: 10, fontSize: 13, letterSpacing: 0.7, color: '#56625f' }}>{langs.map((l) => t(l, 'main.codeLbl')).join(' · ')}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 3, color: '#0f3d3a' }}>{shop.shopCode}</div>
     </div>
   );
   if (big) {
@@ -602,14 +599,9 @@ export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: st
       <style>{'@media print { body * { visibility: hidden } .tc-poster, .tc-poster * { visibility: visible } .tc-poster { position: fixed; inset: 0; margin: 0 !important; filter: none !important; border-radius: 0 !important } }'}</style>
       <p className={s.help}>{L('owner.psHelp')}</p>
       <div className={s.label}>{L('owner.psFormat')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        {(['poster', 'tent', 'sticker'] as const).map((f) => <button key={f} type="button" className={s.chip} aria-pressed={format === f} onClick={() => setFormat(f)}>{L({ poster: 'owner.psPoster', tent: 'owner.psTent', sticker: 'owner.psSticker' }[f])}</button>)}
-      </div>
+      <Choice label={L('owner.psFormat')} value={format} onChange={setFormat} options={(['poster', 'tent', 'sticker'] as const).map((f) => [f, L({ poster: 'owner.psPoster', tent: 'owner.psTent', sticker: 'owner.psSticker' }[f])] as const)} />
       <div className={s.label}>{L('owner.psLang')}</div>
-      <div className={s.chips} style={{ marginTop: 0 }}>
-        <button type="button" className={s.chip} aria-pressed={plang === 'all'} onClick={() => setPlang('all')}>{L('owner.psAll')}</button>
-        {(['en', 'am', 'om'] as Lang[]).map((l) => <button key={l} type="button" className={s.chip} aria-pressed={plang === l} onClick={() => setPlang(l)}>{{ en: 'English', am: 'አማርኛ', om: 'Afaan Oromoo' }[l]}</button>)}
-      </div>
+      <Choice label={L('owner.psLang')} value={plang} onChange={setPlang} options={[['all', L('owner.psAll')], ['en', 'English'], ['am', 'አማርኛ'], ['om', 'Afaan Oromoo']] as const} />
       {sheet}
       <button type="button" className={s.cta} onClick={() => { authed('owner', 'POST', '/owner/setup/poster', {}).catch(() => {}); window.print(); }}>{L('owner.psDownload')}</button>
       {/* OwnPoster "Share": the phone's share sheet with the join link, where there is one. */}
@@ -626,7 +618,7 @@ export function Poster({ L, shop }: { L: Lfn; shop: { name: string; shopCode: st
           <div className={s.section} style={{ marginTop: 18 }}>{L('owner.psStats')}</div>
           <div className={s.kvCard}>
             {([[L('owner.psJoinQr'), joins.data.qr], [L('owner.psJoinCode'), joins.data.code], [L('owner.psTotal'), joins.data.total]] as Array<[string, number]>).map(([k, v], i) => (
-              <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #e0e0e0' : 'none' }}><span style={{ color: '#444' }}>{k}</span><span style={{ fontWeight: 700, color: '#333' }}>{v}</span></div>
+              <div key={k} className={s.kvLine} style={{ borderTop: i ? '1.5px dashed #ecdfcf' : 'none' }}><span style={{ color: '#2f4a46' }}>{k}</span><span style={{ fontWeight: 700, color: '#0f3d3a' }}>{v}</span></div>
             ))}
           </div>
         </>
@@ -648,10 +640,10 @@ export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void 
   const [info, setInfo] = useState<SecInfo | null>(null);
   const load = () => authed<SecInfo>('owner', 'GET', '/owner/security').then(setInfo).catch(() => {});
   useEffect(() => { load(); }, []);
-  const box = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
+  const box = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' } as const;
   const pinInput = (id: string, label: string, v: string, set: (x: string) => void) => (
     <>
-      <label htmlFor={id} style={{ display: 'block', margin: '10px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#555' }}>{label}</label>
+      <label htmlFor={id} style={{ display: 'block', margin: '10px 0 6px', fontSize: 13, letterSpacing: 0.7, color: '#56625f' }}>{label}</label>
       <input id={id} className={s.input} type="password" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="------" value={v} onChange={(e) => set(e.target.value.replace(/\D/g, '').slice(0, 6))} />
     </>
   );
@@ -673,8 +665,8 @@ export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void 
   return (
     <>
       <div style={{ ...box, marginTop: 4, padding: 16 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: '#333' }}>{L('owner.secPinT')}</div>
-        {info && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{info.pinDays ? L('owner.secPinAge', { a: info.pinAgeDays, b: Math.max(0, info.pinDays - info.pinAgeDays) }) : L('owner.secPinAgeNever', { a: info.pinAgeDays })}</p>}
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.secPinT')}</div>
+        {info && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{info.pinDays ? L('owner.secPinAge', { a: info.pinAgeDays, b: Math.max(0, info.pinDays - info.pinAgeDays) }) : L('owner.secPinAgeNever', { a: info.pinAgeDays })}</p>}
         {pinInput('f_pcur', L('owner.secCur'), cur, setCur)}
         {pinInput('f_np1', L('owner.newPin'), np1, setNp1)}
         {pinInput('f_np2', L('owner.confirmPin'), np2, setNp2)}
@@ -682,16 +674,16 @@ export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void 
         <button type="button" className={s.cta} style={{ marginTop: 14 }} onClick={save}>{L('owner.secSave')}</button>
       </div>
       <div style={{ ...box, marginTop: 12, padding: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{L('owner.secSmsT')}</div>
-        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#555' }}>{L('owner.secSmsText')}</p>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.secSmsT')}</div>
+        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{L('owner.secSmsText')}</p>
       </div>
-      <div style={{ margin: '22px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#595959' }}>{L('owner.secDevices')}</div>
+      <div style={{ margin: '22px 4px 8px', fontSize: 13, letterSpacing: 0.8, color: '#56625f' }}>{L('owner.secDevices')}</div>
       {info && (
         <div style={{ ...box, padding: '4px 16px' }}>
           {info.sessions.map((x, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0', fontSize: 14 }}>
-              <span style={{ color: '#444' }}>{x.current ? L('owner.devThis') : L(DEV_KEY[x.device])}</span>
-              <span style={{ fontWeight: 700, color: '#333', textAlign: 'right' }}>{x.current ? L('owner.devNow') : ago(x.lastUsed)}</span>
+            <div key={i} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf', fontSize: 14 }}>
+              <span style={{ color: '#2f4a46' }}>{x.current ? L('owner.devThis') : L(DEV_KEY[x.device])}</span>
+              <span style={{ fontWeight: 700, color: '#0f3d3a', textAlign: 'right' }}>{x.current ? L('owner.devNow') : ago(x.lastUsed)}</span>
             </div>
           ))}
         </div>

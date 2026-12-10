@@ -112,7 +112,7 @@ export class AdminController {
   async businesses(@Query('q') q?: string, @Query('status') status?: string) {
     const like = `%${(q ?? '').trim()}%`;
     return this.sql`
-      select b.id, b.name, b.category, b.city, b.status, b.plan, b.shop_code as "shopCode", b.trial_ends_at as "trialEndsAt", b.created_at as "createdAt",
+      select b.id, b.name, b.category, b.category_other as "categoryOther", b.city, b.status, b.plan, b.shop_code as "shopCode", b.trial_ends_at as "trialEndsAt", b.created_at as "createdAt",
         o.name as owner, o.phone as "ownerPhone", ag.name as agent,
         (select count(*)::int from tc.branch br where br.business_id = b.id and br.status = 'active') as branches,
         (select count(*)::int from tc.card c where c.business_id = b.id) as customers,
@@ -130,7 +130,7 @@ export class AdminController {
   @Get('businesses/:id')
   async business(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() a: Actor, @Req() req: Request) {
     const [b] = await this.sql`
-      select b.id, b.name, b.category, b.city, b.status, b.plan, b.plan_date as "planDate", b.trial_ends_at as "trialEndsAt",
+      select b.id, b.name, b.category, b.category_other as "categoryOther", b.city, b.status, b.plan, b.plan_date as "planDate", b.trial_ends_at as "trialEndsAt",
         b.shop_code as "shopCode", b.created_at as "createdAt", ag.name as agent, ag.phone as "agentPhone"
       from tc.business b left join tc.agent ag on ag.id = b.agent_id where b.id = ${id}`;
     if (!b) throw notFound();
@@ -297,7 +297,7 @@ export class AdminController {
   async request(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() a: Actor, @Req() req: Request) {
     const [r] = await this.sql`
       select r.id, r.type, r.stage, r.result, r.payload, r.created_at as "createdAt", r.business_id as "businessId", r.owner_dismissed_at as "ownerDismissedAt",
-        b.name as business, b.category, b.status as "businessStatus", ag.name as agent, ad.name as assignee,
+        b.name as business, b.category, b.category_other as "categoryOther", b.status as "businessStatus", ag.name as agent, ad.name as assignee,
         (select o.name from tc.person o where o.business_id = b.id and o.role = 'owner' order by o.created_at limit 1) as "ownerName",
         (select o.phone from tc.person o where o.business_id = b.id and o.role = 'owner' order by o.created_at limit 1) as "ownerPhone"
       from tc.request r left join tc.business b on b.id = r.business_id left join tc.agent ag on ag.id = b.agent_id

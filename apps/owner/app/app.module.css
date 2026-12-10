@@ -1,111 +1,111 @@
 /* Owner board (docs/prototype/project/Owner.dc.html), signed-in app: shell, lists, sheets. */
 
-.screen { position: relative; width: 100%; max-width: 390px; min-height: 100dvh; margin: 0 auto; background: #f3f3f3; font-family: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #444; display: flex; flex-direction: column }
+.screen { position: relative; width: 100%; max-width: 390px; min-height: 100dvh; margin: 0 auto; background: #fbf3ea; font-family: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #2f4a46; display: flex; flex-direction: column }
 .rootHdr { flex: none; height: 84px; padding: 22px 23px 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px }
-.kicker { font-size: 13px; letter-spacing: 1.2px; color: #595959 }
-.biz { margin-top: 2px; font-size: 16px; font-weight: 700; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.kicker { font-size: 13px; letter-spacing: 1.2px; color: #56625f }
+.biz { margin-top: 2px; font-size: 16px; font-weight: 700; color: #0f3d3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .subHdr { flex: none; height: 64px; padding: 14px 12px 0; box-sizing: border-box; display: flex; align-items: center; gap: 4px }
-.subTitle { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.subTitle { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: #0f3d3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .iconBtn { flex: none; position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer }
 .body { flex: 1; padding: 6px 23px 96px; box-sizing: border-box }
 
-.h1 { margin: 4px 0 0; font-size: 18px; font-weight: 700; color: #333 }
-.muted { margin: 4px 0 0; font-size: 13px; color: #595959 }
-.help { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #555 }
-.section { margin: 20px 4px 8px; font-size: 13px; letter-spacing: 0.8px; color: #595959 }
+.h1 { margin: 4px 0 0; font-size: 18px; font-weight: 700; color: #0f3d3a }
+.muted { margin: 4px 0 0; font-size: 13px; color: #56625f }
+.help { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #56625f }
+.section { margin: 20px 4px 8px; font-size: 13px; letter-spacing: 0.8px; color: #56625f }
 
 .chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px }
-.chip { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #bdbdbd; background: #fff; color: #333; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.3px; cursor: pointer }
-.chip[aria-pressed='true'] { border-color: #333; background: #333; color: #fff }
-.scope { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; padding: 8px 14px; border: 1.5px dashed #b5b5b5; border-radius: 18px; font-size: 13px; line-height: 18px; color: #444 }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #d9c9b5; background: #fff; color: #0f3d3a; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.3px; cursor: pointer }
+.chip[aria-pressed='true'] { border-color: #0f3d3a; background: #0f3d3a; color: #fff }
+.scope { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; padding: 8px 14px; border: 1.5px dashed #d9c9b5; border-radius: 18px; font-size: 13px; line-height: 18px; color: #2f4a46 }
 
-.card { margin-top: 12px; border-radius: 10px; background: #fff; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)) }
+.card { margin-top: 12px; border-radius: 10px; background: #fff; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
 .pad { padding: 16px }
 .rows { margin: 0; padding: 0 16px; list-style: none }
 .row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; box-sizing: border-box }
-.rows > li + li .row, .rows > li + li > .row { border-top: 1.5px dashed #e0e0e0 }
+.rows > li + li .row, .rows > li + li > .row { border-top: 1.5px dashed #ecdfcf }
 .rowBtn { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer }
-.rowIcon { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #f3f3f3; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #444 }
+.rowIcon { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fbf3ea; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #2f4a46 }
 .rowMain { flex: 1; min-width: 0 }
-.rowTitle { display: block; font-size: 15px; font-weight: 700; color: #333 }
-.rowSub { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: #555 }
-.badge { flex: none; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: #333; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center }
-.tag { flex: none; padding: 3px 10px; border-radius: 12px; border: 1.5px solid #bdbdbd; font-size: 12px; font-weight: 700; color: #444 }
+.rowTitle { display: block; font-size: 15px; font-weight: 700; color: #0f3d3a }
+.rowSub { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: #56625f }
+.badge { flex: none; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: #0f3d3a; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center }
+.tag { flex: none; padding: 3px 10px; border-radius: 12px; border: 1.5px solid #d9c9b5; font-size: 12px; font-weight: 700; color: #2f4a46 }
 
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px }
-.stat { padding: 14px 16px; border-radius: 10px; background: #fff; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)) }
-.statN { font-size: 28px; font-weight: 700; color: #333; line-height: 1 }
-.statL { margin-top: 6px; font-size: 13px; color: #595959 }
+.stat { padding: 14px 16px; border-radius: 10px; background: #fff; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
+.statN { font-size: 28px; font-weight: 700; color: #0f3d3a; line-height: 1 }
+.statL { margin-top: 6px; font-size: 13px; color: #56625f }
 .bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 18px 16px 8px }
-.barCol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; color: #595959 }
-.bar { width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: #333; min-height: 2px }
+.barCol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; color: #56625f }
+.bar { width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: #0f3d3a; min-height: 2px }
 
-.search { width: 100%; height: 48px; padding: 0 14px; box-sizing: border-box; border: 1.5px solid #444; border-radius: 10px; background: #fff; outline: none; color: #333; font: 400 16px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif }
-.label { display: block; margin: 16px 0 6px; font-size: 13px; letter-spacing: 0.7px; color: #555 }
+.search { width: 100%; height: 48px; padding: 0 14px; box-sizing: border-box; border: 1.5px solid #d9c9b5; border-radius: 10px; background: #fff; outline: none; color: #0f3d3a; font: 400 16px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif }
+.label { display: block; margin: 16px 0 6px; font-size: 13px; letter-spacing: 0.7px; color: #56625f }
 .input { composes: search; height: 52px }
 .alert { margin: 8px 0 0; min-height: 18px; font-size: 13px; line-height: 18px; color: #b3261e }
 
-.cta { margin-top: 16px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 10px; background: #333; color: #fff; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.5px; cursor: pointer }
+.cta { margin-top: 16px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 10px; background: #0f3d3a; color: #fff; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.5px; cursor: pointer }
 .cta[aria-busy='true'] { opacity: 0.7 }
-.ghost { composes: cta; margin-top: 6px; background: none; color: #444 }
-.outline { composes: cta; background: none; color: #333; border: 1.5px solid #444 }
-.small { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1.5px solid #444; background: #fff; color: #333; font: 700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer }
-.smallDark { composes: small; background: #333; color: #fff }
+.ghost { composes: cta; margin-top: 6px; background: none; color: #2f4a46 }
+.outline { composes: cta; background: none; color: #0f3d3a; border: 1.5px solid #d9c9b5 }
+.small { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1.5px solid #d9c9b5; background: #fff; color: #0f3d3a; font: 700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer }
+.smallDark { composes: small; background: #0f3d3a; color: #fff }
 
-.empty { margin-top: 24px; padding: 28px 20px; border-radius: 10px; background: #fff; text-align: center; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)) }
-.emptyT { font-size: 16px; font-weight: 700; color: #333 }
-.pin { margin: 14px 0 0; padding: 16px; border: 1.5px dashed #b5b5b5; border-radius: 10px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #333 }
+.empty { margin-top: 24px; padding: 28px 20px; border-radius: 10px; background: #fff; text-align: center; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
+.emptyT { font-size: 16px; font-weight: 700; color: #0f3d3a }
+.pin { margin: 14px 0 0; padding: 16px; border: 1.5px dashed #d9c9b5; border-radius: 10px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #0f3d3a }
 
 .tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; height: 68px; display: flex; background: #fff; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08); z-index: 5 }
-.tab { position: relative; flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 700 12px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.4px; cursor: pointer; color: #595959 }
-.tab[aria-current='page'] { color: #222 }
-.tabBadge { position: absolute; top: 8px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #333; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center }
+.tab { position: relative; flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 700 12px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; letter-spacing: 0.4px; cursor: pointer; color: #56625f }
+.tab[aria-current='page'] { color: #0f3d3a }
+.tabBadge { position: absolute; top: 8px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #0f3d3a; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center }
 
 .dim { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center }
-.sheet { width: 100%; max-width: 390px; max-height: 92dvh; overflow-y: auto; padding: 22px 23px 26px; box-sizing: border-box; background: #f3f3f3; border-radius: 14px 14px 0 0 }
+.sheet { width: 100%; max-width: 390px; max-height: 92dvh; overflow-y: auto; padding: 22px 23px 26px; box-sizing: border-box; background: #fbf3ea; border-radius: 14px 14px 0 0 }
 /* Owner board menu panel: 340 wide, grey, rounded on the left, over a 35% dim. */
 .menuWrap { position: fixed; inset: 0; z-index: 30 }
 .menuDim { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(0, 0, 0, 0.35); cursor: pointer }
-.menu { position: absolute; top: 0; right: 0; bottom: 0; width: min(340px, 90vw); box-sizing: border-box; overflow-y: auto; padding: 0 20px 28px; background: #f3f3f3; border-radius: 20px 0 0 20px; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.18) }
+.menu { position: absolute; top: 0; right: 0; bottom: 0; width: min(340px, 90vw); box-sizing: border-box; overflow-y: auto; padding: 0 20px 28px; background: #fbf3ea; border-radius: 20px 0 0 20px; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.18) }
 .menuHdr { height: 68px; box-sizing: border-box; padding-top: 24px; display: flex; align-items: center; justify-content: space-between }
-.menuTitle { margin: 0 0 0 4px; font-size: 16px; font-weight: 700; letter-spacing: 0.7px; color: #444 }
-.menuMe { margin-top: 6px; box-sizing: border-box; padding: 18px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)) }
-.menuName { font-size: 16px; font-weight: 700; color: #333 }
-.menuSub { margin-top: 4px; font-size: 13px; color: #595959 }
-.menuOut { flex: none; height: 44px; padding: 0 14px; border: 1px solid #d6d6d6; border-radius: 10px; background: #f3f3f3; color: #444; font: 700 13px var(--tc-font, 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif); display: flex; align-items: center; gap: 6px; cursor: pointer }
-.menuRows { margin: 12px 0 0; box-sizing: border-box; padding: 0 16px; border-radius: 10px; background: #fff; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)); list-style: none }
-.menuLang { margin: 22px 4px 8px; font-size: 13px; letter-spacing: 0.8px; color: #595959 }
-.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 30; max-width: 340px; padding: 12px 18px; border-radius: 10px; background: #333; color: #fff; font-size: 13px; line-height: 18px }
-.chip:focus-visible, .cta:focus-visible, .ghost:focus-visible, .tab:focus-visible, .iconBtn:focus-visible, .rowBtn:focus-visible, .small:focus-visible { outline: 2px solid #333; outline-offset: 2px }
+.menuTitle { margin: 0 0 0 4px; font-size: 16px; font-weight: 700; letter-spacing: 0.7px; color: #2f4a46 }
+.menuMe { margin-top: 6px; box-sizing: border-box; padding: 18px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
+.menuName { font-size: 16px; font-weight: 700; color: #0f3d3a }
+.menuSub { margin-top: 4px; font-size: 13px; color: #56625f }
+.menuOut { flex: none; height: 44px; padding: 0 14px; border: 1px solid #e3d3c1; border-radius: 10px; background: #fbf3ea; color: #2f4a46; font: 700 13px var(--tc-font, 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif); display: flex; align-items: center; gap: 6px; cursor: pointer }
+.menuRows { margin: 12px 0 0; box-sizing: border-box; padding: 0 16px; border-radius: 10px; background: #fff; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06); list-style: none }
+.menuLang { margin: 22px 4px 8px; font-size: 13px; letter-spacing: 0.8px; color: #56625f }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 30; max-width: 340px; padding: 12px 18px; border-radius: 10px; background: #0f3d3a; color: #fff; font-size: 13px; line-height: 18px }
+.chip:focus-visible, .cta:focus-visible, .ghost:focus-visible, .tab:focus-visible, .iconBtn:focus-visible, .rowBtn:focus-visible, .small:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
 /* Temelash paused all stamping (AdminKillSwitch): the owner message, in the Admin board's paused banner style. */
 .killNote { margin: 12px 0 0; padding: 12px 14px; border: 1.5px dashed #b3261e; border-radius: 10px; font-size: 14px; line-height: 20px; color: #b3261e }
 /* OwnCard stepper: 44px square buttons, value with its unit. */
-.stepRow { margin-top: 14px; border-top: 1.5px dashed #d0d0d0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px }
-.stepLabel { font-size: 14px; color: #333; flex: 1 }
+.stepRow { margin-top: 14px; border-top: 1.5px dashed #e3d3c1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px }
+.stepLabel { font-size: 14px; color: #0f3d3a; flex: 1 }
 .stepper { display: flex; align-items: center; gap: 6px }
-.stepBtn { width: 44px; height: 44px; padding: 0; border: 1.5px solid #444; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer }
+.stepBtn { width: 44px; height: 44px; padding: 0; border: 1.5px solid #d9c9b5; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer }
 .stepBtn:disabled { opacity: 0.4; cursor: default }
-.stepVal { min-width: 62px; text-align: center; font-size: 17px; font-weight: 700; color: #333 }
-.stepUnit { font-size: 13px; color: #555; font-weight: 400 }
+.stepVal { min-width: 62px; text-align: center; font-size: 17px; font-weight: 700; color: #0f3d3a }
+.stepUnit { font-size: 13px; color: #56625f; font-weight: 400 }
 /* OwnPlan: the round status icon, title and the key / value card. */
-.planIcon { display: inline-flex; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 3px solid #333; background: #fff; align-items: center; justify-content: center }
-.planTitle { margin: 14px 0 0; font-size: 20px; font-weight: 700; color: #333 }
-.kvCard { box-sizing: border-box; padding: 4px 16px; border-radius: 10px; background: #fff; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)) }
+.planIcon { display: inline-flex; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 3px solid #0f3d3a; background: #fff; align-items: center; justify-content: center }
+.planTitle { margin: 14px 0 0; font-size: 20px; font-weight: 700; color: #0f3d3a }
+.kvCard { box-sizing: border-box; padding: 4px 16px; border-radius: 10px; background: #fff; border: 1px solid #ecdfcf; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
 .kvLine { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px }
-.kvLine + .kvLine { border-top: 1.5px dashed #e0e0e0 }
+.kvLine + .kvLine { border-top: 1.5px dashed #ecdfcf }
 /* OwnInbox / OwnNews. */
-.newTag { flex: none; font-size: 13px; font-weight: 700; color: #333 }
-.badge { flex: none; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: #333; color: #fff; font-size: 13px; line-height: 22px; text-align: center }
-.msgTitle { margin: 6px 0 12px; font-size: 19px; line-height: 25px; font-weight: 700; color: #333 }
-.sentIcon { display: inline-flex; width: 84px; height: 84px; border-radius: 50%; background: #333; align-items: center; justify-content: center }
-.sentTitle { margin: 18px 0 0; font-size: 22px; font-weight: 700; color: #333 }
-.fieldLbl { display: block; margin: 12px 0 6px; font-size: 13px; letter-spacing: 0.7px; color: #555 }
-.textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #444; border-radius: 10px; background: #fff; outline: none; color: #333; font: 400 16px/22px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; resize: none }
+.newTag { flex: none; font-size: 13px; font-weight: 700; color: #0f3d3a }
+.badge { flex: none; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: #0f3d3a; color: #fff; font-size: 13px; line-height: 22px; text-align: center }
+.msgTitle { margin: 6px 0 12px; font-size: 19px; line-height: 25px; font-weight: 700; color: #0f3d3a }
+.sentIcon { display: inline-flex; width: 84px; height: 84px; border-radius: 50%; background: #0f3d3a; align-items: center; justify-content: center }
+.sentTitle { margin: 18px 0 0; font-size: 22px; font-weight: 700; color: #0f3d3a }
+.fieldLbl { display: block; margin: 12px 0 6px; font-size: 13px; letter-spacing: 0.7px; color: #56625f }
+.textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #d9c9b5; border-radius: 10px; background: #fff; outline: none; color: #0f3d3a; font: 400 16px/22px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; resize: none }
 /* OwnCard "Stamp face": a preview row in the customer card's stamp style, and icon choices. */
 .faceRow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap }
-.faceDot { width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px dashed #bdbdbd; background: #fff }
+.faceDot { width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px dashed #d9c9b5; background: #fff }
 .faceDot[data-on='true'] { border: 1.5px solid transparent }
-.faceN { font-size: 14px; letter-spacing: 0.4px; color: #595959 }
+.faceN { font-size: 14px; letter-spacing: 0.4px; color: #56625f }
 .faceChip { min-width: 52px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center }
 
 /* ---------------------------------------------------------------- PC (DECISIONS 2026-11-25)
@@ -116,15 +116,15 @@
   .screen.withSide { max-width: none; padding-left: 272px; box-sizing: border-box }
   .side { display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 6; width: 272px; box-sizing: border-box; padding: 24px 16px 20px; overflow-y: auto; background: #fff; box-shadow: 2px 0 8px rgba(0, 0, 0, 0.06) }
   .sideBrand { padding: 0 12px 16px }
-  .sideItem { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; display: flex; align-items: center; gap: 12px; text-align: left; color: #444; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer }
-  .sideItem:hover { background: #f7f7f7 }
-  .sideItem[aria-current='page'] { background: #f3f3f3; color: #222 }
-  .sideItem:focus-visible { outline: 2px solid #333; outline-offset: 2px }
+  .sideItem { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; display: flex; align-items: center; gap: 12px; text-align: left; color: #2f4a46; font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer }
+  .sideItem:hover { background: #fdf8f2 }
+  .sideItem[aria-current='page'] { background: #fbf3ea; color: #0f3d3a }
+  .sideItem:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
   .sideText { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  .sideRule { margin: 12px 12px; border-top: 1.5px dashed #e0e0e0 }
+  .sideRule { margin: 12px 12px; border-top: 1.5px dashed #ecdfcf }
   .sideMe { margin-top: auto; padding: 18px 12px 0 }
   .withSide .rootHdr, .withSide .tabs { display: none }
-  .withSide .deskTitle { display: block; width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 32px 4px; box-sizing: border-box; font-size: 22px; font-weight: 700; color: #333 }
+  .withSide .deskTitle { display: block; width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 32px 4px; box-sizing: border-box; font-size: 22px; font-weight: 700; color: #0f3d3a }
   .withSide .subHdr { width: 100%; max-width: 760px; margin: 0 auto; height: auto; padding: 24px 20px 4px }
   .withSide .subTitle { font-size: 20px }
   .withSide .body { flex: none; width: 100%; max-width: 760px; margin: 0 auto; padding: 6px 32px 48px }
@@ -132,3 +132,50 @@
   .withSide .sheet { max-width: 480px; border-radius: 14px }
   .withSide .toast { left: calc(50% + 136px); bottom: 24px }
 }
+
+/* Join Debo look (DECISIONS 2026-12-10): the logo, bold green titles, rounded cards with a cream edge, pill buttons. */
+.hdrLogo { flex: none; height: 36px; width: auto; border-radius: 9px }
+.sideLogo { display: block; height: 40px; width: auto; margin-bottom: 14px; border-radius: 10px }
+.h1 { font-size: 24px; font-weight: 900; letter-spacing: -0.02em }
+.subTitle { font-weight: 900 }
+.card, .stat, .empty { border: 1px solid #ecdfcf; border-radius: 20px; filter: none; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
+.statN { font-weight: 900; letter-spacing: -0.02em }
+.section { font-weight: 700; letter-spacing: 0.06em }
+.label { font-weight: 700; letter-spacing: 0.06em }
+.search, .input { border-color: #d9c9b5; border-radius: 14px }
+.search:focus, .input:focus { border-color: #0f3d3a }
+.cta, .ghost, .outline { border-radius: 999px }
+.cta:hover { background: #1a5550 }
+.outline { border-color: #0f3d3a }
+.small { border-color: #d9c9b5 }
+.tabs { border-top: 1px solid #ecdfcf; box-shadow: 0 -6px 20px rgba(15, 61, 58, 0.06) }
+.pick { position: relative; display: flex; align-items: center; color: #0f3d3a }
+.pickSelect {
+  appearance: none; width: 100%; min-height: 50px; padding: 0 44px 0 16px; box-sizing: border-box; border: 1.5px solid #d9c9b5; border-radius: 14px; background: #fff;
+  color: #0f3d3a; font: 700 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer;
+}
+.pickSelect:hover { border-color: #0f3d3a }
+.pickSelect:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
+.pickCaret { position: absolute; right: 16px; pointer-events: none }
+.menuLang { display: block; font-weight: 700; letter-spacing: 0.06em }
+.scopeBtn { background: #fff; font: inherit; font-weight: 700; cursor: pointer }
+.menuTitle { font-size: 20px; font-weight: 900; letter-spacing: -0.01em; color: #0f3d3a }
+.menuMe, .menuRows { border: 1px solid #ecdfcf; border-radius: 20px; filter: none; box-shadow: 0 10px 30px rgba(15, 61, 58, 0.06) }
+.menuOut { border-radius: 999px; background: #fff; border-color: #d9c9b5 }
+.menuDim { background: rgba(10, 43, 41, 0.4) }
+.kvCard { border-radius: 20px }
+.textarea, .stepBtn { border-radius: 14px }
+.textarea:focus { border-color: #0f3d3a }
+.small:hover, .stepBtn:hover { border-color: #0f3d3a }
+
+/* Tick boxes for lists where more than one can be picked (a person's branches). */
+.tickList { margin-top: 4px; border: 1px solid #ecdfcf; border-radius: 16px; background: #fff; overflow: hidden }
+.tickRow { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; font: 700 15px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; color: #0f3d3a; cursor: pointer }
+.tickRow + .tickRow { border-top: 1px solid #ecdfcf }
+.tickRow:hover { background: #fdf8f2 }
+.tickInput { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0 }
+.tickBox { flex: none; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #d9c9b5; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center }
+.tickBox svg { opacity: 0 }
+.tickInput:checked + .tickBox { border-color: #0f3d3a; background: #0f3d3a }
+.tickInput:checked + .tickBox svg { opacity: 1 }
+.tickInput:focus-visible + .tickBox { outline: 2px solid #0f3d3a; outline-offset: 2px }

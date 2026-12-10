@@ -34,12 +34,12 @@ export function Help({ L, onToast }: { L: Lfn; onToast: (m: string) => void }) {
       <div className={s.section}>{L('owner.hpFaq')}</div>
       <div className={s.kvCard} style={{ padding: '0 16px' }}>
         {[1, 2, 3, 4, 5].map((n, i) => (
-          <div key={n} style={{ borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0' }}>
+          <div key={n} style={{ borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf' }}>
             <button type="button" className={s.rowBtn} aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}
-              style={{ width: '100%', minHeight: 52, padding: '10px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left', fontSize: 15, fontWeight: 700, color: '#333' }}>
-              <span>{L(`owner.fq${n}`)}</span><Icon d={open === i ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} size={18} color="#595959" />
+              style={{ width: '100%', minHeight: 52, padding: '10px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left', fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}>
+              <span>{L(`owner.fq${n}`)}</span><Icon d={open === i ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} size={18} color="#56625f" />
             </button>
-            {open === i && <p style={{ margin: '0 0 12px', fontSize: 14, lineHeight: '20px', color: '#444' }}>{L(`owner.fa${n}`)}</p>}
+            {open === i && <p style={{ margin: '0 0 12px', fontSize: 14, lineHeight: '20px', color: '#2f4a46' }}>{L(`owner.fa${n}`)}</p>}
           </div>
         ))}
       </div>
@@ -61,9 +61,9 @@ export function Roles({ L, isMgr }: { L: Lfn; isMgr: boolean }) {
       <p className={s.help}>{L('owner.rlHelp')}</p>
       <div className={s.kvCard} style={{ marginTop: 12 }}>
         {ROLES.map((n, i) => (
-          <div key={n} style={{ padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #e0e0e0' }}>
-            <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color: '#333' }}>{L(`owner.rr${n}`)}</div>
-            <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#555' }}>{isMgr ? `${L(MGR_CAN[n] ? 'owner.rlYes' : 'owner.rlNo')} · ` : ''}{L(`owner.rr${n}s`)}</div>
+          <div key={n} style={{ padding: '10px 0', borderTop: i === 0 ? 'none' : '1.5px dashed #ecdfcf' }}>
+            <div style={{ fontSize: 15, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{L(`owner.rr${n}`)}</div>
+            <div style={{ marginTop: 2, fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{isMgr ? `${L(MGR_CAN[n] ? 'owner.rlYes' : 'owner.rlNo')} · ` : ''}{L(`owner.rr${n}s`)}</div>
           </div>
         ))}
       </div>
@@ -84,13 +84,13 @@ export function SetupCard({ L, setup, go }: { L: Lfn; setup: Setup; go: (to: 'ca
     <>
       <div className={`${s.card} ${s.pad}`} style={{ marginTop: 14 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#333' }}>{L('owner.setupTitle')}</h2>
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>{L('owner.setupCount', { a: done, b: 4 })}</span>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.setupTitle')}</h2>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#0f3d3a' }}>{L('owner.setupCount', { a: done, b: 4 })}</span>
         </div>
-        <div style={{ marginTop: 10, height: 8, borderRadius: 4, background: '#e6e6e6' }} role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={done}>
-          <div style={{ height: 8, borderRadius: 4, background: '#333', width: `${done * 25}%` }} />
+        <div style={{ marginTop: 10, height: 8, borderRadius: 4, background: '#ecdfcf' }} role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={done}>
+          <div style={{ height: 8, borderRadius: 4, background: '#0f3d3a', width: `${done * 25}%` }} />
         </div>
-        <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('owner.setupHelp')}</p>
+        <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('owner.setupHelp')}</p>
       </div>
       <ul className={`${s.card} ${s.rows}`} style={{ marginTop: 12 }}>
         {steps.map(([k, t, sub, to]) => <Row key={k} icon={setup[k] ? IC.check : CIRCLE} title={L(t)} sub={L(sub)} onClick={() => go(to)} right={setup[k] ? <span className={s.newTag}>{L('owner.doneTag')}</span> : undefined} />)}
@@ -110,5 +110,5 @@ export function OfflineBanner({ L }: { L: Lfn }) {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
   }, []);
   if (!off) return null;
-  return <p role="status" className={s.killNote} style={{ background: '#444' }}>{L('owner.offBanner')}</p>;
+  return <p role="status" className={s.killNote} style={{ background: '#2f4a46' }}>{L('owner.offBanner')}</p>;
 }

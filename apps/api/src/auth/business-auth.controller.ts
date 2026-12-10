@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { Body, Controller, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { writeAudit, type Sql, type TransactionSql } from '@temelash/db';
@@ -9,12 +9,16 @@ import { OtpService } from './otp.service';
 import { PeopleService, type PersonRow } from './people.service';
 import { hashSecret, isPinFormat, isWeakPin, maskPhone, normalizePhone } from './pin';
 import { RateLimitGuard } from './rate-limit.guard';
-import { TokensService } from './tokens.service';
+import { sha256, TokensService } from './tokens.service';
+import { SettingsService } from '../settings/settings.service';
 
 /**
  * The business sign-in page, for owners and branch managers (OwnSignIn: "For
  * shop owners and managers. Cashiers sign in on the staff page."): phone + PIN,
  * then a 6-digit SMS code. Also sign-up (OwnSignUp) and forgot PIN (OwnForgot).
+ * The SMS code is asked only on a new device: once a code is confirmed there, the answer
+ * carries a `deviceToken`; sending it back with the PIN skips the code until it expires
+ * (`auth.business.trusted_device_days`; DECISIONS 2026-12-10).
  */
 @Controller('auth/business')
 @UseGuards(RateLimitGuard)
@@ -23,16 +27,24 @@ export class BusinessAuthController {
     @Inject(SQL) private readonly sql: Sql,
     private readonly tokens: TokensService,
     private readonly otp: OtpService,
+    private readonly settings: SettingsService,
     private readonly people: PeopleService,
   ) {}
 
   @Post('signin')
   @HttpCode(200)
-  async signin(@Body() b: Record<string, unknown>) {
+  async signin(@Body() b: Record<string, unknown>, @Req() req: Request) {
     const phone = normalizePhone(b.phone);
     if (!phone || !isPinFormat(b.pin)) throw badRequest('missing');
     const found = await this.people.find(phone, ['owner', 'manager']);
     const [p] = await this.people.checkPin(found, b.pin, 'auth.business.max_failed_attempts');
+    // A device that confirmed a code for this person before skips the code.
+    if (await this.useTrustedDevice(p.id, b.deviceToken)) {
+      const [row] = await this.sql<PersonRow[]>`
+        select p.id, p.business_id, b.name as business_name, p.phone, p.role, p.pin_hash, p.pin_set_at, p.pin_must_change, p.locked_until
+        from tc.person p join tc.business b on b.id = p.business_id where p.id = ${p.id}`;
+      return this.afterCode(row, req, null, true);
+    }
     const otpId = await this.otp.issue(this.sql, phone, 'owner_signin', p.id);
     return { ticket: await this.tokens.ticket('business_signin_code', { otp: otpId }), maskedPhone: maskPhone(phone) };
   }
@@ -45,15 +57,39 @@ export class BusinessAuthController {
     const [p] = await this.sql<PersonRow[]>`
       select p.id, p.business_id, b.name as business_name, p.phone, p.role, p.pin_hash, p.pin_set_at, p.pin_must_change, p.locked_until
       from tc.person p join tc.business b on b.id = p.business_id where p.id = ${subjectId}`;
+    return this.afterCode(p, req, await this.trustDevice(p.id, req));
+  }
+
+  /** After the code (or on a trusted device): a PIN change first if one is due, else a session. */
+  private async afterCode(p: PersonRow, req: Request, deviceToken: string | null, remembered = false) {
     const reason = await this.people.pinChangeReason(p);
     if (reason) {
       // OwnMgrFirstPin greets the manager by name and names their branch.
       const [who] = await this.sql<{ name: string; branch: string | null }[]>`
         select p.name, (select br.name from tc.person_branch pb join tc.branch br on br.id = pb.branch_id where pb.person_id = p.id limit 1) as branch
         from tc.person p where p.id = ${p.id}`;
-      return { next: 'set_pin', reason, role: p.role, name: who.name, branchName: who.branch, changeTicket: await this.tokens.ticket('business_set_pin', { sub: p.id }) };
+      return { next: 'set_pin', reason, role: p.role, name: who.name, branchName: who.branch, changeTicket: await this.tokens.ticket('business_set_pin', { sub: p.id }), ...(deviceToken ? { deviceToken } : {}) };
     }
-    return this.startSession(this.sql, p, req);
+    return { ...(await this.startSession(this.sql, p, req, remembered)), ...(deviceToken ? { deviceToken } : {}) };
+  }
+
+  /** Remember this device for the person after a confirmed SMS code. Returns the secret for the app to keep. */
+  private async trustDevice(personId: string, req: Request, tx: Sql | TransactionSql = this.sql): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    const days = await this.settings.number('auth.business.trusted_device_days', 30);
+    await tx`insert into tc.trusted_device (person_id, token_hash, user_agent, expires_at)
+             values (${personId}, ${sha256(token)}, ${requestMeta(req).userAgent?.slice(0, 300) ?? null}, now() + make_interval(days => ${days}))`;
+    return token;
+  }
+
+  /** True when the device secret belongs to this person and is still valid; notes the use. */
+  private async useTrustedDevice(personId: string, token: unknown): Promise<boolean> {
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return false;
+    const [d] = await this.sql<{ id: string }[]>`
+      update tc.trusted_device set last_used_at = now()
+      where token_hash = ${sha256(token)} and person_id = ${personId} and revoked_at is null and expires_at > now()
+      returning id`;
+    return Boolean(d);
   }
 
   /** First PIN for a new manager (OwnMgrFirstPin) or an expired PIN. */
@@ -77,10 +113,14 @@ export class BusinessAuthController {
     const phone = normalizePhone(b.phone);
     const agentRaw = String(b.agentPhone ?? '').trim();
     const agentPhone = agentRaw ? normalizePhone(agentRaw) : null;
-    // OwnSignUp chips: food, salon, spa, car (car wash). Optional; "other" when not picked.
-    const category = ({ food: 'food', salon: 'salon', spa: 'spa', car: 'car_wash' } as Record<string, string>)[String(b.category ?? '')] ?? 'other';
+    // Sign-up "What kind of business?": food (cafe / restaurant), salon, spa, bakery, barber, car (car wash), other.
+    // Optional; "other" when not picked. All are kinds tc.business already allows (migration 0005).
+    const category = ({ food: 'food', salon: 'salon', spa: 'spa', bakery: 'bakery', barber: 'barber', car: 'car_wash', other: 'other' } as Record<string, string>)[String(b.category ?? '')] ?? 'other';
+    // With "Other" the owner types what the business is (2 to 40 letters).
+    const categoryOther = category === 'other' && b.categoryOther != null ? String(b.categoryOther).trim() : null;
     const fields: string[] = [];
     if (businessName.length < 2) fields.push('businessName');
+    if (categoryOther !== null && (categoryOther.length < 2 || categoryOther.length > 40)) fields.push('categoryOther');
     if (ownerName.length < 2) fields.push('ownerName');
     if (!phone) fields.push('phone');
     if (agentRaw && !agentPhone) fields.push('agentPhone');
@@ -88,7 +128,7 @@ export class BusinessAuthController {
     if (fields.length) throw badRequest('invalid', { fields });
     const [taken] = await this.sql`select 1 from tc.person where phone = ${phone} and role = 'owner' and status = 'active'`;
     if (taken) throw conflict('phone_in_use');
-    const otpId = await this.otp.issue(this.sql, phone!, 'owner_signup', null, { businessName, ownerName, agentPhone, category });
+    const otpId = await this.otp.issue(this.sql, phone!, 'owner_signup', null, { businessName, ownerName, agentPhone, category, categoryOther: categoryOther || null });
     return { ticket: await this.tokens.ticket('business_signup_code', { otp: otpId }), maskedPhone: maskPhone(phone!) };
   }
 
@@ -103,7 +143,7 @@ export class BusinessAuthController {
   /** Sign-up step 3: choose a PIN; the business is created and waits for Temelash's approval. */
   @Post('signup/pin')
   async signupPin(@Body() b: Record<string, unknown>, @Req() req: Request) {
-    const t = await this.tokens.readTicket<{ phone: string; businessName: string; ownerName: string; agentPhone: string | null; category?: string }>(b.ticket, 'business_signup_pin');
+    const t = await this.tokens.readTicket<{ phone: string; businessName: string; ownerName: string; agentPhone: string | null; category?: string; categoryOther?: string | null }>(b.ticket, 'business_signup_pin');
     if (!isPinFormat(b.pin)) throw badRequest('bad_pin');
     if (isWeakPin(b.pin, t.phone)) throw badRequest('weak_pin');
     const pinHash = await hashSecret(b.pin);
@@ -113,8 +153,8 @@ export class BusinessAuthController {
       if (taken) throw conflict('phone_in_use');
       const [agent] = t.agentPhone ? await tx<{ id: string }[]>`select id from tc.agent where phone = ${t.agentPhone} and status = 'active'` : [];
       const [biz] = await tx<{ id: string }[]>`
-        insert into tc.business (name, category, city, status, agent_id, shop_code, terms_accepted_at)
-        values (${t.businessName}, ${t.category ?? 'other'}, '', 'pending', ${agent?.id ?? null}, ${await this.newShopCode(tx, t.businessName)}, now())
+        insert into tc.business (name, category, category_other, city, status, agent_id, shop_code, terms_accepted_at)
+        values (${t.businessName}, ${t.category ?? 'other'}, ${t.category === 'other' ? t.categoryOther ?? null : null}, '', 'pending', ${agent?.id ?? null}, ${await this.newShopCode(tx, t.businessName)}, now())
         returning id`;
       await tx`insert into tc.branch (business_id, name) values (${biz.id}, ${t.businessName})`;
       // Who brought this business: the agent phone typed at sign-up, else an agent's lead for this phone (Phase 5).
@@ -135,7 +175,9 @@ export class BusinessAuthController {
         actorType: 'owner', actorId: owner.id, role: 'owner', businessId: biz.id, type: 'business.signup',
         text: `Signed up ${t.businessName}; waiting for approval`, detail: { agentMatched: !!agent },
       });
-      return this.tokens.issue(tx, { type: 'owner', id: owner.id, businessId: biz.id }, requestMeta(req));
+      // The phone was confirmed with a code during sign-up, so this device is trusted.
+      const deviceToken = await this.trustDevice(owner.id, req, tx);
+      return { ...(await this.tokens.issue(tx, { type: 'owner', id: owner.id, businessId: biz.id }, requestMeta(req))), deviceToken };
     });
   }
 
@@ -159,14 +201,18 @@ export class BusinessAuthController {
     // Refuse a weak PIN before the code is used up, so the person can try another.
     if (isWeakPin(b.pin)) throw badRequest('weak_pin');
     const { subjectId } = await this.otp.verify(t.otp, 'owner_reset', b.code);
-    await this.sql.begin((tx) => this.people.setOwnPin(tx, subjectId!, b.pin));
+    await this.sql.begin(async (tx) => {
+      await this.people.setOwnPin(tx, subjectId!, b.pin);
+      // A new PIN after a lost one: every remembered device needs a code again.
+      await tx`update tc.trusted_device set revoked_at = now() where person_id = ${subjectId!} and revoked_at is null`;
+    });
     return { ok: true };
   }
 
-  private async startSession(tx: Sql | TransactionSql, p: Pick<PersonRow, 'id' | 'business_id' | 'role'>, req: Request) {
+  private async startSession(tx: Sql | TransactionSql, p: Pick<PersonRow, 'id' | 'business_id' | 'role'>, req: Request, remembered = false): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
     const type = p.role === 'manager' ? 'manager' : 'owner';
     const branchId = type === 'manager' ? await this.people.managerBranch(p.id) : undefined;
-    await writeAudit(tx, { actorType: type, actorId: p.id, role: p.role, businessId: p.business_id, type: 'auth.signin', text: 'Signed in', ip: req.ip });
+    await writeAudit(tx, { actorType: type, actorId: p.id, role: p.role, businessId: p.business_id, type: 'auth.signin', text: remembered ? 'Signed in on a remembered device' : 'Signed in', detail: { remembered }, ip: req.ip });
     return this.tokens.issue(tx, { type, id: p.id, businessId: p.business_id, branchId }, requestMeta(req));
   }
 

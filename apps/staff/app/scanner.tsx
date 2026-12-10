@@ -6,6 +6,7 @@ import { ApiFailure, authed, clockText, eatHm, loadClockPrefs, saveClockPrefs, s
 import { ShopList, type PickShop } from './shop-list';
 import { Camera } from './camera';
 import { StaffMenu, beep, loadSound } from './staff-menu';
+import deboLogo from './brand/debo-logo.svg';
 import s from './scanner.module.css';
 
 /**
@@ -45,7 +46,7 @@ const TICK = 'M5 12.5l4.5 4.5L19 7.5';
 const CROSS = 'M6 6l12 12M18 6L6 18';
 const GIFT = 'M4 10h16v10H4zM3 10h18M12 10v10M12 10C9.5 5.5 6 6.5 7.5 9M12 10c2.5-4.5 6-3.5 4.5-1';
 
-function Icon({ d, size = 24, color = '#333', width = 1.8 }: { d: string; size?: number; color?: string; width?: number }) {
+function Icon({ d, size = 24, color = '#0f3d3a', width = 1.8 }: { d: string; size?: number; color?: string; width?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -275,7 +276,7 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
           <ul className={s.recent}>
             {(recent?.items ?? []).map((r, i) => (
               <li key={i}>
-                <span className={s.recentIcon}><Icon d={r.type === 'reward' ? GIFT : TICK} size={20} color="#444" /></span>
+                <span className={s.recentIcon}><Icon d={r.type === 'reward' ? GIFT : TICK} size={20} color="#2f4a46" /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className={s.name} style={{ fontSize: 14 }}>{r.type === 'reward' ? `${L('staff.rewardLine')}: ${r.reward ?? ''}` : L('staff.stampLine')}</span>
                   <span className={s.sub}>{hhmm(r.at)}{r.by_hand ? ` · ${L('staff.byHand')}` : ''}{r.pending ? ` · ${L('staff.needsApproval')}` : ''}</span>
@@ -305,7 +306,7 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
     if (view === 'camera') {
       return (
         <div className={`${s.center} tc-fade`}>
-          <div className={s.discOutline} style={{ background: '#f3f3f3', border: 0 }}><Icon d="M3 7h4l2-3h6l2 3h4v13H3zM3 3l18 18" size={30} color="#444" /></div>
+          <div className={s.discOutline} style={{ background: '#fbf3ea', border: 0 }}><Icon d="M3 7h4l2-3h6l2 3h4v13H3zM3 3l18 18" size={30} color="#2f4a46" /></div>
           <h1 className={s.big} style={{ marginTop: 18, fontSize: 20 }}>{L('staff.camTitle')}</h1>
           <p className={s.p} style={{ marginTop: 8 }}>{L('staff.camText')}</p>
           <button type="button" className={s.ctaSmall} onClick={() => setView('manual')}>{L('staff.camManual')}</button>
@@ -331,14 +332,14 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
                   {p.limit && !p.limit.over && p.limit.near && <p role="status" className={s.warn}>{L('staff.limitNear', { a: p.limit.used, b: p.limit.max })}</p>}
                 </div>
                 {(p.gifts ?? []).map((g) => (
-                  <div key={g.id} style={{ marginTop: 14, padding: 14, borderRadius: 10, border: '1.5px dashed #9a9a9a' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: '#333' }}><Icon d={GIFT} size={20} /><span>{L('staff.gfTitle', { a: g.gift })}</span></div>
+                  <div key={g.id} style={{ marginTop: 14, padding: 14, borderRadius: 10, border: '1.5px dashed #d9c9b5' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: '#0f3d3a' }}><Icon d={GIFT} size={20} /><span>{L('staff.gfTitle', { a: g.gift })}</span></div>
                     {approved[g.id] ? (
-                      <p role="status" className={s.note} style={{ marginTop: 8, fontWeight: 700, color: '#333' }}>{L('staff.gfDone', { a: approved[g.id] })}</p>
+                      <p role="status" className={s.note} style={{ marginTop: 8, fontWeight: 700, color: '#0f3d3a' }}>{L('staff.gfDone', { a: approved[g.id] })}</p>
                     ) : (
                       <>
                         <p className={s.note} style={{ marginTop: 8 }}>{L('staff.gfCheck', { a: g.pages.map((x) => PAGE_NAME[x] ?? x).join(', ') })}</p>
-                        <button type="button" className={s.plain} style={{ marginTop: 10, border: '1.5px solid #444', borderRadius: 10 }} onClick={() => void approveGift(g.id)}>{L('staff.gfApprove')}</button>
+                        <button type="button" className={s.plain} style={{ marginTop: 10, border: '1.5px solid #2f4a46', borderRadius: 10 }} onClick={() => void approveGift(g.id)}>{L('staff.gfApprove')}</button>
                         {giftErr && <p role="alert" className={s.note} style={{ color: '#b3261e' }}>{giftErr}</p>}
                       </>
                     )}
@@ -348,11 +349,11 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
             ) : (
               <>
                 <div className={s.k}>{L('staff.rdFoundTitle')}</div>
-                <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, fontWeight: 700, color: '#333' }}><Icon d={GIFT} /><span>{p.reward}</span></div>
+                <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, fontWeight: 700, color: '#0f3d3a' }}><Icon d={GIFT} /><span>{p.reward}</span></div>
                 <div style={{ marginTop: 10 }}>
-                  <div className={s.rdRow}><span style={{ color: '#595959' }}>{L('staff.rdStatusLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{L('staff.rdStatusVal')}</span></div>
-                  <div className={s.rdRow}><span style={{ color: '#595959' }}>{L('staff.rdUntilLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{day(p.expiresAt)}</span></div>
-                  {p.earnedWith && <div className={s.rdRow}><span style={{ color: '#595959' }}>{L('staff.rdEarnedLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{L('main.progress', { a: p.earnedWith, b: p.earnedWith })}</span></div>}
+                  <div className={s.rdRow}><span style={{ color: '#56625f' }}>{L('staff.rdStatusLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{L('staff.rdStatusVal')}</span></div>
+                  <div className={s.rdRow}><span style={{ color: '#56625f' }}>{L('staff.rdUntilLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{day(p.expiresAt)}</span></div>
+                  {p.earnedWith && <div className={s.rdRow}><span style={{ color: '#56625f' }}>{L('staff.rdEarnedLbl')}</span><span className={s.v} style={{ fontSize: 13 }}>{L('main.progress', { a: p.earnedWith, b: p.earnedWith })}</span></div>}
                 </div>
                 <p className={s.note} style={{ marginTop: 8 }}>{L('staff.rdGive')}</p>
               </>
@@ -367,7 +368,7 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
       return (
         <div className={`${s.center} tc-fade`}>
           <div className={`${done.queued || done.pending ? s.discOutline : s.disc} tc-slam-work`}>
-            <Icon d={done.queued ? 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0' : TICK} size={34} color={done.queued || done.pending ? '#333' : '#fff'} width={2.4} />
+            <Icon d={done.queued ? 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0' : TICK} size={34} color={done.queued || done.pending ? '#0f3d3a' : '#fff'} width={2.4} />
           </div>
           {found?.preview.kind === 'stamp' && found.preview.customer && <div className={s.name} style={{ marginTop: 16 }}>{found.preview.customer}</div>}
           <h1 role="status" className={s.big}>{done.title}</h1>
@@ -395,7 +396,7 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
           <Camera className={s.video} onCode={onCamera} onDenied={onDenied} torch={torch} onTorch={setTorchOk} />
           {torchOk && (
             <button type="button" onClick={() => setTorch(!torch)} aria-pressed={torch} aria-label={L('staff.torch')}
-              style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, minWidth: 44, height: 44, padding: '0 12px', border: 0, borderRadius: 22, background: torch ? '#fff' : 'rgba(255,255,255,0.2)', color: torch ? '#222' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.3, cursor: 'pointer' }}>
+              style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, minWidth: 44, height: 44, padding: '0 12px', border: 0, borderRadius: 22, background: torch ? '#fff' : 'rgba(255,255,255,0.2)', color: torch ? '#0f3d3a' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.3, cursor: 'pointer' }}>
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 2h6l-1 7h4l-7 13 1-9H8z" /></svg>
               <span>{L('staff.torch')}</span>
             </button>
@@ -416,6 +417,7 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
   return (
     <main className={s.screen}>
       <div className={s.header}>
+        <img src={deboLogo.src} alt={L('common.appName')} className={s.hdrLogo} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className={s.kicker}>{L('staff.staffTitle')}</div>
           <div className={s.shop}>{me.businessName} · {me.branchName}</div>
@@ -430,20 +432,20 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
           onSwitch={places.length > 1 ? () => { setMenuOpen(false); setSwitching(true); } : undefined} />
       )}
       {switching && (
-        <div className="tc-fade" style={{ position: 'fixed', inset: 0, zIndex: 42, background: '#f3f3f3', overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'safe center' }}>
+        <div className="tc-fade" style={{ position: 'fixed', inset: 0, zIndex: 42, background: '#fbf3ea', overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'safe center' }}>
           <div style={{ width: '100%', maxWidth: 390, margin: '0 auto', boxSizing: 'border-box', padding: '24px 23px 16px' }}>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#333' }}>{L('staff.shopTitle')}</h1>
-            <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#555' }}>{L('staff.shopHelp')}</p>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#0f3d3a' }}>{L('staff.shopTitle')}</h1>
+            <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: '20px', color: '#56625f' }}>{L('staff.shopHelp')}</p>
             <ShopList L={L} shops={places} onPick={(c) => void switchTo(c)} />
             <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: '#b3261e' }}>{switchErr}</p>
-            <button type="button" onClick={() => setSwitching(false)} style={{ marginTop: 8, width: '100%', height: 48, border: 0, background: 'none', color: '#444', font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>{L('staff.cancel')}</button>
+            <button type="button" onClick={() => setSwitching(false)} style={{ marginTop: 8, width: '100%', height: 48, border: 0, background: 'none', color: '#2f4a46', font: "700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", cursor: 'pointer' }}>{L('staff.cancel')}</button>
           </div>
         </div>
       )}
       <div className={s.body}>
         {bannerText && (
           <div role="status" className={s.banner}>
-            <Icon d={online ? 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0' : 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0'} size={18} color="#444" />
+            <Icon d={online ? 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0' : 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0'} size={18} color="#2f4a46" />
             <span>{bannerText}</span>
           </div>
         )}
@@ -451,10 +453,10 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
       </div>
       <nav className={s.tabs} aria-label={L('staff.tabsAria')}>
         <button type="button" className={s.tab} aria-current={tab === 'scan' ? 'page' : undefined} onClick={() => { setTab('scan'); reset(); }}>
-          <Icon d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16" size={22} color={tab === 'scan' ? '#333' : '#595959'} />{L('staff.tabScan')}
+          <Icon d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16" size={22} color={tab === 'scan' ? '#0f3d3a' : '#56625f'} />{L('staff.tabScan')}
         </button>
         <button type="button" className={s.tab} aria-current={tab === 'recent' ? 'page' : undefined} onClick={() => setTab('recent')}>
-          <Icon d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0" size={22} color={tab === 'recent' ? '#333' : '#595959'} />{L('staff.tabRecent')}
+          <Icon d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0" size={22} color={tab === 'recent' ? '#0f3d3a' : '#56625f'} />{L('staff.tabRecent')}
         </button>
       </nav>
     </main>

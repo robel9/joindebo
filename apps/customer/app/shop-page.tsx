@@ -87,7 +87,7 @@ function WifiSheet({ L, wifi, onClose }: { L: (k: MessageKey, v?: Record<string,
         <div className={s.sheetHead}>
           <h2 id="wifi-title" className={s.sheetTitle}>{L('shop.wifi')}</h2>
           <button type="button" className={s.close} onClick={onClose} aria-label={L('shop.close')} autoFocus>
-            <Icon d={CLOSE} size={20} color="#333" />
+            <Icon d={CLOSE} size={20} color="#0f3d3a" />
           </button>
         </div>
         {row('ssid', L('shop.wifiName'), wifi.ssid)}
@@ -115,7 +115,7 @@ function MenuSheet({ L, menu, onClose }: { L: Lfn; menu: NonNullable<PublicShop[
         <div className={s.sheetHead}>
           <h2 id="menu-title" className={s.sheetTitle}>{L('shop.menu')}</h2>
           <button type="button" className={s.close} onClick={onClose} aria-label={L('shop.close')} autoFocus>
-            <Icon d={CLOSE} size={20} color="#333" />
+            <Icon d={CLOSE} size={20} color="#0f3d3a" />
           </button>
         </div>
         <div className={s.menuBody}>
@@ -148,7 +148,7 @@ function MenuSheet({ L, menu, onClose }: { L: Lfn; menu: NonNullable<PublicShop[
   );
 }
 
-function Icon({ d, size = 20, color = '#444', fill = 'none' }: { d: string; size?: number; color?: string; fill?: string }) {
+function Icon({ d, size = 20, color = '#2f4a46', fill = 'none' }: { d: string; size?: number; color?: string; fill?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -160,7 +160,7 @@ function Icon({ d, size = 20, color = '#444', fill = 'none' }: { d: string; size
 function fgFor(hex: string): string {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  return 1.05 / (lum + 0.05) >= 4.5 ? '#ffffff' : '#222222';
+  return 1.05 / (lum + 0.05) >= 4.5 ? '#ffffff' : '#0f3d3a';
 }
 
 export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: Lang; shopCode: string; onStart: () => void; onBack: () => void; notice?: MessageKey | null }) {
@@ -188,7 +188,7 @@ export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: La
   }
   if (!shop) return <div className={s.screen} aria-busy="true" />;
 
-  const color = /^#[0-9A-F]{6}$/i.test(shop.color) ? shop.color : '#222222';
+  const color = /^#[0-9A-F]{6}$/i.test(shop.color) ? shop.color : '#0f3d3a';
   const fg = fgFor(color);
   const initials = shop.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'JD';
 
@@ -198,7 +198,7 @@ export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: La
         <div className={s.cover} style={{ background: color }}>
           {shop.coverUrl && <img src={shop.coverUrl} alt="" className={s.coverImg} />}
           <button type="button" className={s.back} onClick={onBack} aria-label={L('common.back')}>
-            <Icon d={BACK} size={22} color="#333" />
+            <Icon d={BACK} size={22} color="#0f3d3a" />
           </button>
         </div>
 
@@ -222,7 +222,7 @@ export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: La
                 <span className={s.actionTitle}>{L('shop.start')}</span>
                 <span className={s.actionSub}>{L('shop.startSub')}</span>
               </span>
-              <Icon d={CHEVRON} size={18} color="#9a9a9a" />
+              <Icon d={CHEVRON} size={18} color="#8b958f" />
             </button>
           </li>
           {shop.wifi && (
@@ -235,7 +235,7 @@ export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: La
                   <span className={s.actionTitle}>{L('shop.wifi')}</span>
                   <span className={s.actionSub}>{shop.wifi.ssid}</span>
                 </span>
-                <Icon d={CHEVRON} size={18} color="#9a9a9a" />
+                <Icon d={CHEVRON} size={18} color="#8b958f" />
               </button>
             </li>
           )}
@@ -249,7 +249,7 @@ export function ShopPage({ lang, shopCode, onStart, onBack, notice }: { lang: La
                   <span className={s.actionTitle}>{L('shop.menu')}</span>
                   <span className={s.actionSub}>{L('shop.menuSub')}</span>
                 </span>
-                <Icon d={CHEVRON} size={18} color="#9a9a9a" />
+                <Icon d={CHEVRON} size={18} color="#8b958f" />
               </button>
             </li>
           )}

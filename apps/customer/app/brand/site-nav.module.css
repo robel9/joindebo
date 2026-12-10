@@ -1,0 +1,28 @@
+/* The shared navbar: white pill bar, logo left, language buttons right. Same values as apps/owner .authHead. */
+
+.header { position: sticky; top: 0; z-index: 20; padding: 14px 24px 0 }
+.bar {
+  max-width: 1200px; margin: 0 auto; padding: 8px 10px 8px 18px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid #ecdfcf; border-radius: 999px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .06);
+}
+.logo { flex: none; display: flex; border-radius: 10px }
+.logo img { display: block; height: 40px; width: auto; border-radius: 10px }
+.pick { position: relative; flex: none; display: flex; align-items: center; color: #0f3d3a }
+.select {
+  appearance: none; min-height: 44px; padding: 0 40px 0 18px; border: 1.5px solid #ecdfcf; border-radius: 999px; background: #fff; color: #0f3d3a;
+  font: 700 14px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif; cursor: pointer;
+}
+.select:hover { background: #fbf3ea; border-color: #d9c9b5 }
+.caret { position: absolute; right: 16px; pointer-events: none }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.logo:focus-visible, .select:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
+
+@media (max-width: 560px) {
+  .header { padding: 10px 12px 0 }
+  .bar { padding: 6px 6px 6px 10px; gap: 6px }
+  .logo img { height: 30px }
+  .select { min-height: 40px; padding: 0 34px 0 14px; font-size: 13px }
+  .caret { right: 12px }
+}

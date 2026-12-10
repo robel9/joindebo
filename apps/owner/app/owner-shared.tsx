@@ -18,6 +18,6 @@ export const FX = {
   gift: 'M4 10h16v10H4zM3 10h18M12 10v10M12 10C9.5 5.5 6 6.5 7.5 8.5 8.5 9.8 10.5 10 12 10zM12 10c2.5-4.5 6-3.5 4.5-1.5-1 1.3-3 1.5-4.5 1.5z',
   unlock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2', hidden: 'M3 3l18 18M10.5 6.2A9 9 0 0 1 21 12a13 13 0 0 1-2.3 3.3M6.3 7.7A13 13 0 0 0 3 12s3.5 6 9 6a9 9 0 0 0 3.3-.6',
 };
-export const FX_STEP = { width: 44, height: 44, padding: 0, border: '1.5px solid #444', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
+export const FX_STEP = { width: 44, height: 44, padding: 0, border: '1.5px solid #d9c9b5', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
 
-export const BOX = { boxSizing: 'border-box', borderRadius: 10, background: '#fff', filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.13))' } as const;
+export const BOX = { boxSizing: 'border-box', borderRadius: 20, background: '#fff', border: '1px solid #ecdfcf', boxShadow: '0 10px 30px rgba(15,61,58,0.06)' } as const;

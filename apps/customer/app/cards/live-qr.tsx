@@ -15,7 +15,7 @@ export function QrSvg({ text, size, label }: { text: string; size: number; label
   return (
     <svg width={size} height={size} viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label={label} shapeRendering="crispEdges">
       <rect x={-2} y={-2} width={n + 4} height={n + 4} fill="#fff" />
-      <path d={d} fill="#222" />
+      <path d={d} fill="#0f3d3a" />
     </svg>
   );
 }

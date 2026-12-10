@@ -1,10 +1,10 @@
 /* Merchant landing page: photo hero, business types, steps and a closing call to action. */
 
 .page {
-  --ln-ink: #2b2118;
-  --ln-muted: #5f5247;
-  --ln-brown: #7a3412;
-  --ln-tint: #fbf1e7;
+  --ln-ink: #0f3d3a;
+  --ln-muted: #56625f;
+  --ln-brown: #b9844f;
+  --ln-tint: #fbf3ea;
   --ln-font: 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif;
   min-height: 100dvh;
   background: #fff;
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   color: #fff;
-  background: #2b1a0e url('./hero-food.webp') center / cover no-repeat;
+  background: #0a2b29 url('./hero-food.webp') center / cover no-repeat;
   /* The dark layer keeps white text readable on the busy, bright photo. */
   background-image: linear-gradient(rgba(24, 12, 4, 0.78), rgba(24, 12, 4, 0.64)), url('./hero-food.webp');
 }
@@ -100,7 +100,7 @@
 .cat {
   min-width: 0;
   padding: 24px 12px;
-  border: 1px solid #eadfd3;
+  border: 1px solid #ecdfcf;
   border-radius: 14px;
   display: flex;
   flex-direction: column;

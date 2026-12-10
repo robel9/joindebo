@@ -16,3 +16,8 @@ npm-debug.log*
 
 # Brand book drafts, not approved yet
 docs/brand/
+
+# Private local database, its log and the test sign-ins (never committed).
+.localdb/
+# This PC's dev-server list for the Claude app.
+.claude/
