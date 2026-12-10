@@ -47,6 +47,20 @@ describeDb('Shop locations: owners pin branches, customers see the map', () => {
     expect((await own(manager).get('/today').expect(200)).body.needsLocation).toEqual([]);
   });
 
+  it('a branch named after the business is asked for its own name, even when pinned', async () => {
+    const [b] = await sql<{ name: string }[]>`select b.name from tc.business b join tc.branch br on br.business_id = b.id where br.id = ${w.branchA2}`;
+    const [old] = await sql<{ name: string }[]>`select name from tc.branch where id = ${w.branchA2}`;
+    // As sign-up leaves it: the first branch carries the business name.
+    await sql`update tc.branch set name = ${'  ' + b.name.toUpperCase()}, lat = ${PIASSA.lat}, lng = ${PIASSA.lng} where id = ${w.branchA2}`;
+    let row = (await own(owner).get('/today').expect(200)).body.needsLocation.find((x: { id: string }) => x.id === w.branchA2);
+    expect(row).toMatchObject({ named: false, lat: PIASSA.lat, lng: PIASSA.lng });
+    // Naming it for its place (and pinning) in one save clears it.
+    await own(owner).post(`/branches/${w.branchA2}`, { name: 'Piassa', ...PIASSA }).expect(201);
+    row = (await own(owner).get('/today').expect(200)).body.needsLocation.find((x: { id: string }) => x.id === w.branchA2);
+    expect(row).toBeUndefined();
+    await sql`update tc.branch set name = ${old.name}, lat = null, lng = null where id = ${w.branchA2}`;
+  });
+
   it('owner pins a branch; bad numbers and places outside Ethiopia are refused; managers cannot', async () => {
     await own(owner).post(`/branches/${w.branchA1}/location`, { lat: 'here', lng: 38.7 }).expect(400);
     await own(owner).post(`/branches/${w.branchA1}/location`, { lat: 9.03 }).expect(400);

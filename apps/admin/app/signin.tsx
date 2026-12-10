@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { ApiFailure, apiGet, apiPost, saveSession, type Session } from '@temelash/ui';
+import { ApiFailure, apiGet, apiPost, enterSubmits, saveSession, type Session } from '@temelash/ui';
 import { A, CheckMark } from './ui';
 import s from './admin.module.css';
 
@@ -108,7 +108,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
         {field(A('email'), 'em', A('emailPh'), 'email')}
         {field(A('password'), 'pw', A('passwordPh'), 'password')}
         {err && <div role="alert" className={s.mErr}>{err}</div>}
-        <button type="button" className={s.lgP} disabled={busy || !v('em').includes('@') || !v('pw')} onClick={login}>{A('continue')}</button>
+        <button type="button" data-enter className={s.lgP} disabled={busy || !v('em').includes('@') || !v('pw')} onClick={login}>{A('continue')}</button>
       </>
     );
   } else if (step === 'otp') {
@@ -117,7 +117,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
       <>
         {field(A('codeLbl'), 'cd', '000000', 'text', A('codeHint'))}
         {err && <div role="alert" className={s.mErr}>{err}</div>}
-        <button type="button" className={s.lgP} disabled={busy || digits('cd').length !== 6} onClick={() => code({ code: digits('cd') }, A('wrong'), 'code')}>{A('signIn')}</button>
+        <button type="button" data-enter className={s.lgP} disabled={busy || digits('cd').length !== 6} onClick={() => code({ code: digits('cd') }, A('wrong'), 'code')}>{A('signIn')}</button>
         <button type="button" className={s.lgS} onClick={() => go('backup')}>{A('useBackup')}</button>
         <button type="button" className={s.lgT} onClick={() => go('pw')}>{A('back')}</button>
       </>
@@ -128,7 +128,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
       <>
         {field(A('bkLbl'), 'bk', 'XXXX-XXXX')}
         {err && <div role="alert" className={s.mErr}>{err}</div>}
-        <button type="button" className={s.lgP} disabled={busy || v('bk').trim().length < 8} onClick={() => code({ backupCode: v('bk').trim() }, A('bkWrong'), 'backup')}>{A('bkBtn')}</button>
+        <button type="button" data-enter className={s.lgP} disabled={busy || v('bk').trim().length < 8} onClick={() => code({ backupCode: v('bk').trim() }, A('bkWrong'), 'backup')}>{A('bkBtn')}</button>
         <button type="button" className={s.lgS} onClick={() => go('otp')}>{A('useApp')}</button>
         <button type="button" className={s.lgT} onClick={() => go('recover')}>{A('lostAll')}</button>
       </>
@@ -140,7 +140,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
         {field(A('rcEmail'), 'em', A('emailPh'), 'email')}
         {field(A('rcOwner'), 'ow', A('rcOwnerPh'))}
         {err && <div role="alert" className={s.mErr}>{err}</div>}
-        <button type="button" className={s.lgP} disabled={busy || !v('em').includes('@') || !v('ow').trim()} onClick={() => run(async () => {
+        <button type="button" data-enter className={s.lgP} disabled={busy || !v('em').includes('@') || !v('ow').trim()} onClick={() => run(async () => {
           try { await apiPost('/admin/auth/recover', { email: v('em'), owner: v('ow').trim() }); go('recoversent'); } catch { setErr(A('rcFailed')); }
         })}>{A('rcAsk')}</button>
         <button type="button" className={s.lgT} onClick={() => go('backup')}>{A('back')}</button>
@@ -148,11 +148,11 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
     );
   } else if (step === 'recoversent') {
     title = A('rcSentTitle'); sub = A('rcSentSub');
-    body = <button type="button" className={s.lgP} onClick={() => go('pw')}>{A('backToSignIn')}</button>;
+    body = <button type="button" data-enter className={s.lgP} onClick={() => go('pw')}>{A('backToSignIn')}</button>;
   } else if (step === 'wait') {
     title = A('rcWaitTitle');
     sub = A('rcWaitSub', { a: readyAt ? new Date(readyAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' }) : '' });
-    body = <button type="button" className={s.lgP} onClick={() => go('pw')}>{A('backToSignIn')}</button>;
+    body = <button type="button" data-enter className={s.lgP} onClick={() => go('pw')}>{A('backToSignIn')}</button>;
   } else if (step === 'setup1' && secret) {
     title = A('s1Title'); sub = A('s1Sub');
     body = (
@@ -166,7 +166,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
         </div>
         {field(A('codeLbl'), 'cd', '000000')}
         {err && <div role="alert" className={s.mErr}>{err}</div>}
-        <button type="button" className={s.lgP} disabled={busy || digits('cd').length !== 6} onClick={finishSetup}>{A('verifyContinue')}</button>
+        <button type="button" data-enter className={s.lgP} disabled={busy || digits('cd').length !== 6} onClick={finishSetup}>{A('verifyContinue')}</button>
         <button type="button" className={s.lgT} onClick={() => go('pw')}>{A('cancel')}</button>
       </>
     );
@@ -178,7 +178,7 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
         <button type="button" role="checkbox" aria-checked={saved} className={s.savedRow} onClick={() => setSaved(!saved)}>
           <span className={`${s.box} ${saved ? s.boxOn : ''}`}>{saved && <CheckMark />}</span>{A('saved')}
         </button>
-        <button type="button" className={s.lgP} disabled={!saved || !session} onClick={() => { saveSession('admin', session); onIn('setup'); }}>{A('finish')}</button>
+        <button type="button" data-enter className={s.lgP} disabled={!saved || !session} onClick={() => { saveSession('admin', session); onIn('setup'); }}>{A('finish')}</button>
         <button type="button" className={s.lgS} onClick={() => { navigator.clipboard?.writeText(codes.join('\n')).catch(() => {}); setCopied(true); }}>{copied ? A('copied') : A('copyCodes')}</button>
       </>
     );
@@ -187,13 +187,13 @@ export function SignIn({ start, onIn }: { start: Step; onIn: (how: 'code' | 'bac
     body = <button type="button" className={s.lgS} style={{ marginTop: 20 }} onClick={() => go('pw')}>{A('backToSignIn')}</button>;
   } else {
     title = A('idleTitle'); sub = A('idleSub', { a: rules.idleMinutes });
-    body = <button type="button" className={s.lgP} onClick={() => go('pw')}>{A('signInAgain')}</button>;
+    body = <button type="button" data-enter className={s.lgP} onClick={() => go('pw')}>{A('signInAgain')}</button>;
   }
 
   return (
     <main className={s.login}>
       <div className={s.loginSpace} />
-      <div className={s.loginBox}>
+      <div className={s.loginBox} onKeyDown={enterSubmits}>
         <div className={s.loginBrand}>
           <span aria-hidden="true" className={s.brandMark}>D</span>
           <div className={s.brandName}>{A('appName')}</div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, apiGet, apiPost, saveSession, type Session } from '@temelash/ui';
+import { ApiFailure, apiGet, apiPost, enterSubmits, saveSession, type Session } from '@temelash/ui';
 import s from './join.module.css';
 
 /**
@@ -215,7 +215,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
 
   if (shopMissing) {
     return (
-      <main className={s.screen}>
+      <main className={s.screen} onKeyDown={enterSubmits}>
         <div className={s.page}>
           <div className={s.card} role="alert">{L('join.noShop')}</div>
         </div>
@@ -228,7 +228,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
     const reward = shop?.rewards[0];
     const needed = shop?.stampsNeeded ?? 0;
     return (
-      <main className={s.screen}>
+      <main className={s.screen} onKeyDown={enterSubmits}>
         <div className={`${s.pageWelcome} tc-fade`}>
           <div className={`${s.bigTick} tc-pop`}>
             <Icon d={TICK} size={36} color="#fff" width={2.4} />
@@ -270,7 +270,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
     const stepIndex = Math.min(['phone', 'otp', 'pin', 'done'].indexOf(rs), 2);
     const otpSub = L('join.rSubOtp', { a: phone.slice(0, 3), b: phone.slice(-3) });
     return (
-      <main className={s.screen}>
+      <main className={s.screen} onKeyDown={enterSubmits}>
         <div className={`${s.pageReset} tc-fade`}>
           <button type="button" className={s.back} onClick={() => { setView('form'); setMode('signin'); setError(''); }}>
             <Icon d="M15 5l-7 7 7 7" color="#2f4a46" width={2} />
@@ -332,7 +332,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
             )}
             <p role="alert" className={s.alert}>{error}</p>
             <p role="status" className={s.status}>{info}</p>
-            <button type="button" className={s.cta} aria-busy={busy} onClick={resetSubmit}>{L(`join.rCta.${rs}` as MessageKey)}</button>
+            <button type="button" data-enter className={s.cta} aria-busy={busy} onClick={resetSubmit}>{L(`join.rCta.${rs}` as MessageKey)}</button>
           </div>
         </div>
       </main>
@@ -341,7 +341,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
 
   // ---------------------------------------------------------------- join / sign in
   return (
-    <main className={s.screen}>
+    <main className={s.screen} onKeyDown={enterSubmits}>
       <div className={`${s.page} tc-fade`}>
         <div className={s.hero}>
           {shop ? (
@@ -439,7 +439,7 @@ export function JoinScreen({ lang, shopCode, onSignedIn }: { lang: Lang; shopCod
 
             <p role="alert" className={s.alert}>{error}</p>
             <p role="status" className={s.status}>{info}</p>
-            <button type="button" className={s.cta} aria-busy={busy} onClick={submit}>{L(isJoin ? 'join.ctaJoin' : 'join.signin')}</button>
+            <button type="button" data-enter className={s.cta} aria-busy={busy} onClick={submit}>{L(isJoin ? 'join.ctaJoin' : 'join.signin')}</button>
 
             {isJoin ? (
               <p className={s.help}>{L('join.joinHelp')}</p>

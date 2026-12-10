@@ -157,11 +157,13 @@
 .sectionHead { display: flex; align-items: baseline; justify-content: space-between }
 .sectionTitle { margin: 0; font-size: 13px; font-weight: 400; letter-spacing: 1px; color: #2f4a46 }
 .muted { font-size: 13px; letter-spacing: 0.5px; color: #56625f }
-.stamps { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 14px }
+.stamps { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 12px 6px }
 .stamp {
   --glow: rgba(51, 51, 51, 0.45);
-  width: 44px;
-  height: 44px;
+  /* Grows with the row, up to 58px, so the shop's stamp icon reads clearly (owner's request 2026-12-10). */
+  width: 100%;
+  max-width: 58px;
+  aspect-ratio: 1;
   justify-self: center;
   box-sizing: border-box;
   border-radius: 50%;
@@ -172,7 +174,7 @@
   background: #fff;
 }
 .stamp[data-on='true'] { border: 1.5px solid transparent; background: var(--brand, #0f3d3a); color: var(--brand-fg, #fff) }
-.stampN { font-size: 14px; letter-spacing: 0.4px; color: #56625f }
+.stampN { font-size: 16px; letter-spacing: 0.4px; color: #56625f }
 
 .rewards { margin-top: 22px; border-top: 1.5px dashed #e3d3c1 }
 .unlocked { position: relative; margin: 14px 0; padding: 16px 14px 14px; border-radius: 16px; background: #fbf3ea; border: 1.5px solid #0f3d3a; overflow: hidden }

@@ -23,7 +23,7 @@ function StampFace({ L, color, icon, onPick }: { L: Lfn; color: string; icon: st
   const face = stampIconPath(icon);
   const dot = (on: boolean, n: number) => (
     <span key={n} className={s.faceDot} data-on={on} style={on ? { background: color, color: fg } : undefined}>
-      {on ? <Icon d={face ?? TICK} size={18} color="currentColor" /> : face ? <Icon d={face} size={18} color="#a6a6a6" /> : <span className={s.faceN}>{n}</span>}
+      {on ? <Icon d={face ?? TICK} size={face ? 28 : 22} color="currentColor" /> : face ? <Icon d={face} size={28} color="#a6a6a6" /> : <span className={s.faceN}>{n}</span>}
     </span>
   );
   return (
@@ -37,7 +37,7 @@ function StampFace({ L, color, icon, onPick }: { L: Lfn; color: string; icon: st
           return (
             <button key={id} type="button" role="radio" aria-checked={icon === id} aria-pressed={icon === id} aria-label={L(`owner.sf_${id}`)}
               title={L(`owner.sf_${id}`)} className={`${s.chip} ${s.faceChip}`} onClick={() => onPick(id)}>
-              {d ? <Icon d={d} size={22} color="currentColor" /> : '123'}
+              {d ? <Icon d={d} size={28} color="currentColor" /> : '123'}
             </button>
           );
         })}
@@ -504,7 +504,7 @@ export function Details({ L, shop, onSaved }: { L: Lfn; shop: { name: string; sh
       <input id="dn" className={s.input} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
       <label htmlFor="dc" className={s.label}>{L('owner.dtAddr')}</label>
       <input id="dc" className={s.input} value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} />
-      <label htmlFor="dp" className={s.label}>{L('owner.phoneLbl')}</label>
+      <label htmlFor="dp" className={s.label}>{L('owner.dtBizPhone')}</label>
       <PhoneInput id="dp" value={phone} placeholder="11 000 0000" onChange={(v) => { setPhone(v); setErr(''); }} />
       <p role="alert" className={s.alert}>{err}</p>
       <button type="button" className={s.cta} onClick={save}>{L('owner.save')}</button>

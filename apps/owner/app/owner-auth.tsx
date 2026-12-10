@@ -3,7 +3,7 @@
 import { PhoneInput } from './owner-ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } from '@temelash/ui';
+import { ApiFailure, apiPost, authed, enterSubmits, loadSession, saveSession, type Session } from '@temelash/ui';
 import { OwnerApp } from './owner-app';
 import { OwnerLangWheel } from './owner-lang-wheel';
 import { OwnerLanding } from './owner-landing';
@@ -79,7 +79,7 @@ function Frame({ lang, onLang, icon, title, help, children }: { lang: Lang; onLa
         </label>
       </header>
       <main className={s.screen}>
-        <div className={`${s.authCard} tc-fade`}>
+        <div className={`${s.authCard} tc-fade`} onKeyDown={enterSubmits}>
           <div className={s.icon}><Svg d={icon} color="#0f3d3a" /></div>
           <h1 className={s.title}>{title}</h1>
           {help && <p className={s.help}>{help}</p>}
@@ -387,7 +387,7 @@ export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromH
       <Frame lang={lang} onLang={pickLang} icon={ICON.lock} title={title} help={help}>
         {pinFields}
         <p role="alert" className={s.fieldAlert}>{error}</p>
-        <button type="button" className={s.cta} style={{ marginTop: 16 }} aria-busy={busy} onClick={action}>
+        <button type="button" data-enter className={s.cta} style={{ marginTop: 16 }} aria-busy={busy} onClick={action}>
           {L(pinKind === 'expired' ? 'owner.spExpBtn' : 'owner.spBtn')}
         </button>
       </Frame>
@@ -425,7 +425,7 @@ export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromH
         {text('f_lpold', L('owner.lpOld'), 'old', true)}
         <p className={s.status}>{L('owner.lpNote')}</p>
         <p role="alert" className={s.fieldAlert}>{error}</p>
-        <button type="button" className={s.ctaSpaced} aria-busy={busy} onClick={send}>{L('owner.lpSend')}</button>
+        <button type="button" data-enter className={s.ctaSpaced} aria-busy={busy} onClick={send}>{L('owner.lpSend')}</button>
         <button type="button" className={s.ghost} onClick={() => go('signin')}>{L('owner.back')}</button>
       </Frame>
     );
@@ -502,7 +502,7 @@ export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromH
           <a href="/privacy" target="_blank" rel="noopener noreferrer">{L('legal.privacy')}</a>
         </p>
         <p role="alert" className={s.alert} style={{ marginTop: 4 }}>{has('agree') ? L('owner.suNeedAgree') : error}</p>
-        <button type="button" className={s.cta} style={{ marginTop: 6 }} aria-busy={busy} onClick={doSignup}>{L('owner.suBtn')}</button>
+        <button type="button" data-enter className={s.cta} style={{ marginTop: 6 }} aria-busy={busy} onClick={doSignup}>{L('owner.suBtn')}</button>
         <button type="button" className={s.ghost} onClick={() => go('signin')}>{L('owner.suHave')}</button>
       </Frame>
     );
@@ -517,7 +517,7 @@ export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromH
         value={pin} onChange={(e) => setPin(digits(e.target.value, 6))} onKeyDown={onEnter(doSignin)} />
       <p role="alert" className={s.alert}>{error}</p>
       <p role="status" className={s.status}>{toast}</p>
-      <button type="button" className={s.cta} aria-busy={busy} aria-disabled={locked} onClick={doSignin}>{L('owner.siBtn')}</button>
+      <button type="button" data-enter className={s.cta} aria-busy={busy} aria-disabled={locked} onClick={doSignin}>{L('owner.siBtn')}</button>
       <button type="button" className={s.ghost} onClick={() => go('forgot')}>{L('owner.siForgot')}</button>
       <div className={s.divider} />
       <p className={s.lead}>{L('owner.siNew')}</p>

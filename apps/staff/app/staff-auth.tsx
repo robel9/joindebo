@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { isLang, t, type Lang, type MessageKey } from '@temelash/i18n';
-import { ApiFailure, apiPost, authed, loadSession, saveSession, type Session } from '@temelash/ui';
+import { ApiFailure, apiPost, authed, enterSubmits, loadSession, saveSession, type Session } from '@temelash/ui';
 import { Scanner } from './scanner';
 import deboLogo from './brand/debo-logo.svg';
 import s from './staff.module.css';
@@ -171,7 +171,7 @@ export function StaffAuth() {
 
   if (view === 'pick') {
     return shell(
-      <main className={s.screen}>
+      <main className={s.screen} onKeyDown={enterSubmits}>
         <div className={`${s.inner} tc-fade`}>
           <h1 className={s.titleTop}>{L('staff.shopTitle')}</h1>
           <p className={s.help}>{L('staff.shopHelp')}</p>
@@ -184,7 +184,7 @@ export function StaffAuth() {
 
   if (view === 'setpin') {
     return shell(
-      <main className={s.screen}>
+      <main className={s.screen} onKeyDown={enterSubmits}>
         <div className={`${s.inner} tc-fade`}>
           <div className={s.badge}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f3d3a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -204,14 +204,14 @@ export function StaffAuth() {
               value={np2} onChange={(e) => setNp2(digits(e.target.value, 6))} onKeyDown={onEnter(savePin)} />
           </div>
           <p role="alert" className={s.alert}>{error}</p>
-          <button type="button" className={s.cta} aria-busy={busy} onClick={savePin} style={{ letterSpacing: 0.6 }}>{L('staff.spBtn')}</button>
+          <button type="button" data-enter className={s.cta} aria-busy={busy} onClick={savePin} style={{ letterSpacing: 0.6 }}>{L('staff.spBtn')}</button>
         </div>
       </main>
     );
   }
 
   return shell(
-    <main className={s.screen}>
+    <main className={s.screen} onKeyDown={enterSubmits}>
       <div className={`${s.inner} tc-fade`}>
         <div className={s.badge}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f3d3a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -232,7 +232,7 @@ export function StaffAuth() {
             value={pin} onChange={(e) => setPin(digits(e.target.value, 6))} onKeyDown={onEnter(signIn)} />
         </div>
         <p role="alert" className={s.alert}>{error}</p>
-        <button type="button" className={s.cta} aria-disabled={locked} aria-busy={busy} onClick={signIn}>{L('staff.siBtn')}</button>
+        <button type="button" data-enter className={s.cta} aria-disabled={locked} aria-busy={busy} onClick={signIn}>{L('staff.siBtn')}</button>
         <p className={s.note}>{L('staff.siForgot')}</p>
       </div>
     </main>

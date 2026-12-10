@@ -3573,5 +3573,13 @@
   "main.mapNoneCat": "No shops of this kind yet.",
   "main.mapShop": "Shop page",
   "main.mapReward": "{a} stamps = {b}",
-  "admin.brNoPin": "not on the map yet"
+  "admin.brNoPin": "not on the map yet",
+  "owner.qWifi": "Set up Wi-Fi",
+  "owner.qMenu": "Menu",
+  "owner.dtBizPhone": "BUSINESS PHONE NUMBER",
+  "staff.camStart": "Start camera",
+  "staff.camStop": "Stop camera",
+  "owner.locNamePh": "For example: Bole, Piassa, CMC",
+  "owner.locNameHelp": "Name this branch after its area, so customers know which one it is.",
+  "owner.locNameNeed": "Type the branch name, for example the area it is in."
 }

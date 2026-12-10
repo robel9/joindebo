@@ -2074,5 +2074,13 @@
   "main.mapNoneCat": "Hanga ammaatti suuqiin gosa kanaa hin jiru.",
   "main.mapShop": "Fuula suuqii",
   "main.mapReward": "Chaappaa {a} = {b}",
-  "admin.brNoPin": "ammallee kaartaa irra hin jiru"
+  "admin.brNoPin": "ammallee kaartaa irra hin jiru",
+  "owner.qWifi": "Wi-Fi qopheessi",
+  "owner.qMenu": "Tarree nyaataa",
+  "owner.dtBizPhone": "Lakkoofsa bilbilaa daldalaa",
+  "staff.camStart": "Kaameraa jalqabi",
+  "staff.camStop": "Kaameraa dhaabi",
+  "owner.locNamePh": "Fakkeenyaaf: Boolee, Piyaassaa, CMC",
+  "owner.locNameHelp": "Maamiltoonni isa kam akka ta’e akka beekaniif, dame kana maqaa naannoo isaatiin moggaasi.",
+  "owner.locNameNeed": "Maqaa damee barreessi, fakkeenyaaf naannoo itti argamu."
 }

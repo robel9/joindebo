@@ -160,9 +160,15 @@ export class OwnerController {
       },
       // OwnFresh: the new-shop setup card, until the four steps are done.
       setup: a.type === 'owner' ? await this.setup(a.businessId!) : null,
-      // Every branch must be pinned so customers find it on the map (DECISIONS 2026-12-10); the owner app asks until done.
+      // Every branch must be pinned so customers find it on the map, and named for its place (sign-up names the
+      // first branch after the business): the owner app asks until done (DECISIONS 2026-12-10).
       needsLocation: a.type === 'owner'
-        ? await this.sql`select id, name from tc.branch where business_id = ${a.businessId!} and status = 'active' and lat is null order by created_at`
+        ? await this.sql`select br.id, br.name, br.address, br.lat, br.lng,
+              lower(trim(br.name)) <> lower(trim(b.name)) as named
+            from tc.branch br join tc.business b on b.id = br.business_id
+            where br.business_id = ${a.businessId!} and br.status = 'active'
+              and (br.lat is null or lower(trim(br.name)) = lower(trim(b.name)))
+            order by br.created_at`
         : [],
       today: { stamps: n.stamps_today, rewards: n.rewards_today, stampsWeekAgo: n.stamps_week_ago, newCustomers: n.new_today, working: { on: n.working, of: team.filter((p) => p.role === 'staff').length } },
       // AdminKillSwitch: owners see why stamping stopped.

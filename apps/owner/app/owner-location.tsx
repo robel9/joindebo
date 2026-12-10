@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ApiFailure, authed, locateMe, type LatLng } from '@temelash/ui';
+import { ApiFailure, authed, enterSubmits, locateMe, type LatLng } from '@temelash/ui';
 import 'leaflet/dist/leaflet.css';
 import type { Lfn } from './owner-ui';
 import s from './app.module.css';
@@ -49,23 +49,28 @@ export function PinPicker({ L, pin, onPin, height = 260 }: { L: Lfn; pin: LatLng
   );
 }
 
-const ERR: Record<string, string> = { outside_ethiopia: 'owner.locOutside', bad_location: 'owner.locTap' };
+const ERR: Record<string, string> = { outside_ethiopia: 'owner.locOutside', bad_location: 'owner.locTap', need_name: 'owner.locNameNeed' };
 
-/** Covers the owner app until every branch is pinned. One branch at a time. */
-export function WhereIsShop({ L, branches, many, onDone, onSignOut }: { L: Lfn; branches: Array<{ id: string; name: string; address?: string | null }>; many: boolean; onDone: () => void; onSignOut: () => void }) {
+export interface Unset { id: string; name: string; address?: string | null; lat?: number | null; lng?: number | null; named?: boolean }
+
+/**
+ * Covers the owner app until every branch is pinned and named for its place (sign-up names the
+ * first branch after the business). One branch at a time.
+ */
+export function WhereIsShop({ L, branches, onDone, onSignOut }: { L: Lfn; branches: Unset[]; onDone: () => void; onSignOut: () => void }) {
   const b = branches[0];
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const [name, setName] = useState(b.named ? b.name : '');
+  const [pin, setPin] = useState<LatLng | null>(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : null);
   const [address, setAddress] = useState(b.address ?? '');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async () => {
+    if (name.trim().length < 2) return setErr(L('owner.locNameNeed'));
     if (!pin) return setErr(L('owner.locTap'));
     setBusy(true);
     setErr('');
     try {
-      await authed('owner', 'POST', `/owner/branches/${b.id}/location`, pin);
-      if (address.trim() && address.trim() !== (b.address ?? '')) await authed('owner', 'POST', `/owner/branches/${b.id}`, { address: address.trim() });
-      setPin(null);
+      await authed('owner', 'POST', `/owner/branches/${b.id}`, { name: name.trim(), ...pin, ...(address.trim() ? { address: address.trim() } : {}) });
       onDone();
     } catch (e) {
       setErr(e instanceof ApiFailure && ERR[e.code] ? L(ERR[e.code]) : L('common.offline'));
@@ -74,15 +79,18 @@ export function WhereIsShop({ L, branches, many, onDone, onSignOut }: { L: Lfn; 
     }
   };
   return (
-    <div className={`${s.body} tc-fade`} style={{ paddingTop: 28 }}>
-      <h1 className={s.h1}>{many ? L('owner.locTitleBranch', { a: b.name }) : L('owner.locTitle')}</h1>
+    <div className={`${s.body} tc-fade`} style={{ paddingTop: 28 }} onKeyDown={enterSubmits}>
+      <h1 className={s.h1}>{b.named ? L('owner.locTitleBranch', { a: b.name }) : L('owner.locTitle')}</h1>
       <p className={s.help}>{L('owner.locHelp')}</p>
+      <label htmlFor="loc_name" className={s.label}>{L('owner.brName')}</label>
+      <input id="loc_name" className={s.input} value={name} maxLength={40} placeholder={L('owner.locNamePh')} autoComplete="off" onChange={(e) => { setName(e.target.value); setErr(''); }} />
+      <p className={s.muted} style={{ margin: '6px 4px 0' }}>{L('owner.locNameHelp')}</p>
       <PinPicker key={b.id} L={L} pin={pin} onPin={(p) => { setPin(p); setErr(''); }} />
       <label htmlFor="loc_addr" className={s.label}>{L('owner.dtAddr')}</label>
       <input id="loc_addr" className={s.input} value={address} maxLength={200} placeholder={L('owner.locAddrPh')} onChange={(e) => setAddress(e.target.value)} />
       <p role="alert" className={s.alert}>{err}</p>
-      <button type="button" className={s.cta} aria-busy={busy} disabled={busy || !pin} onClick={save}>{L('owner.locSave')}</button>
-      {many && <p className={s.muted} style={{ margin: '10px 4px 0', textAlign: 'center' }}>{L('owner.locLeft', { a: branches.length }, branches.length)}</p>}
+      <button type="button" data-enter className={s.cta} aria-busy={busy} disabled={busy || !pin} onClick={save}>{L('owner.locSave')}</button>
+      {branches.length > 1 && <p className={s.muted} style={{ margin: '10px 4px 0', textAlign: 'center' }}>{L('owner.locLeft', { a: branches.length }, branches.length)}</p>}
       <button type="button" className={s.ghost} onClick={onSignOut}>{L('owner.signOut')}</button>
     </div>
   );

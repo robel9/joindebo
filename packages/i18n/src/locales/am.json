@@ -2074,5 +2074,13 @@
   "main.mapNoneCat": "እስካሁን የዚህ ዓይነት ሱቅ የለም።",
   "main.mapShop": "የሱቅ ገጽ",
   "main.mapReward": "{a} ማህተም = {b}",
-  "admin.brNoPin": "ገና በካርታ ላይ የለም"
+  "admin.brNoPin": "ገና በካርታ ላይ የለም",
+  "owner.qWifi": "Wi-Fi ያዘጋጁ",
+  "owner.qMenu": "ምናሌ",
+  "owner.dtBizPhone": "የንግድ ስልክ ቁጥር",
+  "staff.camStart": "ካሜራውን ያስጀምሩ",
+  "staff.camStop": "ካሜራውን ያቁሙ",
+  "owner.locNamePh": "ለምሳሌ፦ ቦሌ፣ ፒያሳ፣ ሲኤምሲ",
+  "owner.locNameHelp": "ደንበኞች የትኛው እንደሆነ እንዲያውቁ ይህን ቅርንጫፍ በአካባቢው ስም ይሰይሙት።",
+  "owner.locNameNeed": "የቅርንጫፉን ስም ይጻፉ፣ ለምሳሌ ያለበትን አካባቢ።"
 }

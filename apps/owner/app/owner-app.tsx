@@ -17,7 +17,7 @@ import { Customer, Customers, FixDone, type FixDoneInfo, type FixKind, FixScreen
 import { Compose, Inbox, MessageScreen, MyRequests, News, PlanScreen } from './owner-messages';
 import { Log, Reports } from './owner-reports';
 import type { Branch } from './owner-shared';
-import { WhereIsShop } from './owner-location';
+import { WhereIsShop, type Unset } from './owner-location';
 import { BranchForm, Branches, CardEditor, CardRules, Details, ShopScreen, TeamRules } from './owner-shop';
 import { PersonScreen, StaffForm, StaffPin, type StaffPinInfo, Team } from './owner-team';
 import { Kpis, NearCard, Review, Week } from './owner-today';
@@ -62,7 +62,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
   const back = () => setStack(stack.length > 1 ? stack.slice(0, -1) : stack);
   const tab = (sc: Screen) => setStack([sc]);
   const q = branch ? `branchId=${branch}` : '';
-  const today = useLoad<{ needsLocation?: Array<{ id: string; name: string }>; attention: { pendingApprovals: number; toCheck: number; locked: Array<{ id: string; name: string }>; pinsExpiringSoon: Array<{ id: string; name: string; daysLeft: number }>; standsWaiting: Array<{ id: string; code: string }>; unusual: Array<{ id: string; kind: string; staff: string | null }>; closing: { state: 'pending' | 'approved'; closesOn: string | null } | null; trialOver?: { state: 'grace' | 'paused'; graceEndsOn: string | null } | null }; setup: Setup | null; today: { stamps: number; rewards: number; stampsWeekAgo?: number; newCustomers?: number; working?: { on: number; of: number } }; killSwitch?: { on: boolean; message: string } }>(`/owner/today?${q}`);
+  const today = useLoad<{ needsLocation?: Unset[]; attention: { pendingApprovals: number; toCheck: number; locked: Array<{ id: string; name: string }>; pinsExpiringSoon: Array<{ id: string; name: string; daysLeft: number }>; standsWaiting: Array<{ id: string; code: string }>; unusual: Array<{ id: string; kind: string; staff: string | null }>; closing: { state: 'pending' | 'approved'; closesOn: string | null } | null; trialOver?: { state: 'grace' | 'paused'; graceEndsOn: string | null } | null }; setup: Setup | null; today: { stamps: number; rewards: number; stampsWeekAgo?: number; newCustomers?: number; working?: { on: number; of: number } }; killSwitch?: { on: boolean; message: string } }>(`/owner/today?${q}`);
   const attnCount = today.data ? today.data.attention.pendingApprovals + today.data.attention.toCheck + today.data.attention.locked.length + (today.data.attention.standsWaiting?.length ?? 0) + (today.data.attention.unusual?.length ?? 0) + (today.data.attention.closing ? 1 : 0) + (today.data.attention.trialOver ? 1 : 0) : 0;
   // Coming back to Today shows what changed meanwhile (a request sent, an order on the way).
   const atToday = stack.length === 1 && cur.name === 'today';
@@ -97,7 +97,19 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
           ) : branch ? (
             <button type="button" className={`${s.scope} ${s.scopeBtn}`} onClick={() => setMenu(true)}><Icon d={IC.store} size={16} color="#2f4a46" /><span>{branches.data?.find((b) => b.id === branch)?.name ?? ''}</span></button>
           ) : null}
-          <Kpis L={L} t={today.data?.today} onOpen={(k) => go(k === 'stamps' ? { name: 'reports', period: 'today' } : k === 'new' ? { name: 'customers', filter: 'new' } : k === 'rewards' ? { name: 'log', kind: 'reward' } : { name: 'team' })} />
+          {/* A new shop sets up first; its numbers come once the four steps are done (owner's request 2026-12-10). */}
+          {today.data?.setup && <SetupCard L={L} setup={today.data.setup} go={(to) => go({ name: to } as Screen)} />}
+          {/* After setup: Wi-Fi and Menu on top. */}
+          {today.data && !today.data.setup && (
+            <div className={s.shortcuts}>
+              <button type="button" className={`${s.card} ${s.shortcut}`} onClick={() => go({ name: 'wifi' })}>
+                <Icon d={'M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01'} size={22} color="#0f3d3a" /><span>{L('owner.qWifi')}</span>
+              </button>
+              <button type="button" className={`${s.card} ${s.shortcut}`} onClick={() => go({ name: 'menu' })}>
+                <Icon d={'M4 5h16M4 10h16M4 15h10M4 20h7'} size={22} color="#0f3d3a" /><span>{L('owner.qMenu')}</span>
+              </button>
+            </div>
+          )}
           {a && attnCount + a.pinsExpiringSoon.length > 0 && (
             <>
               <div className={s.section}>{L('owner.attnLbl')}</div>
@@ -114,9 +126,13 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
               </ul>
             </>
           )}
-          {today.data?.setup && <SetupCard L={L} setup={today.data.setup} go={(to) => go({ name: to } as Screen)} />}
-          <Week path={`/owner/reports?days=7&${q}`} L={L} />
-          {!isMgr && <NearCard L={L} onWrite={() => go({ name: 'compose', aud: 'near' })} />}
+          {today.data && !today.data.setup && (
+            <>
+            <Kpis L={L} t={today.data?.today} onOpen={(k) => go(k === 'stamps' ? { name: 'reports', period: 'today' } : k === 'new' ? { name: 'customers', filter: 'new' } : k === 'rewards' ? { name: 'log', kind: 'reward' } : { name: 'team' })} />
+            <Week path={`/owner/reports?days=7&${q}`} L={L} />
+            {!isMgr && <NearCard L={L} onWrite={() => go({ name: 'compose', aud: 'near' })} />}
+            </>
+          )}
           <div className={s.section}>{L('owner.quickLbl')}</div>
           <ul className={`${s.card} ${s.rows}`}>
             <Row icon={IC.userplus} title={L('owner.qAddCashier')} sub={L('owner.qAddCashierSub')} onClick={() => go({ name: 'addPerson' })} />
@@ -285,7 +301,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
     return (
       <main className={s.screen}>
         <OfflineBanner L={L} />
-        <WhereIsShop key={unpinned[0].id} L={L} branches={unpinned.map((u) => ({ ...u, address: branches.data?.find((b) => b.id === u.id)?.address }))} many={(branches.data?.length ?? 0) > 1}
+        <WhereIsShop key={unpinned[0].id} L={L} branches={unpinned}
           onDone={() => { today.reload(); branches.reload(); setToast(L('owner.locSaved')); }} onSignOut={onSignOut} />
         {toastEl}
       </main>

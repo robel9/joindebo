@@ -84,6 +84,9 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
   // StaffDark: the phone's light, when it can be switched from the browser.
   const [torchOk, setTorchOk] = useState(false);
   const [torch, setTorch] = useState(false);
+  // The camera starts only when the cashier taps Start, and Stop turns it off (owner's request 2026-12-10).
+  // It stays on between customers until Stop.
+  const [camOn, setCamOn] = useState(false);
   const [view, setView] = useState<'scan' | 'manual' | 'camera' | 'found' | 'done' | 'refused'>('scan');
   // "Beep and vibrate after each scan": a high beep for a stamp or reward given, a low one for a refusal.
   useEffect(() => { if (sound && (view === 'done' || view === 'refused')) beep(view === 'done'); }, [view]);
@@ -393,20 +396,28 @@ export function Scanner({ lang, me, onSignOut, onLang }: { lang: Lang; me: Me; o
         <h1 className={s.h1}>{L('staff.scanTitle')}</h1>
         <p className={s.p}>{L('staff.scanHelp')}</p>
         <div className={s.viewfinder}>
-          <Camera className={s.video} onCode={onCamera} onDenied={onDenied} torch={torch} onTorch={setTorchOk} />
-          {torchOk && (
+          {camOn ? <Camera className={s.video} onCode={onCamera} onDenied={() => { setCamOn(false); onDenied(); }} torch={torch} onTorch={setTorchOk} /> : (
+            <button type="button" className={s.camStart} onClick={() => setCamOn(true)}>
+              <svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
+              <span>{L('staff.camStart')}</span>
+            </button>
+          )}
+          {camOn && torchOk && (
             <button type="button" onClick={() => setTorch(!torch)} aria-pressed={torch} aria-label={L('staff.torch')}
               style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, minWidth: 44, height: 44, padding: '0 12px', border: 0, borderRadius: 22, background: torch ? '#fff' : 'rgba(255,255,255,0.2)', color: torch ? '#0f3d3a' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, font: "700 13px 'Lato', 'Noto Sans Ethiopic', system-ui, sans-serif", letterSpacing: 0.3, cursor: 'pointer' }}>
               <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 2h6l-1 7h4l-7 13 1-9H8z" /></svg>
               <span>{L('staff.torch')}</span>
             </button>
           )}
-          <div className={s.frame} aria-hidden="true">
-            <div className={`${s.corner} ${s.tl}`} /><div className={`${s.corner} ${s.tr}`} />
-            <div className={`${s.corner} ${s.bl}`} /><div className={`${s.corner} ${s.br}`} />
-            <div className={`${s.line} tc-scanline-work`} />
-          </div>
+          {camOn && (
+            <div className={s.frame} aria-hidden="true">
+              <div className={`${s.corner} ${s.tl}`} /><div className={`${s.corner} ${s.tr}`} />
+              <div className={`${s.corner} ${s.bl}`} /><div className={`${s.corner} ${s.br}`} />
+              <div className={`${s.line} tc-scanline-work`} />
+            </div>
+          )}
         </div>
+        {camOn && <button type="button" className={s.camStop} onClick={() => { setCamOn(false); setTorch(false); setTorchOk(false); }}>{L('staff.camStop')}</button>}
         <button type="button" className={s.underline} onClick={() => setView('manual')}>{L('staff.manualLink')}</button>
       </>
     );

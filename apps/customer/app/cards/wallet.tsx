@@ -417,9 +417,9 @@ export function Wallet() {
                       <li key={i} className={`${s.stamp} ${isNew ? 'tc-stampin' : ''}`} data-on={on}
                         aria-label={on ? L('main.stampAria', { a: i + 1 }) : L('join.stampAria', { n: i + 1 })}>
                         {/* OwnCard "Stamp face": the shop's icon instead of the numbers (and the tick), when it picked one. */}
-                        {on ? <Icon d={face ?? TICK} size={20} color={face ? 'currentColor' : '#fff'} width={face ? 2 : 2.4} />
-                          : ats.has(i + 1) ? <Icon d={GIFT} size={20} color="#56625f" />
-                          : face ? <Icon d={face} size={20} color="#8b958f" width={1.8} /> : <span className={s.stampN}>{i + 1}</span>}
+                        {on ? <Icon d={face ?? TICK} size={face ? 30 : 24} color={face ? 'currentColor' : '#fff'} width={face ? 1.9 : 2.4} />
+                          : ats.has(i + 1) ? <Icon d={GIFT} size={26} color="#56625f" />
+                          : face ? <Icon d={face} size={30} color="#8b958f" width={1.7} /> : <span className={s.stampN}>{i + 1}</span>}
                       </li>
                     );
                   })}
