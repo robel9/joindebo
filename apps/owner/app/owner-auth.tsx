@@ -90,12 +90,12 @@ function Frame({ lang, onLang, icon, title, help, children }: { lang: Lang; onLa
   );
 }
 
-export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromHome?: boolean; initialCat?: string; initialKind?: string }) {
+export function OwnerAuth({ fromHome = false, signIn = false, initialCat, initialKind }: { fromHome?: boolean; signIn?: boolean; initialCat?: string; initialKind?: string }) {
   const [lang, setLang] = useState<Lang>('en');
   const L = (k: MessageKey, vars?: Record<string, string | number>) => t(lang, k, vars);
   // Links from the front site skip the language wheel: its navbar already has the language dropdown.
   // From the business questions (?cat=) the owner is creating an account, so open that form.
-  const [view, setView] = useState<View>(initialCat && fromHome ? 'signup' : fromHome ? 'signin' : 'landing');
+  const [view, setView] = useState<View>(signIn ? 'signin' : initialCat && fromHome ? 'signup' : fromHome ? 'signin' : 'landing');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [otp, setOtp] = useState('');
@@ -132,7 +132,8 @@ export function OwnerAuth({ fromHome = false, initialCat, initialKind }: { fromH
     if (loadSession('owner')) {
       // A real 401 clears the session inside authed(). A network or server blip must not sign anyone out.
       // From the front site the person may want another account: ask first instead of opening this one.
-      authed<Me>('owner', 'GET', '/me').then((r) => { setMe(r); setView(fromHome ? 'already' : 'in'); }).catch(() => {});
+      // "I already have an account" (?signin=1) opens it at once.
+      authed<Me>('owner', 'GET', '/me').then((r) => { setMe(r); setView(fromHome && !signIn ? 'already' : 'in'); }).catch(() => {});
     }
   }, []);
   useEffect(() => {

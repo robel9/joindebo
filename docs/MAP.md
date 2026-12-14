@@ -340,7 +340,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/customer/app/cards/page.tsx (7 lines): CardsPage:4
 - apps/customer/app/cards/scanner.tsx (107 lines): ShopScanner:42
 - apps/customer/app/cards/wallet.tsx (633 lines): Icon:48, ShopLogo:61, Wallet:76
-- apps/customer/app/get-started/business/business.tsx (139 lines): Icon:34, BusinessSteps:38
+- apps/customer/app/get-started/business/business.tsx (141 lines): Icon:34, BusinessSteps:38
 - apps/customer/app/get-started/business/page.tsx (10 lines): Page:7
 - apps/customer/app/get-started/get-started.tsx (55 lines): Icon:19, GetStarted:23
 - apps/customer/app/get-started/page.tsx (10 lines): Page:7
@@ -370,7 +370,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/owner/app/layout.tsx (26 lines): RootLayout:14
 - apps/owner/app/owner-account.tsx (240 lines): Kv:18, Steps:21, PinField:33, AccountRows:53, ChangePhone:72, CloseBiz:124, Icon:188, Privacy:193
 - apps/owner/app/owner-app.tsx (386 lines): OwnerApp:40
-- apps/owner/app/owner-auth.tsx (530 lines): Svg:59, Frame:68, OwnerAuth:93
+- apps/owner/app/owner-auth.tsx (531 lines): Svg:59, Frame:68, OwnerAuth:93
 - apps/owner/app/owner-customers.tsx (353 lines): Customers:14, Customer:96, FixScreen:207, FixDone:324
 - apps/owner/app/owner-help.tsx (115 lines): Help:15, Roles:58, SetupCard:77, OfflineBanner:103
 - apps/owner/app/owner-landing.tsx (84 lines): OwnerLanding:25
@@ -387,7 +387,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/owner/app/owner-today.tsx (170 lines): Kpis:14, Week:40, NearCard:70, Review:88
 - apps/owner/app/owner-trial.tsx (275 lines): KvCard:44, Note:56, ClaimNote:77, TrialBanner:87, InvoiceScreen:119, InvoiceBody:126, PayButtons:161, LockScreen:181, AskSheet:242
 - apps/owner/app/owner-ui.tsx (75 lines): PhoneInput:26, Icon:49, Row:65
-- apps/owner/app/page.tsx (13 lines): Page:9
+- apps/owner/app/page.tsx (14 lines): Page:10
 
 ### admin components
 

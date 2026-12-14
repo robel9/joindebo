@@ -55,7 +55,13 @@
 .next:hover { background: var(--gs-green-2) }
 .next:disabled, .nextOff { background: #b9c3c1; cursor: not-allowed; pointer-events: none }
 
-.tile:focus-visible, .back:focus-visible, .next:focus-visible { outline: 2px solid var(--gs-ink); outline-offset: 3px }
+.have {
+  margin-top: 12px; min-height: 56px; border: 1.5px solid var(--gs-line); border-radius: 999px; background: #fff; color: var(--gs-ink);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.have:hover { background: var(--gs-tint) }
+
+.tile:focus-visible, .back:focus-visible, .next:focus-visible, .have:focus-visible { outline: 2px solid var(--gs-ink); outline-offset: 3px }
 
 @media (max-width: 960px) {
   .page { background-image: none }

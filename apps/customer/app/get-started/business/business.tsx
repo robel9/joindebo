@@ -130,6 +130,8 @@ export function BusinessSteps() {
                 </a>
               )}
             </div>
+            {/* Owners with an account skip the questions: sign-in, or straight in when still signed in. */}
+            <a href="/owner?signin=1" className={s.have}>{L('owner.suHave')}</a>
           </div>
         </section>
       </main>
