@@ -7,9 +7,12 @@ import '@temelash/ui/motion.css';
 export const metadata: Metadata = {
   title: 'Join Debo · Owner',
   description: 'Run your loyalty programme',
+  // Installed on iPhone (Share → Add to Home Screen): full screen, with the Debo icon.
+  appleWebApp: { capable: true, title: 'Debo Owner', statusBarStyle: 'default' },
+  icons: { apple: '/owner/app-icon/180?maskable=1' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0f3d3a' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

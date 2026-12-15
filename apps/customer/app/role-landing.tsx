@@ -22,6 +22,9 @@ import { LangChips, saveLang } from './brand/site-nav';
  * Caddy. Shop QR codes go to /j/CODE, so they never pass through this page.
  */
 
+/** Chrome and Edge (Android, computers) offer this event; Safari on iPhone does not. */
+interface InstallPrompt extends Event { prompt: () => Promise<void> }
+
 interface Site {
   trialDays: number;
   graceDays: number;
@@ -599,6 +602,11 @@ export function RoleLanding() {
   const [menu, setMenu] = useState(false);
   const [site, setSite] = useState<Site | null>(null);
   const [word, setWord] = useState(0);
+  // "Download the app" (DECISIONS 2026-12-15): the browser's own install prompt where it has one,
+  // otherwise the steps for iPhone and other browsers. Hidden when already opened as the app.
+  const [install, setInstall] = useState<InstallPrompt | null>(null);
+  const [installHelp, setInstallHelp] = useState(false);
+  const [installed, setInstalled] = useState(false);
   const L = (k: MessageKey, v?: Record<string, string | number>) => t(lang, k, v);
   const birr = (n: number) => L('owner.birr', { a: n.toLocaleString('en-US') });
 
@@ -607,7 +615,17 @@ export function RoleLanding() {
     if (m && isLang(m[1])) setLang(m[1]);
     // Without it the page still works: pricing and contact details stay hidden.
     apiGet<Site>('/site').then(setSite).catch(() => {});
+    if (window.matchMedia('(display-mode: standalone)').matches) setInstalled(true);
+    const offer = (e: Event) => { e.preventDefault(); setInstall(e as InstallPrompt); };
+    const done = () => { setInstalled(true); setInstall(null); };
+    window.addEventListener('beforeinstallprompt', offer);
+    window.addEventListener('appinstalled', done);
+    return () => { window.removeEventListener('beforeinstallprompt', offer); window.removeEventListener('appinstalled', done); };
   }, []);
+  const download = () => {
+    if (install) install.prompt().then(() => setInstall(null)).catch(() => setInstallHelp(true));
+    else setInstallHelp(!installHelp);
+  };
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -740,6 +758,21 @@ export function RoleLanding() {
                 <a href={STAFF} className={s.footerLink}>{L('land.footStaff')}</a>
                 <a href={CUSTOMER} className={s.footerLink}>{L('land.footCustomer')}</a>
               </nav>
+              {!installed && (
+                <div className={s.footApp}>
+                  <h3 className={s.footHead}>{L('land.footApp')}</h3>
+                  <button type="button" className={s.footBtn} aria-expanded={install ? undefined : installHelp} aria-controls={install ? undefined : 'install-help'} onClick={download}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+                    {L('land.download')}
+                  </button>
+                  {installHelp && (
+                    <div id="install-help" className={s.footSteps}>
+                      <p>{L('land.installIphone')}</p>
+                      <p>{L('land.installOther')}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className={s.footBottom}>
