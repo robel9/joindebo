@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ActingAdminInterceptor } from './auth/acting-admin.interceptor';
 import { BusinessAuthController } from './auth/business-auth.controller';
 import { CustomerAuthController } from './auth/customer-auth.controller';
 import { AuthGuard } from './auth/auth.guard';
@@ -85,6 +87,7 @@ import { CustomerGiftsController, OwnerGiftsController, StaffGiftsController } f
     CustomerPrefsController,
   ],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: ActingAdminInterceptor },
     SettingsService,
     TokensService,
     OtpService,

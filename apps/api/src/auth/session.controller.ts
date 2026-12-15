@@ -27,6 +27,14 @@ export class SessionController {
   @UseGuards(AuthGuard)
   @Roles('customer', 'staff', 'manager', 'owner', 'admin')
   async signout(@CurrentActor() a: Actor) {
+    if (a.actingAdminId) {
+      // Manage as owner: "Sign out" ends the admin's session only, never the owner's own phones.
+      await this.sql.begin(async (tx) => {
+        await tx`update tc.session set revoked_at = now() where family_id = (select family_id from tc.session where id = ${a.sessionId}) and revoked_at is null`;
+        await writeAudit(tx, { actorType: a.type, actorId: a.id, businessId: a.businessId, type: 'admin.finished_managing', text: 'Finished managing as owner' });
+      });
+      return;
+    }
     await this.sql.begin(async (tx) => {
       await this.tokens.revokeAll(tx, a.type, a.id);
       await writeAudit(tx, { actorType: a.type, actorId: a.id, businessId: a.businessId, type: 'auth.signout', text: 'Signed out everywhere' });
@@ -41,6 +49,8 @@ export class SessionController {
     const [p] = a.type === 'customer'
       ? await this.sql<{ name: string | null; phone: string }[]>`select null as name, phone from tc.customer where id = ${a.id}`
       : await this.sql<{ name: string | null; phone: string }[]>`select name, phone from tc.person where id = ${a.id}`;
-    return { actorType: a.type, id: a.id, businessId: a.businessId ?? null, branchId: a.branchId ?? null, name: p?.name ?? null, phone: p?.phone ?? null };
+    // Manage as owner: the admin's name, for the owner app's "Join Debo support is managing" banner.
+    const [ad] = a.actingAdminId ? await this.sql<{ name: string }[]>`select name from tc.admin_user where id = ${a.actingAdminId}` : [];
+    return { actorType: a.type, id: a.id, businessId: a.businessId ?? null, branchId: a.branchId ?? null, name: p?.name ?? null, phone: p?.phone ?? null, actingAdmin: ad?.name ?? null };
   }
 }

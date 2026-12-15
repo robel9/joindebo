@@ -84,7 +84,7 @@ export function ChangePhone({ L, phone, onDone }: { L: Lfn; phone: string; onDon
       setErr('');
     } catch (e) {
       const c = e instanceof ApiFailure ? e.code : '';
-      setErr(c === 'same_number' ? L('owner.cpSame') : c === 'wrong_pin' ? L('owner.cpWrongPin') : c === 'bad_phone' ? L('owner.cpBadNum') : L('owner.tryAgain'));
+      setErr(c === 'admin_acting' ? L('owner.adminBlocked') : c === 'same_number' ? L('owner.cpSame') : c === 'wrong_pin' ? L('owner.cpWrongPin') : c === 'bad_phone' ? L('owner.cpBadNum') : L('owner.tryAgain'));
     }
   });
   const confirm = () => run(async () => {

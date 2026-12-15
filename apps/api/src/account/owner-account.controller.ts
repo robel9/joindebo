@@ -50,6 +50,7 @@ export class OwnerAccountController {
   // ---------------------------------------------------------------- OwnChangePhone*
   @Post('phone/start')
   async phoneStart(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor) {
+    if (a.actingAdminId) throw forbidden('admin_acting');
     const phone = normalizePhone(b.phone);
     if (!phone) throw badRequest('bad_phone');
     const [me] = await this.sql<{ phone: string }[]>`select phone from tc.person where id = ${a.id}`;
@@ -63,6 +64,7 @@ export class OwnerAccountController {
 
   @Post('phone/confirm')
   async phoneConfirm(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    if (a.actingAdminId) throw forbidden('admin_acting');
     const t = await this.tokens.readTicket<{ sub: string; otp: string }>(b.ticket, 'phone_change');
     if (t.sub !== a.id) throw unauthorized('bad_ticket');
     const { phone } = await this.otp.verify(t.otp, 'owner_phone_change', b.code);

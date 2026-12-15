@@ -3574,6 +3574,16 @@
   "main.mapShop": "Shop page",
   "main.mapReward": "{a} stamps = {b}",
   "admin.brNoPin": "not on the map yet",
+  "admin.stManage": "Manage as owner",
+  "admin.stManageS": "Edit menu, shop, card, team and more. Logged.",
+  "admin.aoTitle": "Manage {a} as its owner",
+  "admin.aoSub": "Opens the owner app for this business in a new tab.",
+  "admin.aoL1": "You can do what the owner can: menu, Wi-Fi, hours, card rules, team, stamps and messages.",
+  "admin.aoL2": "The owner's PIN, phone number and signed-in phones stay with the owner.",
+  "admin.aoL3": "Every change is written to the log and shows in the owner's activity as Join Debo support.",
+  "admin.aoNote": "Press Finish in the owner tab when you are done. It signs out after 30 idle minutes.",
+  "admin.aoOk": "Open owner app",
+  "admin.aoNoOwner": "This business has no active owner to act as.",
   "owner.qWifi": "Set up Wi-Fi",
   "owner.qMenu": "Menu",
   "owner.dtBizPhone": "BUSINESS PHONE NUMBER",
@@ -3581,5 +3591,10 @@
   "staff.camStop": "Stop camera",
   "owner.locNamePh": "For example: Bole, Piassa, CMC",
   "owner.locNameHelp": "Name this branch after its area, so customers know which one it is.",
-  "owner.locNameNeed": "Type the branch name, for example the area it is in."
+  "owner.locNameNeed": "Type the branch name, for example the area it is in.",
+  "owner.supportBar": "Join Debo support ({a}) is managing this business. Every change is logged.",
+  "owner.supportBarDone": "Finish",
+  "owner.logSupport": "Join Debo support",
+  "owner.adminBlocked": "Only the owner can change their own PIN, phone number or signed-in phones.",
+  "owner.handoffFail": "This link has expired or was already used. Open it again from the admin page."
 }

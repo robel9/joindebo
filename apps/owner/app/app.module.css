@@ -78,6 +78,10 @@
 .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 30; max-width: 340px; padding: 12px 18px; border-radius: 10px; background: #0f3d3a; color: #fff; font-size: 13px; line-height: 18px }
 .chip:focus-visible, .cta:focus-visible, .ghost:focus-visible, .tab:focus-visible, .iconBtn:focus-visible, .rowBtn:focus-visible, .small:focus-visible { outline: 2px solid #0f3d3a; outline-offset: 2px }
 /* Temelash paused all stamping (AdminKillSwitch): the owner message, in the Admin board's paused banner style. */
+.supportBar { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #0f3d3a; color: #fff; font-size: 14px; line-height: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.supportBar span { flex: 1; min-width: 180px }
+.supportBarBtn { min-height: 36px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.7); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer }
+.supportBarBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 .killNote { margin: 12px 0 0; padding: 12px 14px; border: 1.5px dashed #b3261e; border-radius: 10px; font-size: 14px; line-height: 20px; color: #b3261e }
 /* OwnCard stepper: 44px square buttons, value with its unit. */
 .stepRow { margin-top: 14px; border-top: 1.5px dashed #e3d3c1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px }

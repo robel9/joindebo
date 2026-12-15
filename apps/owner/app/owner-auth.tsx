@@ -20,7 +20,7 @@ import s from './owner.module.css';
 
 type View = 'landing' | 'lang' | 'signin' | 'otp' | 'forgot' | 'signup' | 'signupotp' | 'signuppin' | 'setpin' | 'in' | 'already' | 'lost';
 type SetPinKind = 'expired' | 'first' | 'mgrFirst';
-interface Me { actorType: string; businessId: string | null; name?: string | null; phone?: string | null }
+interface Me { actorType: string; businessId: string | null; name?: string | null; phone?: string | null; actingAdmin?: string | null }
 type VerifyResult = (
   | (Session & { next?: undefined })
   | { next: 'set_pin'; reason: 'first' | 'expired'; role: string; name: string; branchName: string | null; changeTicket: string }
@@ -129,6 +129,16 @@ export function OwnerAuth({ fromHome = false, signIn = false, initialCat, initia
   useEffect(() => {
     const m = document.cookie.match(/(?:^|; )tc_lang=(\w+)/);
     if (m && isLang(m[1])) setLang(m[1]);
+    // "Manage as owner" (DECISIONS 2026-12-15): an admin's one-use hand-off arrives after #handoff=.
+    // It is taken off the address at once, then spent for an owner session that names the admin.
+    const handoff = window.location.hash.match(/^#handoff=(.+)$/);
+    if (handoff) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      apiPost<Session>('/auth/business/admin-handoff', { ticket: decodeURIComponent(handoff[1]) })
+        .then(async (sess) => { saveSession('owner', sess); const r = await authed<Me>('owner', 'GET', '/me'); setMe(r); setView('in'); })
+        .catch(() => { setView('signin'); setError(L('owner.handoffFail')); });
+      return;
+    }
     if (loadSession('owner')) {
       // A real 401 clears the session inside authed(). A network or server blip must not sign anyone out.
       // From the front site the person may want another account: ask first instead of opening this one.
@@ -317,6 +327,8 @@ export function OwnerAuth({ fromHome = false, signIn = false, initialCat, initia
     const sess = loadSession('owner');
     if (sess) await apiPost('/auth/signout', {}, sess.accessToken).catch(() => {});
     saveSession('owner', null);
+    // Manage as owner: the admin's tab has done its job; close it when the browser allows.
+    if (me?.actingAdmin) window.close();
     setMe(null);
     go('signin');
   };

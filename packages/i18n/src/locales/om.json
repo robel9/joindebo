@@ -2075,6 +2075,16 @@
   "main.mapShop": "Fuula suuqii",
   "main.mapReward": "Chaappaa {a} = {b}",
   "admin.brNoPin": "ammallee kaartaa irra hin jiru",
+  "admin.stManage": "Akka abbaa qabeenyaatti bulchi",
+  "admin.stManageS": "Meenuu, suuqii, kaardii, garee fi kkf sirreessi. Ni galmaa'a.",
+  "admin.aoTitle": "{a} akka abbaa isaatti bulchi",
+  "admin.aoSub": "Appii abbaa daldalaa kanaa tarree haaraa keessatti bana.",
+  "admin.aoL1": "Waan abbaan danda'u hunda gochuu dandeessa: meenuu, Wi-Fi, sa'aatii, seera kaardii, garee, chaappaa fi ergaa.",
+  "admin.aoL2": "PIN, lakkoofsi bilbilaa fi bilbiloonni seenan kan abbaa qabeenyaa qofa.",
+  "admin.aoL3": "Jijjiiramni hundi ni galmaa'a, sochii abbaa qabeenyaa keessattis akka deeggarsa Join Debo ni mul'ata.",
+  "admin.aoNote": "Yeroo xumurtu tarree abbaa qabeenyaa keessatti Xumuri tuqi. Daqiiqaa 30 itti hin fayyadamne yoo ta'e ni ba'a.",
+  "admin.aoOk": "Appii abbaa qabeenyaa bani",
+  "admin.aoNoOwner": "Daldalli kun abbaa qabeenyaa hojii irra jiru hin qabu.",
   "owner.qWifi": "Wi-Fi qopheessi",
   "owner.qMenu": "Tarree nyaataa",
   "owner.dtBizPhone": "Lakkoofsa bilbilaa daldalaa",
@@ -2082,5 +2092,10 @@
   "staff.camStop": "Kaameraa dhaabi",
   "owner.locNamePh": "Fakkeenyaaf: Boolee, Piyaassaa, CMC",
   "owner.locNameHelp": "Maamiltoonni isa kam akka ta’e akka beekaniif, dame kana maqaa naannoo isaatiin moggaasi.",
-  "owner.locNameNeed": "Maqaa damee barreessi, fakkeenyaaf naannoo itti argamu."
+  "owner.locNameNeed": "Maqaa damee barreessi, fakkeenyaaf naannoo itti argamu.",
+  "owner.supportBar": "Deeggarsi Join Debo ({a}) daldala kana bulchaa jira. Jijjiiramni hundi ni galmaa'a.",
+  "owner.supportBarDone": "Xumuri",
+  "owner.logSupport": "Deeggarsa Join Debo",
+  "owner.adminBlocked": "PIN, lakkoofsa bilbilaa ykn bilbiloota seenan kan isaa jijjiiruu kan danda'u abbaa qabeenyaa qofa.",
+  "owner.handoffFail": "Liinkiin kun yeroon isaa darbeera ykn duraan itti fayyadamameera. Fuula bulchiinsaa irraa irra deebi'ii bani."
 }

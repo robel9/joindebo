@@ -9,6 +9,9 @@ export interface Actor {
   /** Temelash staff: Owner (everything), Finance (money), Support (no money). */
   adminRole?: 'owner' | 'finance' | 'support';
   sessionId: string;
+  /** "Manage as owner": the admin who opened this owner session (DECISIONS 2026-12-15). */
+  actingAdminId?: string;
+  actingAdminRole?: 'owner' | 'support';
 }
 
 export type BusinessRole = 'owner' | 'manager' | 'staff';

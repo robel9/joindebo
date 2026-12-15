@@ -2,7 +2,8 @@ import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Query, Req, 
 import type { Request } from 'express';
 import { writeAudit, type Sql, type TransactionSql } from '@temelash/db';
 import { SQL } from '../db/db.module';
-import { badRequest, conflict, notFound } from '../common/api-error';
+import { badRequest, conflict, forbidden, notFound } from '../common/api-error';
+import { TokensService } from '../auth/tokens.service';
 import type { Actor } from '../auth/actor';
 import { AuthGuard, CurrentActor, Roles } from '../auth/auth.guard';
 import { cardCount, ensureCardKeys } from '../stamps/cards';
@@ -24,7 +25,10 @@ const CATEGORIES = ['cafe', 'salon', 'spa', 'restaurant', 'car_wash', 'barber', 
 @UseGuards(AuthGuard)
 @Roles('admin')
 export class SupportController {
-  constructor(@Inject(SQL) private readonly sql: Sql) {}
+  constructor(
+    @Inject(SQL) private readonly sql: Sql,
+    private readonly tokens: TokensService,
+  ) {}
 
   private audit(tx: Tx, a: Actor, req: Request, type: string, text: string, extra: { businessId?: string; detail?: Record<string, unknown> } = {}) {
     return writeAudit(tx, { actorType: 'admin', actorId: a.id, role: a.adminRole, ip: req.ip, type, text, ...extra });
@@ -134,6 +138,23 @@ export class SupportController {
     // Plan section 8: no admin look at an owner's view is hidden from the log.
     await this.audit(this.sql, a, req, 'admin.viewed_as_owner', `Looked at what the owner of ${v.name} sees`, { businessId: id, detail: { readOnly: true } });
     return { name: v.name, owner: v.owner, customers: v.customers, stamps30: v.stamps30, team: v.team, branches: v.branches, lastStamp: v.last_stamp, waiting: v.waiting, alerts: v.to_check };
+  }
+
+  /**
+   * "Manage as owner" (DECISIONS 2026-12-15): admins with the owner or support role open the real
+   * owner app for this business. This gives a one-use, two-minute hand-off that the owner app
+   * spends at POST /auth/business/admin-handoff; every change made there is logged with the admin.
+   */
+  @Post('businesses/:id/manage')
+  async manage(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() a: Actor, @Req() req: Request) {
+    if (a.adminRole !== 'owner' && a.adminRole !== 'support') throw forbidden();
+    const [b] = await this.sql<{ name: string; owner_id: string | null }[]>`
+      select b.name, (select p.id from tc.person p where p.business_id = b.id and p.role = 'owner' and p.status = 'active' order by p.created_at limit 1) as owner_id
+      from tc.business b where b.id = ${id}`;
+    if (!b) throw notFound();
+    if (!b.owner_id) throw conflict('no_owner');
+    await this.audit(this.sql, a, req, 'admin.managing_as_owner', `Opened ${b.name} as its owner`, { businessId: id });
+    return { ticket: await this.tokens.ticket('admin_handoff', { sub: b.owner_id, biz: id, adm: a.id }, 2) };
   }
 
   // ---------------------------------------------------------------- AdminEditBusiness

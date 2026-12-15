@@ -37,7 +37,7 @@ export type Screen =
   | { name: 'stands' } | { name: 'standcart' } | { name: 'standplaced'; id: string } | { name: 'standorders' } | { name: 'standorder'; id: string }
   | { name: 'fix'; cardId: string; kind: FixKind } | { name: 'fixdone'; info: FixDoneInfo }
   | { name: 'alert'; id: string } | { name: 'alertset' } | { name: 'changephone' } | { name: 'closebiz' } | { name: 'privacy' } | { name: 'help' } | { name: 'roles' };
-export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { actorType: string; businessId: string | null; name?: string | null; phone?: string | null }; onSignOut: () => void; onLang: (l: Lang) => void }) {
+export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { actorType: string; businessId: string | null; name?: string | null; phone?: string | null; actingAdmin?: string | null }; onSignOut: () => void; onLang: (l: Lang) => void }) {
   const L = useCallback((k: string, v?: Record<string, string | number>, n?: number) => t(lang, k as MessageKey, v, n), [lang]);
   const isMgr = me.actorType === 'manager';
   const [stack, setStack] = useState<Screen[]>([{ name: 'today' }]);
@@ -296,11 +296,19 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
   // OwnTrialLocked / OwnTrialManager: while the shop is paused for an unpaid plan the lock screen covers
   // the app; the owner can still open the payment form from it.
   // "Where is your shop?" (DECISIONS 2026-12-10): until every branch is pinned, customers cannot find it.
+  // Manage as owner (DECISIONS 2026-12-15): always say that Join Debo support is in this business.
+  const supportBar = me.actingAdmin ? (
+    <div role="status" className={s.supportBar}>
+      <span>{L('owner.supportBar', { a: me.actingAdmin })}</span>
+      <button type="button" className={s.supportBarBtn} onClick={onSignOut}>{L('owner.supportBarDone')}</button>
+    </div>
+  ) : null;
   const unpinned = !isMgr ? today.data?.needsLocation ?? [] : [];
   if (unpinned.length && !(lock.data?.locked && cur.name !== 'pay')) {
     return (
       <main className={s.screen}>
         <OfflineBanner L={L} />
+        {supportBar}
         <WhereIsShop key={unpinned[0].id} L={L} branches={unpinned}
           onDone={() => { today.reload(); branches.reload(); setToast(L('owner.locSaved')); }} onSignOut={onSignOut} />
         {toastEl}
@@ -311,6 +319,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
     return (
       <main className={s.screen}>
         <OfflineBanner L={L} />
+        {supportBar}
         <LockScreen L={L} lang={lang} isMgr={isMgr} lock={lock.data} reloadKey={billKey} onPay={(amount) => go({ name: 'pay', purpose: 'plan', amount })} onAsk={() => setAskOpen(true)} />
         {askSheet}
         {toastEl}
@@ -322,6 +331,7 @@ export function OwnerApp({ lang, me, onSignOut, onLang }: { lang: Lang; me: { ac
     <main className={`${s.screen} ${s.withSide}`}>
       {side}
       <OfflineBanner L={L} />
+      {supportBar}
       {/* PC: Today, Team and Shop open with their own heading; Customers has none on the board. */}
       {cur.name === 'customers' && <h1 className={s.deskTitle}>{tabLabel}</h1>}
       {isRoot ? (

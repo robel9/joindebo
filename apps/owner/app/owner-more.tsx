@@ -658,7 +658,7 @@ export function Security({ L, onSaved }: { L: Lfn; onSaved: (m: string) => void 
       load();
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : 'offline';
-      setErr(code === 'wrong_pin' ? L('owner.secWrongCur') : code === 'weak_pin' ? L('owner.spErrWeak') : code === 'same_pin' ? L('owner.spErrSame') : L('common.offline'));
+      setErr(code === 'admin_acting' ? L('owner.adminBlocked') : code === 'wrong_pin' ? L('owner.secWrongCur') : code === 'weak_pin' ? L('owner.spErrWeak') : code === 'same_pin' ? L('owner.spErrSame') : L('common.offline'));
     }
   };
   const ago = (iso: string) => { const n = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000); return n <= 0 ? L('owner.todayTag') : L('owner.daysAgo', { a: n }); };

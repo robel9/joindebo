@@ -14,29 +14,30 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `GET /admin/agents/:id` — apps/api/src/money/money.controller.ts:313 (admin)
 - `POST /admin/agents/:id/payout` — apps/api/src/money/money.controller.ts:342 (admin)
 - `GET /admin/agents/leaderboard` — apps/api/src/money/money.controller.ts:284 (admin)
-- `GET /admin/audience` — apps/api/src/account/support.controller.ts:34 (admin)
-- `POST /admin/audience/refresh` — apps/api/src/account/support.controller.ts:40 (admin)
+- `GET /admin/audience` — apps/api/src/account/support.controller.ts:38 (admin)
+- `POST /admin/audience/refresh` — apps/api/src/account/support.controller.ts:44 (admin)
 - `POST /admin/auth/code` — apps/api/src/admin/admin-auth.controller.ts:104
 - `POST /admin/auth/login` — apps/api/src/admin/admin-auth.controller.ts:41
 - `POST /admin/auth/recover` — apps/api/src/admin/admin-auth.controller.ts:130
 - `GET /admin/auth/rules` — apps/api/src/admin/admin-auth.controller.ts:32
 - `POST /admin/auth/setup/finish` — apps/api/src/admin/admin-auth.controller.ts:74
 - `POST /admin/auth/setup/start` — apps/api/src/admin/admin-auth.controller.ts:63
-- `POST /admin/branches/:id/close` — apps/api/src/account/support.controller.ts:163 (admin)
+- `POST /admin/branches/:id/close` — apps/api/src/account/support.controller.ts:184 (admin)
 - `GET /admin/businesses` — apps/api/src/admin/admin.controller.ts:111 (admin)
 - `GET /admin/businesses/:id` — apps/api/src/admin/admin.controller.ts:130 (admin)
 - `POST /admin/businesses/:id/branches` — apps/api/src/money/money.controller.ts:223 (admin)
 - `POST /admin/businesses/:id/cancel-closing` — apps/api/src/account/admin-account.controller.ts:138 (admin)
 - `GET /admin/businesses/:id/customers` — apps/api/src/admin/admin.controller.ts:201 (admin)
-- `POST /admin/businesses/:id/details` — apps/api/src/account/support.controller.ts:140 (admin)
+- `POST /admin/businesses/:id/details` — apps/api/src/account/support.controller.ts:161 (admin)
 - `GET /admin/businesses/:id/finance` — apps/api/src/money/money.controller.ts:99 (admin)
-- `GET /admin/businesses/:id/follow-ups` — apps/api/src/account/support.controller.ts:72 (admin)
-- `POST /admin/businesses/:id/follow-ups` — apps/api/src/account/support.controller.ts:89 (admin)
-- `POST /admin/businesses/:id/merge` — apps/api/src/account/support.controller.ts:197 (admin)
-- `GET /admin/businesses/:id/merge-preview` — apps/api/src/account/support.controller.ts:178 (admin)
+- `GET /admin/businesses/:id/follow-ups` — apps/api/src/account/support.controller.ts:76 (admin)
+- `POST /admin/businesses/:id/follow-ups` — apps/api/src/account/support.controller.ts:93 (admin)
+- `POST /admin/businesses/:id/manage` — apps/api/src/account/support.controller.ts:148 (admin)
+- `POST /admin/businesses/:id/merge` — apps/api/src/account/support.controller.ts:218 (admin)
+- `GET /admin/businesses/:id/merge-preview` — apps/api/src/account/support.controller.ts:199 (admin)
 - `POST /admin/businesses/:id/message` — apps/api/src/messages/messages.controller.ts:96 (admin)
 - `POST /admin/businesses/:id/note` — apps/api/src/admin/admin.controller.ts:187 (admin)
-- `GET /admin/businesses/:id/owner-view` — apps/api/src/account/support.controller.ts:120 (admin)
+- `GET /admin/businesses/:id/owner-view` — apps/api/src/account/support.controller.ts:124 (admin)
 - `POST /admin/businesses/:id/pause` — apps/api/src/admin/admin.controller.ts:156 (admin)
 - `POST /admin/businesses/:id/payments` — apps/api/src/money/money.controller.ts:122 (admin)
 - `POST /admin/businesses/:id/plan` — apps/api/src/money/money.controller.ts:201 (admin)
@@ -49,8 +50,8 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /admin/exports/:kind` — apps/api/src/money/money.controller.ts:444 (admin)
 - `GET /admin/finance/report` — apps/api/src/money/money.controller.ts:395 (admin)
 - `GET /admin/finance/summary` — apps/api/src/money/money.controller.ts:68 (admin)
-- `GET /admin/follow-ups` — apps/api/src/account/support.controller.ts:81 (admin)
-- `POST /admin/follow-ups/:id/done` — apps/api/src/account/support.controller.ts:107 (admin)
+- `GET /admin/follow-ups` — apps/api/src/account/support.controller.ts:85 (admin)
+- `POST /admin/follow-ups/:id/done` — apps/api/src/account/support.controller.ts:111 (admin)
 - `POST /admin/gov-share` — apps/api/src/money/money.controller.ts:423 (admin)
 - `GET /admin/kill-switch` — apps/api/src/admin/admin.controller.ts:551 (admin)
 - `POST /admin/kill-switch` — apps/api/src/admin/admin.controller.ts:562 (admin)
@@ -112,15 +113,16 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 
 ### /auth
 
-- `POST /auth/business/forgot` — apps/api/src/auth/business-auth.controller.ts:185
-- `POST /auth/business/forgot/finish` — apps/api/src/auth/business-auth.controller.ts:196
-- `POST /auth/business/lost-phone` — apps/api/src/account/owner-account.controller.ts:214
-- `POST /auth/business/set-pin` — apps/api/src/auth/business-auth.controller.ts:96
-- `POST /auth/business/signin` — apps/api/src/auth/business-auth.controller.ts:34
-- `POST /auth/business/signin/verify` — apps/api/src/auth/business-auth.controller.ts:52
-- `POST /auth/business/signup` — apps/api/src/auth/business-auth.controller.ts:108
-- `POST /auth/business/signup/pin` — apps/api/src/auth/business-auth.controller.ts:144
-- `POST /auth/business/signup/verify` — apps/api/src/auth/business-auth.controller.ts:135
+- `POST /auth/business/admin-handoff` — apps/api/src/auth/business-auth.controller.ts:38
+- `POST /auth/business/forgot` — apps/api/src/auth/business-auth.controller.ts:201
+- `POST /auth/business/forgot/finish` — apps/api/src/auth/business-auth.controller.ts:212
+- `POST /auth/business/lost-phone` — apps/api/src/account/owner-account.controller.ts:216
+- `POST /auth/business/set-pin` — apps/api/src/auth/business-auth.controller.ts:112
+- `POST /auth/business/signin` — apps/api/src/auth/business-auth.controller.ts:50
+- `POST /auth/business/signin/verify` — apps/api/src/auth/business-auth.controller.ts:68
+- `POST /auth/business/signup` — apps/api/src/auth/business-auth.controller.ts:124
+- `POST /auth/business/signup/pin` — apps/api/src/auth/business-auth.controller.ts:160
+- `POST /auth/business/signup/verify` — apps/api/src/auth/business-auth.controller.ts:151
 - `POST /auth/customer/join` — apps/api/src/auth/customer-auth.controller.ts:32
 - `POST /auth/customer/reset` — apps/api/src/auth/customer-auth.controller.ts:102
 - `POST /auth/customer/reset/pin` — apps/api/src/auth/customer-auth.controller.ts:120
@@ -167,7 +169,7 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 
 ### /me
 
-- `GET /me` — apps/api/src/auth/session.controller.ts:36 (customer, staff, manager, owner, admin)
+- `GET /me` — apps/api/src/auth/session.controller.ts:44 (customer, staff, manager, owner, admin)
 
 ### /owner
 
@@ -182,17 +184,17 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /owner/branches/:id` — apps/api/src/owner/owner.controller.ts:895 (owner, manager)
 - `POST /owner/branches/:id/location` — apps/api/src/owner/owner.controller.ts:920 (owner, manager)
 - `POST /owner/cards/:id/fix` — apps/api/src/stamps/stamps.controller.ts:146 (owner, manager)
-- `GET /owner/close` — apps/api/src/account/owner-account.controller.ts:152 (owner, manager)
-- `POST /owner/close` — apps/api/src/account/owner-account.controller.ts:169 (owner, manager)
-- `POST /owner/close/cancel` — apps/api/src/account/owner-account.controller.ts:189 (owner, manager)
+- `GET /owner/close` — apps/api/src/account/owner-account.controller.ts:154 (owner, manager)
+- `POST /owner/close` — apps/api/src/account/owner-account.controller.ts:171 (owner, manager)
+- `POST /owner/close/cancel` — apps/api/src/account/owner-account.controller.ts:191 (owner, manager)
 - `GET /owner/customers` — apps/api/src/owner/owner.controller.ts:420 (owner, manager)
 - `GET /owner/customers/:cardId` — apps/api/src/owner/owner.controller.ts:454 (owner, manager)
 - `GET /owner/customers/counts` — apps/api/src/owner/owner.controller.ts:408 (owner, manager)
-- `GET /owner/export` — apps/api/src/account/owner-account.controller.ts:136 (owner, manager)
+- `GET /owner/export` — apps/api/src/account/owner-account.controller.ts:138 (owner, manager)
 - `GET /owner/gifts` — apps/api/src/gifts/gifts.ts:83 (owner, manager)
 - `POST /owner/gifts` — apps/api/src/gifts/gifts.ts:101 (owner, manager)
-- `GET /owner/help` — apps/api/src/account/owner-account.controller.ts:85 (owner, manager)
-- `POST /owner/help` — apps/api/src/account/owner-account.controller.ts:93 (owner, manager)
+- `GET /owner/help` — apps/api/src/account/owner-account.controller.ts:87 (owner, manager)
+- `POST /owner/help` — apps/api/src/account/owner-account.controller.ts:95 (owner, manager)
 - `GET /owner/inbox` — apps/api/src/messages/messages.controller.ts:167 (owner, manager)
 - `GET /owner/inbox/:id` — apps/api/src/messages/messages.controller.ts:178 (owner, manager)
 - `GET /owner/joins` — apps/api/src/owner/owner.controller.ts:398 (owner, manager)
@@ -210,13 +212,13 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `GET /owner/news` — apps/api/src/messages/messages.controller.ts:220 (owner, manager)
 - `POST /owner/news` — apps/api/src/messages/messages.controller.ts:232 (owner, manager)
 - `POST /owner/payments` — apps/api/src/money/claims.controller.ts:44 (owner, manager)
-- `POST /owner/phone/confirm` — apps/api/src/account/owner-account.controller.ts:64 (owner, manager)
+- `POST /owner/phone/confirm` — apps/api/src/account/owner-account.controller.ts:65 (owner, manager)
 - `POST /owner/phone/start` — apps/api/src/account/owner-account.controller.ts:51 (owner, manager)
 - `GET /owner/plan` — apps/api/src/owner/owner.controller.ts:225 (owner, manager)
-- `GET /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:253 (owner, manager)
-- `POST /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:259 (owner, manager)
-- `GET /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:106 (owner, manager)
-- `POST /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:118 (owner, manager)
+- `GET /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:255 (owner, manager)
+- `POST /owner/prefs` — apps/api/src/owner/owner-settings.controller.ts:261 (owner, manager)
+- `GET /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:108 (owner, manager)
+- `POST /owner/privacy/requests` — apps/api/src/account/owner-account.controller.ts:120 (owner, manager)
 - `GET /owner/reports` — apps/api/src/owner/owner.controller.ts:936 (owner, manager)
 - `GET /owner/reports/export` — apps/api/src/owner/owner.controller.ts:1045 (owner, manager)
 - `GET /owner/requests` — apps/api/src/messages/messages.controller.ts:190 (owner, manager)
@@ -224,7 +226,7 @@ All under `/api/v1`. Role guard is on the controller (`@Roles`).
 - `POST /owner/rules` — apps/api/src/owner/owner.controller.ts:782 (owner, manager)
 - `GET /owner/security` — apps/api/src/owner/owner-settings.controller.ts:209 (owner, manager)
 - `POST /owner/security/pin` — apps/api/src/owner/owner-settings.controller.ts:227 (owner, manager)
-- `POST /owner/security/signout-others` — apps/api/src/owner/owner-settings.controller.ts:243 (owner, manager)
+- `POST /owner/security/signout-others` — apps/api/src/owner/owner-settings.controller.ts:244 (owner, manager)
 - `POST /owner/setup/poster` — apps/api/src/owner/owner.controller.ts:216 (owner, manager)
 - `GET /owner/shop` — apps/api/src/owner/owner.controller.ts:828 (owner, manager)
 - `POST /owner/shop` — apps/api/src/owner/owner.controller.ts:834 (owner, manager)
@@ -369,8 +371,8 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 
 - apps/owner/app/layout.tsx (26 lines): RootLayout:14
 - apps/owner/app/owner-account.tsx (240 lines): Kv:18, Steps:21, PinField:33, AccountRows:53, ChangePhone:72, CloseBiz:124, Icon:188, Privacy:193
-- apps/owner/app/owner-app.tsx (386 lines): OwnerApp:40
-- apps/owner/app/owner-auth.tsx (531 lines): Svg:59, Frame:68, OwnerAuth:93
+- apps/owner/app/owner-app.tsx (396 lines): OwnerApp:40
+- apps/owner/app/owner-auth.tsx (543 lines): Svg:59, Frame:68, OwnerAuth:93
 - apps/owner/app/owner-customers.tsx (353 lines): Customers:14, Customer:96, FixScreen:207, FixDone:324
 - apps/owner/app/owner-help.tsx (115 lines): Help:15, Roles:58, SetupCard:77, OfflineBanner:103
 - apps/owner/app/owner-landing.tsx (84 lines): OwnerLanding:25
@@ -401,13 +403,14 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/admin/app/pages.tsx (735 lines): Loading:40, OverviewPage:50, BusinessesPage:86, BusinessPage:133, Customers:228, CustomerCard:253, BizHistory:292, RequestsPage:304, RequestDetail:337, AuditPage:554, SettingsPage:579, TeamTab:651, SafetyTab:700
 - apps/admin/app/signin.tsx (214 lines): Qr:19, SignIn:34
 - apps/admin/app/stands.tsx (150 lines): StandsPage:27, StandRequest:95
-- apps/admin/app/support.tsx (114 lines): SupportTab:20, FollowUpsDue:105
-- apps/admin/app/ui.tsx (516 lines): Pill:36, Button:84, Page:89, Head:115, Stats:135, ChipRow:153, Pick:164, SearchIcon:178, Tool:182, Table:197, List:226, Kv:247, Timeline:256, Note:275, CheckMark:281, Check:285, Input:300, SetBlock:319, Bars:338, Cols:358, Modal:390, Steps:502
+- apps/admin/app/support.tsx (132 lines): SupportTab:20, FollowUpsDue:123
+- apps/admin/app/ui.tsx (517 lines): Pill:36, Button:84, Page:89, Head:115, Stats:135, ChipRow:153, Pick:164, SearchIcon:178, Tool:182, Table:197, List:226, Kv:247, Timeline:256, Note:275, CheckMark:281, Check:285, Input:300, SetBlock:319, Bars:338, Cols:358, Modal:390, Steps:503
 
 ## API tests (apps/api/test)
 
 Run one: `npm run test:api -- <file-name-part>` (sets the test database from Docker).
 
+- admin-manage.spec.ts — 6 tests — "Manage as owner"
 - board-gaps.spec.ts — 5 tests — Screens found missing in the board audit
 - business-page.spec.ts — 5 tests — BusinessPage board
 - card-reset.spec.ts — 4 tests — A full card empties once its reward is given
@@ -499,6 +502,7 @@ Never edit an applied one; add the next number.
 - 0040_trusted_device.sql — Owner and manager sign-in: the SMS code is asked only on a new phone or computer
 - 0041_trusted_device_grant.sql — 0040 made tc.trusted_device without letting the API role use it.
 - 0042_branch_location.sql — Where each branch is (DECISIONS 2026-12-10): the owner pins it on the map, so customers find
+- 0043_admin_acting.sql — "Manage as owner" (DECISIONS 2026-12-15): an owner session that an admin opened for a business.
 
 ## Design boards (docs/prototype/project)
 
@@ -514,5 +518,5 @@ text in all three languages; `--list` the views.
 
 ## Text (packages/i18n/src/locales)
 
-3583 keys in en, am, om. By prefix: common 12, admin 1501, owner 1384, land 107, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
+3598 keys in en, am, om. By prefix: common 12, admin 1511, owner 1389, land 107, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
 Find a key or its text with Grep on `en.json`; never read the whole file. `npm run i18n:check` checks all three.

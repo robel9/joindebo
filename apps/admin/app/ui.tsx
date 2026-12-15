@@ -494,6 +494,7 @@ export function failText(e: unknown): string {
       return Number.isFinite(left) ? `${A('wrong')} ${A('triesLeft', { a: left }, left)}` : A('wrong');
     }
     if (e.code === 'locked') return A('lockedTitle');
+    if (e.code === 'no_owner') return A('aoNoOwner');
   }
   return A('couldNotLoad');
 }

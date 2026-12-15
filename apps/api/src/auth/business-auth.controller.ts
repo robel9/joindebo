@@ -3,7 +3,7 @@ import { Body, Controller, HttpCode, Inject, Post, Req, UseGuards } from '@nestj
 import type { Request } from 'express';
 import { writeAudit, type Sql, type TransactionSql } from '@temelash/db';
 import { SQL } from '../db/db.module';
-import { badRequest, conflict } from '../common/api-error';
+import { badRequest, conflict, unauthorized } from '../common/api-error';
 import { requestMeta } from './auth.guard';
 import { OtpService } from './otp.service';
 import { PeopleService, type PersonRow } from './people.service';
@@ -30,6 +30,22 @@ export class BusinessAuthController {
     private readonly settings: SettingsService,
     private readonly people: PeopleService,
   ) {}
+
+  /**
+   * "Manage as owner" (DECISIONS 2026-12-15): the owner app spends the admin's one-use hand-off
+   * for an owner session that names the admin. The admin must still be allowed, and the owner active.
+   */
+  @Post('admin-handoff')
+  @HttpCode(200)
+  async adminHandoff(@Body() b: Record<string, unknown>, @Req() req: Request) {
+    return this.sql.begin(async (tx) => {
+      const t = await this.tokens.spendTicket<{ sub: string; biz: string; adm: string }>(tx, b.ticket, 'admin_handoff');
+      await this.tokens.actingAdminRole(tx, t.adm).catch(() => { throw unauthorized('bad_ticket'); });
+      const [p] = await tx`select 1 from tc.person where id = ${t.sub} and business_id = ${t.biz} and role = 'owner' and status = 'active'`;
+      if (!p) throw unauthorized('bad_ticket');
+      return this.tokens.issue(tx, { type: 'owner', id: t.sub, businessId: t.biz, actingAdminId: t.adm }, requestMeta(req));
+    });
+  }
 
   @Post('signin')
   @HttpCode(200)

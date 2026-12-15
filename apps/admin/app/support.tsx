@@ -45,6 +45,23 @@ export function SupportTab({ ctx, biz, onChange }: { ctx: Ctx; biz: Biz; onChang
     });
   };
 
+  // Manage as owner (DECISIONS 2026-12-15): owner and support admins open the real owner app for this
+  // business in a new tab. The tab opens first (before the request) so the browser does not block it.
+  const canManage = ctx.me.role === 'owner' || ctx.me.role === 'support';
+  const manage = () => ctx.open({
+    title: A('aoTitle', { a: biz.name }), sub: A('aoSub'), note: A('aoNote'), ok: A('aoOk'),
+    list: [A('aoL1'), A('aoL2'), A('aoL3')],
+    go: () => act(async () => {
+      const tab = window.open('', '_blank');
+      try {
+        const r = await post<{ ticket: string }>(`/businesses/${biz.id}/manage`);
+        if (tab) tab.location.href = `/owner#handoff=${encodeURIComponent(r.ticket)}`;
+        else window.location.href = `/owner#handoff=${encodeURIComponent(r.ticket)}`;
+        ctx.close();
+      } catch (e) { tab?.close(); throw e; }
+    }),
+  });
+
   const edit = () => ctx.open({
     title: A('edTitle'), sub: A('edSub'), note: A('edNote'), ok: A('edOk'),
     groups: [{ label: A('edCat'), key: 'cat', initial: biz.category, opts: CATS.map((c) => ({ v: c, l: A(CAT[c]) })) }],
@@ -82,6 +99,7 @@ export function SupportTab({ ctx, biz, onChange }: { ctx: Ctx; biz: Biz; onChang
 
   const list = fu.data ?? [];
   const tools: Row[] = [
+    ...(canManage ? [{ t: A('stManage'), s: A('stManageS'), go: manage }] : []),
     { t: A('stSee'), s: A('stSeeS'), go: viewOwner },
     { t: A('fuTitle'), s: A('stFuS'), go: addFollowUp },
     { t: A('edTitle'), s: A('stEditS'), go: edit },

@@ -214,7 +214,7 @@ export class OwnerSettingsController {
       from tc.person p where p.id = ${a.id}`;
     const rows = await this.sql<{ id: string; user_agent: string | null; last_used_at: Date }[]>`
       select distinct on (family_id) id, user_agent, last_used_at from tc.session
-      where actor_id = ${a.id} and revoked_at is null and expires_at > now() and rotated_at is null
+      where actor_id = ${a.id} and revoked_at is null and expires_at > now() and rotated_at is null and acting_admin_id is null
       order by family_id, last_used_at desc`;
     const device = (ua: string | null) => (!ua ? 'other' : /android/i.test(ua) ? 'android' : /iphone|ipad/i.test(ua) ? 'iphone' : /windows|macintosh|linux|cros/i.test(ua) ? 'computer' : 'other');
     const sessions = rows
@@ -226,6 +226,7 @@ export class OwnerSettingsController {
   /** OwnSecurity: change your own PIN. This phone stays signed in; every other one is signed out. */
   @Post('security/pin')
   async changePin(@Body() b: Record<string, unknown>, @CurrentActor() a: Actor, @Req() req: Request) {
+    if (a.actingAdminId) throw forbidden('admin_acting');
     const [me] = await this.sql<{ pin_hash: string | null; role: string; business_id: string }[]>`select pin_hash, role, business_id from tc.person where id = ${a.id}`;
     if (typeof b.current !== 'string' || !(await verifySecret(me.pin_hash, b.current))) {
       const max = await this.settings.number('auth.business.max_failed_attempts', 3);
@@ -242,6 +243,7 @@ export class OwnerSettingsController {
 
   @Post('security/signout-others')
   async signOutOthers(@CurrentActor() a: Actor, @Req() req: Request) {
+    if (a.actingAdminId) throw forbidden('admin_acting');
     await this.sql.begin(async (tx) => {
       await tx`update tc.session set revoked_at = now() where actor_id = ${a.id} and id <> ${a.sessionId} and revoked_at is null`;
       await writeAudit(tx, { actorType: a.type, actorId: a.id, role: a.type, businessId: a.businessId, ip: req.ip, type: 'auth.signout_others', text: 'Signed out of all other phones' });

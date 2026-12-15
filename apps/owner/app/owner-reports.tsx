@@ -162,7 +162,7 @@ export function Log({ L, lang, start = 'all' }: { L: Lfn; lang: Lang; start?: 'a
               <Icon d={LOG_IC[logKind(e.type)]} size={20} color="#2f4a46" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 700, color: '#0f3d3a' }}>{logText(lang, e.type, e.text)}</div>
-                <div style={{ fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{[e.actor ?? (e.actorType === 'system' ? L('owner.logSystem') : e.actorType), when(e.at, lang)].join(' · ')}</div>
+                <div style={{ fontSize: 13, lineHeight: '18px', color: '#56625f' }}>{[e.actor ?? (e.actorType === 'system' ? L('owner.logSystem') : e.actorType === 'admin' ? L('owner.logSupport') : e.actorType), when(e.at, lang)].join(' · ')}</div>
               </div>
             </div>
           ))}
