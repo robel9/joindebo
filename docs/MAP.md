@@ -332,6 +332,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 
 ### customer components
 
+- apps/customer/app/app-icon/[size]/route.tsx (24 lines): GET:14
 - apps/customer/app/brand/site-nav.tsx (44 lines): LangChips:21, SiteNav:33
 - apps/customer/app/cards/gifts.tsx (119 lines): PageIcon:28, Claimed:36, Gifts:44
 - apps/customer/app/cards/live-qr.tsx (47 lines): QrSvg:8
@@ -346,19 +347,20 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/customer/app/get-started/page.tsx (10 lines): Page:7
 - apps/customer/app/j/[code]/page.tsx (8 lines): ShopJoinPage:4
 - apps/customer/app/join.tsx (455 lines): Icon:34, Logo:42, JoinScreen:49
-- apps/customer/app/layout.tsx (26 lines): RootLayout:14
+- apps/customer/app/layout.tsx (29 lines): RootLayout:17
 - apps/customer/app/legal/legal-page.tsx (51 lines): Text:10, LegalPage:18
 - apps/customer/app/page.tsx (13 lines): Page:9
 - apps/customer/app/privacy/page.tsx (15 lines): Page:12
-- apps/customer/app/role-landing.tsx (762 lines): Icon:40, LogoWall:72, PhoneFrame:105, WalletCard:131, StampScreen:229, GiftScreen:239, ShopScreen:277, TypesSection:400, PocketSection:434, ReportsSection:458, NewsSection:476, FakeQr:527, Phones:546, Section:584, RoleLanding:596
+- apps/customer/app/role-landing.tsx (795 lines): Icon:43, LogoWall:75, PhoneFrame:108, WalletCard:134, StampScreen:232, GiftScreen:242, ShopScreen:280, TypesSection:403, PocketSection:437, ReportsSection:461, NewsSection:479, FakeQr:530, Phones:549, Section:587, RoleLanding:599
 - apps/customer/app/shop-page.tsx (266 lines): WifiSheet:60, MenuSheet:106, Icon:151, ShopPage:166
 - apps/customer/app/terms/page.tsx (15 lines): Page:12
 - apps/customer/app/welcome.tsx (311 lines): Welcome:41
 
 ### staff components
 
+- apps/staff/app/app-icon/[size]/route.tsx (24 lines): GET:14
 - apps/staff/app/camera.tsx (85 lines): Camera:12
-- apps/staff/app/layout.tsx (26 lines): RootLayout:14
+- apps/staff/app/layout.tsx (29 lines): RootLayout:17
 - apps/staff/app/page.tsx (7 lines): Page:4
 - apps/staff/app/scanner.tsx (476 lines): Icon:49, Scanner:75
 - apps/staff/app/shop-list.tsx (31 lines): ShopList:11
@@ -367,7 +369,8 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 
 ### owner components
 
-- apps/owner/app/layout.tsx (26 lines): RootLayout:14
+- apps/owner/app/app-icon/[size]/route.tsx (24 lines): GET:14
+- apps/owner/app/layout.tsx (29 lines): RootLayout:17
 - apps/owner/app/owner-account.tsx (240 lines): Kv:18, Steps:21, PinField:33, AccountRows:53, ChangePhone:72, CloseBiz:124, Icon:188, Privacy:193
 - apps/owner/app/owner-app.tsx (386 lines): OwnerApp:40
 - apps/owner/app/owner-auth.tsx (531 lines): Svg:59, Frame:68, OwnerAuth:93
@@ -514,5 +517,5 @@ text in all three languages; `--list` the views.
 
 ## Text (packages/i18n/src/locales)
 
-3583 keys in en, am, om. By prefix: common 12, admin 1501, owner 1384, land 107, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
+3587 keys in en, am, om. By prefix: common 12, admin 1501, owner 1384, land 111, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
 Find a key or its text with Grep on `en.json`; never read the whole file. `npm run i18n:check` checks all three.

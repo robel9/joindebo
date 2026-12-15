@@ -267,7 +267,11 @@
 .footBrand { min-width: 0 }
 .footLogo { display: block; height: 44px; width: auto; border-radius: 10px }
 .footTag { margin: 14px 0 0; max-width: 320px; font-size: 16px; line-height: 1.5; font-weight: 600; color: #e7efe9 }
-.footCols { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.footCols { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px }
+.footBtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 2px; padding: 0 18px; border: 0; border-radius: 999px; background: #f5dabf; color: #0f3d3a; font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer }
+.footBtn:hover { background: #fff }
+.footSteps { margin-top: 10px; font-size: 14px; line-height: 1.5; color: rgba(231, 239, 233, .85) }
+.footSteps p { margin: 0 0 8px }
 .footHead { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #fff }
 .footerLink { display: flex; align-items: center; min-height: 34px; color: rgba(231, 239, 233, .8); font-size: 15px; text-decoration: none; overflow-wrap: anywhere }
 a.footerLink:hover { color: #fff; text-decoration: underline }
@@ -282,7 +286,7 @@ a.footerLink:hover { color: #fff; text-decoration: underline }
 }
 
 .btnLight:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
-.footerLink:focus-visible, .footPill:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.footerLink:focus-visible, .footPill:focus-visible, .footBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 
 @media (max-width: 1024px) {
   .nav, .headerIn .headLangs { display: none }
@@ -396,4 +400,10 @@ a.footerLink:hover { color: #fff; text-decoration: underline }
   .track > ul[aria-hidden] { display: none }
   .logoRow { flex: 1; flex-wrap: wrap; justify-content: center; gap: 20px 0; padding: 0 16px }
   .marquee { -webkit-mask-image: none; mask-image: none }
+}
+
+/* Phones: Explore and Sign in side by side, "Get the app" on its own row below them. */
+@media (max-width: 640px) {
+  .footCols { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .footApp { grid-column: 1 / -1 }
 }
