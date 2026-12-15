@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Run your loyalty programme',
   // Installed on iPhone (Share → Add to Home Screen): full screen, with the Debo icon.
   appleWebApp: { capable: true, title: 'Debo Owner', statusBarStyle: 'default' },
-  icons: { apple: '/owner/app-icon/180?maskable=1' },
+  icons: { icon: { url: '/owner/icon.svg', type: 'image/svg+xml' }, apple: '/owner/app-icon/180?maskable=1' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0f3d3a' };

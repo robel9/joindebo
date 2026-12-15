@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Staff sign-in and stamping',
   // Installed on iPhone (Share → Add to Home Screen): full screen, with the Debo icon.
   appleWebApp: { capable: true, title: 'Debo Staff', statusBarStyle: 'default' },
-  icons: { apple: '/staff/app-icon/180?maskable=1' },
+  icons: { icon: { url: '/staff/icon.svg', type: 'image/svg+xml' }, apple: '/staff/app-icon/180?maskable=1' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0f3d3a' };
