@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import qrcode from 'qrcode-generator';
 import { ethiopianDateOf, formatEthiopianDate, formatOromoDate, formatTimeWithLocal, toEat, type Lang as CalLang } from '@temelash/ethiopian-calendar';
 import { t, type Lang, type MessageKey } from '@temelash/i18n';
@@ -102,32 +102,128 @@ const lum = (hex: string) => {
 /** Text on a colour: white when it reads at 4.5:1, dark otherwise (the board's fgFor). */
 export const fgFor = (hex: string) => (1.05 / (lum(hex) + 0.05) >= 4.5 ? '#ffffff' : '#0f3d3a');
 
-/** Crop to a centred square and scale to 400 x 400; PNG unless JPEG is needed to stay small. */
-async function squareLogo(file: File): Promise<string> {
-  const img = await createImageBitmap(file);
-  const side = Math.min(img.width, img.height);
+/** The part of the picture the owner framed in the crop sheet, in the picture's own pixels. */
+type Crop = { x: number; y: number; w: number; h: number };
+
+/** The framed part scaled to 400 x 400; PNG unless JPEG is needed to stay small. */
+function squareLogo(img: ImageBitmap, r: Crop): string {
   const c = document.createElement('canvas');
   c.width = 400;
   c.height = 400;
-  c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 400, 400);
+  c.getContext('2d')!.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, 400, 400);
   const png = c.toDataURL('image/png');
   return png.length * 0.75 <= 280_000 ? png : c.toDataURL('image/jpeg', 0.85);
 }
 
-/** Shop page cover: crop to a centred 2:1 and scale to 1200 x 600, as JPEG small enough to upload. */
-async function wideCover(file: File): Promise<string> {
-  const img = await createImageBitmap(file);
-  const w = Math.min(img.width, img.height * 2);
-  const h = w / 2;
+/** Shop page cover: the framed 2:1 part scaled to 1200 x 600, as JPEG small enough to upload. */
+function wideCover(img: ImageBitmap, r: Crop): string {
   const c = document.createElement('canvas');
   c.width = 1200;
   c.height = 600;
-  c.getContext('2d')!.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, 1200, 600);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 1200, 600);
+  g.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, 1200, 600);
   for (const q of [0.82, 0.7, 0.55, 0.4]) {
     const jpg = c.toDataURL('image/jpeg', q);
     if (jpg.length * 0.75 <= 480_000) return jpg;
   }
   return c.toDataURL('image/jpeg', 0.3);
+}
+
+/**
+ * Crop sheet for the logo (square, shown in the circle customers see) and the cover (2:1): drag the
+ * picture to frame it, zoom with the slider, the mouse wheel or two fingers. Starts centred and
+ * filling the frame, so Save at once gives what the app did before.
+ */
+function CropSheet({ L, img, aspect, round, title, onSave, onClose }: {
+  L: Lfn; img: ImageBitmap; aspect: number; round: boolean; title: string; onSave: (r: Crop) => Promise<void>; onClose: () => void;
+}) {
+  const fw = 300, fh = fw / aspect;
+  const cover = Math.max(fw / img.width, fh / img.height);
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({ x: (fw - img.width * cover) / 2, y: (fh - img.height * cover) / 2 });
+  const [busy, setBusy] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number }[]>([]);
+  const pinch = useRef(0);
+  const sc = cover * zoom;
+  const clamp = (x: number, y: number, k: number) => ({
+    x: Math.min(0, Math.max(fw - img.width * k, x)),
+    y: Math.min(0, Math.max(fh - img.height * k, y)),
+  });
+  // Zoom about the frame's centre, keeping that point of the picture still.
+  const zoomTo = (z: number) => {
+    const nz = Math.min(4, Math.max(1, z));
+    const k0 = cover * zoom, k1 = cover * nz;
+    const cx = (fw / 2 - pos.x) / k0, cy = (fh / 2 - pos.y) / k0;
+    setPos(clamp(fw / 2 - cx * k1, fh / 2 - cy * k1, k1));
+    setZoom(nz);
+  };
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d')!.drawImage(img, 0, 0);
+  }, [img]);
+  const down = (e: PointerEvent) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = [...drag.current.filter((p) => p.id !== e.pointerId), { id: e.pointerId, x: e.clientX, y: e.clientY }];
+    if (drag.current.length === 2) pinch.current = Math.hypot(drag.current[0].x - drag.current[1].x, drag.current[0].y - drag.current[1].y);
+  };
+  const move = (e: PointerEvent) => {
+    const i = drag.current.findIndex((p) => p.id === e.pointerId);
+    if (i < 0) return;
+    const prev = drag.current[i];
+    drag.current[i] = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (drag.current.length === 2) {
+      const d = Math.hypot(drag.current[0].x - drag.current[1].x, drag.current[0].y - drag.current[1].y);
+      if (pinch.current) zoomTo(zoom * (d / pinch.current));
+      pinch.current = d;
+      return;
+    }
+    setPos((p) => clamp(p.x + e.clientX - prev.x, p.y + e.clientY - prev.y, sc));
+  };
+  const up = (e: PointerEvent) => {
+    drag.current = drag.current.filter((p) => p.id !== e.pointerId);
+    pinch.current = 0;
+  };
+  const key = (e: KeyboardEvent) => {
+    const d: Record<string, [number, number]> = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] };
+    if (d[e.key]) {
+      e.preventDefault();
+      setPos((p) => clamp(p.x + d[e.key][0], p.y + d[e.key][1], sc));
+    } else if (e.key === '+' || e.key === '=') zoomTo(zoom + 0.1);
+    else if (e.key === '-') zoomTo(zoom - 0.1);
+  };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await onSave({ x: -pos.x / sc, y: -pos.y / sc, w: fw / sc, h: fh / sc });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`${s.dim} tc-fade`} onClick={onClose}>
+      <div className={`${s.sheet} tc-sheet`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <h2 className={s.h1} style={{ fontSize: 20 }}>{title}</h2>
+        <p className={s.muted} style={{ marginTop: 0 }}>{L('owner.cropHint')}</p>
+        <div tabIndex={0} role="img" aria-label={L('owner.cropHint')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+          onWheel={(e) => zoomTo(zoom - e.deltaY * 0.002)} onKeyDown={key}
+          style={{ position: 'relative', width: fw, height: fh, margin: '12px auto 0', overflow: 'hidden', borderRadius: 10, background: '#e9dccd', touchAction: 'none', cursor: 'grab', userSelect: 'none' }}>
+          <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width: img.width * sc, height: img.height * sc, transform: `translate(${pos.x}px, ${pos.y}px)`, pointerEvents: 'none' }} />
+          {round && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', boxShadow: '0 0 0 200px rgba(0,0,0,0.45)', pointerEvents: 'none' }} />}
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: round ? '50%' : 10, border: '2px solid #fff', pointerEvents: 'none' }} />
+        </div>
+        <label className={s.label} htmlFor="crop-zoom">{L('owner.cropZoom')}</label>
+        <input id="crop-zoom" type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => zoomTo(Number(e.target.value))} style={{ width: '100%', accentColor: '#0f3d3a' }} />
+        <button type="button" className={s.cta} aria-busy={busy} disabled={busy} onClick={save}>{L('owner.save')}</button>
+        <button type="button" className={s.ghost} onClick={onClose}>{L('owner.cancel')}</button>
+      </div>
+    </div>
+  );
 }
 
 const TAGLINE_MAX = 60;
@@ -141,6 +237,32 @@ export function Look({ L, shopName, onSaved }: { L: Lfn; shopName: string; onSav
   const [coverErr, setCoverErr] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const coverFile = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState<{ kind: 'logo' | 'cover'; img: ImageBitmap } | null>(null);
+  /** Open the crop sheet for a picked picture; a picture the phone cannot read gets the help text. */
+  const pick = async (kind: 'logo' | 'cover', f: File | undefined) => {
+    if (!f) return;
+    try {
+      setCrop({ kind, img: await createImageBitmap(f) });
+      (kind === 'logo' ? setErr : setCoverErr)('');
+    } catch {
+      (kind === 'logo' ? setErr : setCoverErr)(L(kind === 'logo' ? 'owner.lkLogoHelp' : 'owner.lkCoverHelp'));
+    }
+  };
+  const saveCrop = async (r: Crop) => {
+    if (!crop) return;
+    const logo = crop.kind === 'logo';
+    const setE = logo ? setErr : setCoverErr;
+    try {
+      await authed('owner', 'POST', logo ? '/owner/look/logo' : '/owner/look/cover', { dataUrl: logo ? squareLogo(crop.img, r) : wideCover(crop.img, r) });
+      await load(true);
+      setE('');
+      setCrop(null);
+      onSaved(L('owner.snSavedToast'));
+    } catch (x) {
+      setE(x instanceof ApiFailure && x.code !== 'offline' ? L(logo ? 'owner.lkLogoHelp' : 'owner.lkCoverHelp') : L('common.offline'));
+      setCrop(null);
+    }
+  };
   const load = (keepTagline = false) => authed<LookData>('owner', 'GET', '/owner/look').then((l) => {
     setLook(l);
     setColor(l.color);
@@ -164,17 +286,10 @@ export function Look({ L, shopName, onSaved }: { L: Lfn; shopName: string; onSav
       </div>
       <div className={s.label}>{L('owner.lkLogo')}</div>
       <p className={s.muted} style={{ marginTop: 0 }}>{L('owner.lkLogoHelp')}</p>
-      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => {
         const f = e.target.files?.[0];
-        if (!f) return;
-        try {
-          await authed('owner', 'POST', '/owner/look/logo', { dataUrl: await squareLogo(f) });
-          await load();
-          setErr('');
-          onSaved(L('owner.snSavedToast'));
-        } catch (x) {
-          setErr(x instanceof ApiFailure && x.code !== 'offline' ? L('owner.lkLogoHelp') : L('common.offline'));
-        }
+        e.target.value = '';
+        void pick('logo', f);
       }} />
       <button type="button" className={s.outline} style={{ marginTop: 8 }} onClick={() => file.current?.click()}>{L('owner.lkChange')}</button>
       <p role="alert" className={s.alert}>{err}</p>
@@ -204,18 +319,10 @@ export function Look({ L, shopName, onSaved }: { L: Lfn; shopName: string; onSav
       </div>
       <div className={s.label}>{L('owner.lkCover')}</div>
       <p className={s.muted} style={{ marginTop: 0 }}>{L('owner.lkCoverHelp')}</p>
-      <input ref={coverFile} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
+      <input ref={coverFile} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => {
         const f = e.target.files?.[0];
         e.target.value = '';
-        if (!f) return;
-        try {
-          await authed('owner', 'POST', '/owner/look/cover', { dataUrl: await wideCover(f) });
-          await load(true);
-          setCoverErr('');
-          onSaved(L('owner.snSavedToast'));
-        } catch (x) {
-          setCoverErr(x instanceof ApiFailure && x.code !== 'offline' ? L('owner.lkCoverHelp') : L('common.offline'));
-        }
+        void pick('cover', f);
       }} />
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
         <button type="button" className={s.outline} style={{ flex: 1 }} onClick={() => coverFile.current?.click()}>{look.coverUrl ? L('owner.lkCoverChange') : L('owner.lkCoverAdd')}</button>
@@ -233,6 +340,10 @@ export function Look({ L, shopName, onSaved }: { L: Lfn; shopName: string; onSav
         )}
       </div>
       <p role="alert" className={s.alert}>{coverErr}</p>
+      {crop && (
+        <CropSheet key={crop.kind} L={L} img={crop.img} aspect={crop.kind === 'logo' ? 1 : 2} round={crop.kind === 'logo'}
+          title={L(crop.kind === 'logo' ? 'owner.cropLogo' : 'owner.cropCover')} onSave={saveCrop} onClose={() => setCrop(null)} />
+      )}
       <label className={s.label} htmlFor="shop-tagline">{L('owner.lkTagline')}</label>
       <input id="shop-tagline" className={s.input} value={tagline} maxLength={TAGLINE_MAX} placeholder={L('owner.lkTaglinePh')}
         onChange={(e) => setTagline(e.target.value)} aria-describedby="shop-tagline-count" />

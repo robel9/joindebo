@@ -382,7 +382,7 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/owner/app/owner-lang-wheel.tsx (249 lines): OwnerLangWheel:30
 - apps/owner/app/owner-location.tsx (98 lines): PinPicker:21, WhereIsShop:60
 - apps/owner/app/owner-messages.tsx (258 lines): PlanScreen:21, Inbox:67, MessageScreen:83, MyRequests:99, News:118, Compose:157
-- apps/owner/app/owner-more.tsx (712 lines): RadioCard:43, DateTime:62, Look:136, Switch:250, Wifi:266, MenuEditor:345, GiftsEditor:462, QrSvg:551, Poster:561, Security:635
+- apps/owner/app/owner-more.tsx (823 lines): RadioCard:43, DateTime:62, CropSheet:139, Look:232, Switch:361, Wifi:377, MenuEditor:456, GiftsEditor:573, QrSvg:662, Poster:672, Security:746
 - apps/owner/app/owner-pay.tsx (107 lines): PayToCard:26, ClaimsList:43, PayForm:68
 - apps/owner/app/owner-reports.tsx (176 lines): Bars:24, Reports:43, Log:150
 - apps/owner/app/owner-safety.tsx (101 lines): Unusual:23, AlertSettings:68
@@ -521,5 +521,5 @@ text in all three languages; `--list` the views.
 
 ## Text (packages/i18n/src/locales)
 
-3602 keys in en, am, om. By prefix: common 12, admin 1511, owner 1389, land 111, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
+3606 keys in en, am, om. By prefix: common 12, admin 1511, owner 1393, land 111, welcome 4, join 69, staff 132, main 283, sms 14, inbox 52, shop 15, menu 6, legal 4.
 Find a key or its text with Grep on `en.json`; never read the whole file. `npm run i18n:check` checks all three.
