@@ -35,9 +35,10 @@ interface Site {
   support: { phone: string; telegram: string };
 }
 
-const OWNER = '/owner?start=1', STAFF = '/staff', CUSTOMER = '/?start=1';
-/** Every "Get started" and "Sign in" button opens the page that asks: business owner or staff? */
-const START = '/get-started';
+const OWNER = '/owner?signin=1', STAFF = '/staff', CUSTOMER = '/?start=1';
+/** Every "Get started" button opens the page that asks: business owner or staff? "Sign in" asks the
+ *  same, then opens the sign-in form of the app chosen. */
+const START = '/get-started', SIGN_IN = '/get-started?signin=1';
 
 const NAV: Array<[string, MessageKey]> = [['#how', 'land.navHow'], ['#business', 'land.navBusiness'], ['#pricing', 'land.navPricing'], ['#faq', 'land.navFaq']];
 function Icon({ d, size = 26 }: { d: string; size?: number }) {
@@ -658,7 +659,7 @@ export function RoleLanding() {
         {menu && (
           <div id="site-menu" className={s.menuPanel}>
             {NAV.map(([href, k]) => <a key={href} href={href} className={s.menuLink} onClick={() => setMenu(false)}>{L(k)}</a>)}
-            <a href={START} className={s.menuLink} onClick={() => setMenu(false)}>{L('land.footSign')}</a>
+            <a href={SIGN_IN} className={s.menuLink} onClick={() => setMenu(false)}>{L('land.footSign')}</a>
             <LangChips lang={lang} onLang={pickLang} className={s.menuLangs} />
           </div>
         )}

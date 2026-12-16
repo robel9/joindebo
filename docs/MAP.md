@@ -345,15 +345,15 @@ in `docs/prototype/project/Owner.dc.html` is `v_<name>`. Components are listed b
 - apps/customer/app/cards/wallet.tsx (633 lines): Icon:48, ShopLogo:61, Wallet:76
 - apps/customer/app/get-started/business/business.tsx (141 lines): Icon:34, BusinessSteps:38
 - apps/customer/app/get-started/business/page.tsx (10 lines): Page:7
-- apps/customer/app/get-started/get-started.tsx (55 lines): Icon:19, GetStarted:23
-- apps/customer/app/get-started/page.tsx (10 lines): Page:7
+- apps/customer/app/get-started/get-started.tsx (62 lines): Icon:26, GetStarted:30
+- apps/customer/app/get-started/page.tsx (12 lines): Page:8
 - apps/customer/app/j/[code]/page.tsx (8 lines): ShopJoinPage:4
 - apps/customer/app/join.tsx (455 lines): Icon:34, Logo:42, JoinScreen:49
 - apps/customer/app/layout.tsx (29 lines): RootLayout:17
 - apps/customer/app/legal/legal-page.tsx (51 lines): Text:10, LegalPage:18
 - apps/customer/app/page.tsx (13 lines): Page:9
 - apps/customer/app/privacy/page.tsx (15 lines): Page:12
-- apps/customer/app/role-landing.tsx (795 lines): Icon:43, LogoWall:75, PhoneFrame:108, WalletCard:134, StampScreen:232, GiftScreen:242, ShopScreen:280, TypesSection:403, PocketSection:437, ReportsSection:461, NewsSection:479, FakeQr:530, Phones:549, Section:587, RoleLanding:599
+- apps/customer/app/role-landing.tsx (796 lines): Icon:44, LogoWall:76, PhoneFrame:109, WalletCard:135, StampScreen:233, GiftScreen:243, ShopScreen:281, TypesSection:404, PocketSection:438, ReportsSection:462, NewsSection:480, FakeQr:531, Phones:550, Section:588, RoleLanding:600
 - apps/customer/app/shop-page.tsx (266 lines): WifiSheet:60, MenuSheet:106, Icon:151, ShopPage:166
 - apps/customer/app/terms/page.tsx (15 lines): Page:12
 - apps/customer/app/welcome.tsx (311 lines): Welcome:41
